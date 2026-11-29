@@ -180,3 +180,11 @@
   - مفيش صوت عربي، والـkokoro إنجليزي بس.
   - مستويات الدعم والمقاومة من swings وEMA فقط، ومفيش باك تيست.
   - الـ Remotion composition (الفيديو الكامل بالصوت) لسه مش متوصّل بالجدولة.
+
+### 7.5) واجهة Hermes ومسار الرد والسرعة — 2026-11-28
+- **واجهة Hermes:** رجعت لنسخة `hud.v2.html` (3 نوفمبر). الملف `~/.openclaw/agent-apps/public/hud.hermes.html` نسخة منها. `server.js` بيخدم `/hud.hermes.html` لـ Hermes و`/hud.html` لـ Jarvis. Backup: `server.js.bak-20261127-pre-hermes-restore`.
+- **Jarvis (agent `main`):** الافتراضي بقى `claude-cli/claude-haiku-5-5`، والاحتياطي الأول `claude-sonnet-5-5`. التعديل في `~/.openclaw/openclaw.json`، والـbackup: `openclaw.json.bak-20261128-pre-haiku`. Hermes ما اتغيرش (Sonnet).
+- **القياس (رسالة "قول تمام"):** `/api/fast` ~3.6 ث، `/api/chat` ~8–9 ث، claude CLI مباشرة (haiku) ~6 ث. Jarvis على Haiku بعد التغيير: 10.9 ث وقت load 37، فالتحسن مش مثبت لحد دلوقتي.
+- **سبب البطء:** الـload. `load average` بين 23 و37. أكبر مستهلك `chrome-headless-shell` (حوالي 390% CPU، PID 87946 وقت القياس) وده مش متقفل بطلب المالك. وكمان Claude renderer وmobileassetd وWindowServer.
+- **restart الـgateway:** بياخد حوالي دقيقتين (config admission + agent DB admission). الطلبات بترجع 500 "internal error" لحد ما الـagent يخلص، وده طبيعي مش عطل.
+- **مفتوح:** أوبشنز وتابس Jarvis، وخيار المكالمة الصوتية، وتقسيم `server.js` (546 سطر). اختبار "تجربة" على تليجرام: المالك. قفل الـchromium: قرار المالك.

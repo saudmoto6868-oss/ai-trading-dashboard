@@ -1,1 +1,2 @@
 {"id": "HL:xyz:COPPER|2026-11-28", "symbol": "HL:xyz:COPPER", "class": "Metals", "tf": "1d", "side": "short", "entry": 5.6303, "stop": 6.4387, "target": 4.4177, "made_at": "2026-11-28", "horizon_bars": 5, "rule": "baseline v0: last zig-zag leg continuation"}
+{"id": "HL:xyz:COPPER|2026-11-29", "symbol": "HL:xyz:COPPER", "class": "Metals", "tf": "1d", "side": "short", "entry": 5.642, "stop": 6.4387, "target": 4.446950000000001, "made_at": "2026-11-29", "horizon_bars": 5, "rule": "baseline v0: last zig-zag leg continuation"}

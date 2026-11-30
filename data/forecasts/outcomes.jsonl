@@ -19,3 +19,18 @@
 {"id": "ETH-USDT|2026-11-23", "symbol": "ETH-USDT", "class": "Crypto", "side": "long", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-24"}
 {"id": "BTC-USDT|2026-11-22", "symbol": "BTC-USDT", "class": "Crypto", "side": "long", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-24"}
 {"id": "BTC-USDT|2026-11-23", "symbol": "BTC-USDT", "class": "Crypto", "side": "long", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-24"}
+{"id": "HL:xyz:GOLD|2026-11-25", "symbol": "HL:xyz:GOLD", "class": "Metals", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:MSFT|2026-11-25", "symbol": "HL:xyz:MSFT", "class": "Stocks", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:AMZN|2026-11-25", "symbol": "HL:xyz:AMZN", "class": "Stocks", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:BRENTOIL|2026-11-25", "symbol": "HL:xyz:BRENTOIL", "class": "Oil & Gas", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:META|2026-11-25", "symbol": "HL:xyz:META", "class": "Stocks", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:EUR|2026-11-25", "symbol": "HL:xyz:EUR", "class": "Forex", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:XYZ100|2026-11-25", "symbol": "HL:xyz:XYZ100", "class": "Indices", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:NVDA|2026-11-25", "symbol": "HL:xyz:NVDA", "class": "Stocks", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:SILVER|2026-11-25", "symbol": "HL:xyz:SILVER", "class": "Metals", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:GOOGL|2026-11-25", "symbol": "HL:xyz:GOOGL", "class": "Stocks", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:SP500|2026-11-25", "symbol": "HL:xyz:SP500", "class": "Indices", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:TSLA|2026-11-25", "symbol": "HL:xyz:TSLA", "class": "Stocks", "side": "short", "outcome": "loss", "R": -1.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:GBP|2026-11-25", "symbol": "HL:xyz:GBP", "class": "Forex", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:JPY|2026-11-25", "symbol": "HL:xyz:JPY", "class": "Forex", "side": "long", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}
+{"id": "HL:xyz:AAPL|2026-11-25", "symbol": "HL:xyz:AAPL", "class": "Stocks", "side": "short", "outcome": "timeout", "R": 0.0, "scored_on": "2026-11-30"}

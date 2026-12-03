@@ -6,9 +6,9 @@ Left out: 21 early outcomes (2026-11-21..24) whose calls were made on 1-hour bar
 
 | class | n | wins | losses | timeouts | win rate | 95% CI | avg R | verdict |
 |---|---|---|---|---|---|---|---|---|
-| Crypto | 21 | 0 | 0 | 21 | None | (0.0, 0.0) | 0.0 | not evidence (n < 30) |
-| Forex | 9 | 0 | 0 | 9 | None | (0.0, 0.0) | 0.0 | not evidence (n < 30) |
-| Indices | 6 | 0 | 0 | 6 | None | (0.0, 0.0) | 0.0 | not evidence (n < 30) |
-| Metals | 6 | 2 | 0 | 4 | 1.0 | (0.342, 1.0) | 0.5 | not evidence (n < 30) |
-| Oil & Gas | 5 | 0 | 2 | 3 | 0.0 | (0.0, 0.658) | -0.4 | not evidence (n < 30) |
-| Stocks | 21 | 3 | 3 | 15 | 0.5 | (0.188, 0.812) | 0.071 | not evidence (n < 30) |
+| Crypto | 28 | 2 | 1 | 25 | 0.667 | (0.208, 0.939) | 0.071 | not evidence (n < 30) |
+| Forex | 12 | 0 | 0 | 12 | None | (0.0, 0.0) | 0.0 | not evidence (n < 30) |
+| Indices | 7 | 0 | 1 | 6 | 0.0 | (0.0, 0.793) | -0.143 | not evidence (n < 30) |
+| Metals | 9 | 2 | 2 | 5 | 0.5 | (0.15, 0.85) | 0.111 | not evidence (n < 30) |
+| Oil & Gas | 7 | 0 | 3 | 4 | 0.0 | (0.0, 0.562) | -0.429 | not evidence (n < 30) |
+| Stocks | 28 | 5 | 6 | 17 | 0.455 | (0.213, 0.72) | 0.054 | not evidence (n < 30) |

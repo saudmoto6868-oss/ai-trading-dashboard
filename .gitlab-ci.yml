@@ -176,3 +176,23 @@ spot_desk_alerts:
   script:
     - python -m modules.spot_alerts_cron
 
+spot_learn_daily:
+  stage: test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  timeout: 30m
+  resource_group: spot-learn
+  cache:
+    - key: pip-312
+      paths:
+        - .cache/pip
+    - key: spot-learn-log
+      paths:
+        - data/spot/brain_log.jsonl
+      when: always
+  before_script:
+    - pip install --quiet -r requirements.txt
+  script:
+    - python scripts/spot_learn_daily.py
+

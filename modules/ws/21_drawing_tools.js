@@ -503,7 +503,7 @@ Object.assign(CandleChart.prototype, {
   },
   paintS26(c, py){   // 2.6 strategy, calm and line-free: one equal-width box per setup (blue target zone over grey stop zone, colour only, small gap between boxes), live / waiting boxes
     // with text + a chip, finished trades kept as muted history (win = blue, loss = grey), swing high / low markers, the measured range with its ÷ 2.6 unit, and a corner info tab with the maths. Every part has a switch in the settings
-    this._s26X = null;   // close-button hit box of the info table (set again below when the table is drawn)
+    this._s26X = null; this._s26F = null;   // close-button hit box of the info table (set again below when the table is drawn)
     const D = this.data, n = D.length; if (n < 30) return; const S = this.st.pos26, sec = TFSEC[this.tf] || 3600, wait = +S.wait || 80, ratio = +S.ratio || 2.6;
     const key = n+"|"+D[n-1].c+"|"+D[n-1].h+"|"+D[n-1].l+"|"+D[0].t+"|"+[S.ratio, S.sw, S.h1, S.h2, S.wait].join(",");
     if (!this._s26 || this._s26.k !== key){ let r = []; try { r = s26Calc(D, {ratio, sw:+S.sw, wait, h1:!!+S.h1, h2:!!+S.h2}); } catch(e){} this._s26 = {k:key, r}; }
@@ -577,12 +577,14 @@ Object.assign(CandleChart.prototype, {
         [`SL = E ${sg} u  ${f(F.stop)}   TP1 ${f(F.tp1)}   TP2 ${f(F.tp2)}`, "#b7bdc6"],
         [`${(STAGE[F.status] || [F.status])[0]} ${F.status === "waiting" ? Math.max(0, F.known + wait - (n - 1))+" bars left" : F.status}${HT.length ? "   "+al(F) : ""}`, "#9aa3ad"]];
       if (+S.str){ const sc = s26Score(D, R, F, HT), bar = "▮".repeat(Math.round(sc.s/10))+"▯".repeat(10 - Math.round(sc.s/10)); L.push([`Strength ${sc.s}/100 ${bar}  ${sc.why.join(" · ")}`, sc.s >= 65 ? CR : sc.s <= 35 ? "#b98a8a" : "#c9a227"]); }
-      c.font = px+"px ui-monospace,Menlo,monospace"; const lh = px + 5, w = Math.max(...L.map(l => c.measureText(l[0]).width)) + 16 + 20, h = L.length*lh + 10, pos = +S.ipos || 0;   // +20: room for the × close button in the top-right corner
+      c.font = px+"px ui-monospace,Menlo,monospace"; const lh = px + 5, w = Math.max(...L.map(l => c.measureText(l[0]).width)) + 16 + 20 + 22, h = L.length*lh + 10, pos = +S.ipos || 0;   // +20: room for the × close button in the top-right corner
       const X = pos % 2 ? PR - w - 8 : 8, Y = pos >= 2 ? PB - h - 8 : 22;
       c.globalAlpha = .88; c.fillStyle = "#11151b"; c.beginPath(); c.roundRect ? c.roundRect(X, Y, w, h, 6) : c.rect(X, Y, w, h); c.fill(); c.globalAlpha = 1; c.textAlign = "left";
       L.forEach((l, k) => { c.font = (l[2] ? "bold " : "")+px+"px ui-monospace,Menlo,monospace"; c.fillStyle = l[1]; c.fillText(l[0], X + 8, Y + 5 + lh*(k + .5)); });
       // × button: hides this info table (turns the "Info tab" setting off; back on from the 2.6 settings)
       const xb = {x:X + w - 19, y:Y + 3, w:15, h:15}; this._s26X = xb;
+      const fb = {x:X + w - 37, y:Y + 3, w:15, h:15}; this._s26F = fb;   // ⇄ flip the table to the other side
+      c.save(); c.fillStyle = "#2a313b"; c.beginPath(); c.roundRect ? c.roundRect(fb.x, fb.y, fb.w, fb.h, 3) : c.rect(fb.x, fb.y, fb.w, fb.h); c.fill(); c.fillStyle = "#c5ccd6"; c.font = "10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("⇄", fb.x + fb.w/2, fb.y + fb.h/2 + 0.5); c.restore();
       c.save(); c.fillStyle = "#2a313b"; c.beginPath(); c.roundRect ? c.roundRect(xb.x, xb.y, xb.w, xb.h, 3) : c.rect(xb.x, xb.y, xb.w, xb.h); c.fill();
       c.strokeStyle = "#c5ccd6"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(xb.x + 4.5, xb.y + 4.5); c.lineTo(xb.x + xb.w - 4.5, xb.y + xb.h - 4.5); c.moveTo(xb.x + xb.w - 4.5, xb.y + 4.5); c.lineTo(xb.x + 4.5, xb.y + xb.h - 4.5); c.stroke(); c.restore(); }
     if (+S.path){ const W8 = act.filter(p => p.status === "waiting"); if (W8.length){   // nearest waiting setup: thin path now -> entry -> TP2 and the expected time (median of this chart's past setups)
@@ -763,7 +765,8 @@ Object.assign(CandleChart.prototype, {
     const T = this.htfTrends().filter(t => t.dir !== "flat"); if (!T.length) return false;
     const opp = T.filter(t => (t.dir === "up") === (up === false)).length; return opp > T.length/2;
   },
-  infoChip(c){   // one fold arrow for all indicator description text (owner 2026-10-19): hides labels only, never the lines / boxes / signals
+  infoChip(c){   // (also resets the per-line × boxes drawn by indNote)
+    this._lnX = [];   // one fold arrow for all indicator description text (owner 2026-10-19): hides labels only, never the lines / boxes / signals
     this._gChip = null; this._hidChip = null; if (!(this.ewOn || this.harmOn || this.gannOn) && !this.draws.some(d => d.hidden)) return;
     const open = this.infoOpen !== false, gx = this.PR - 22, gy = 4; c.save(); c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(gx, gy, 18, 14); c.fillStyle = "#9aa4b2"; c.font = "10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(open ? "▾" : "▸", gx + 9, gy + 7); c.restore();
     this._gChip = {x:gx, y:gy, w:18, h:14};
@@ -773,10 +776,14 @@ Object.assign(CandleChart.prototype, {
       this._hidChip = {x:hx, y:gy, w, h:14}; }
   },
   indNote(c, row, txt){
-    if (this.infoOpen === false || this.H < 340 || this.W < 520) return;   // description text folded; also hidden on a small chart (these grey "nothing found" lines would sit on the candles)   // small grey line under the price header: an indicator is ON but found nothing (so "nothing shows" is not mistaken for "broken")
-    c.save(); c.font = "10px sans-serif"; c.textAlign = "left"; c.textBaseline = "alphabetic"; const w = c.measureText(txt).width + 10, y = 34 + row*15;
+    // description line: shows whenever the info text is open (owner 2026-12-03: all text on, any chart size). Each line has its own × to hide it (saved per line).
+    if (this.infoOpen === false) return;
+    const key = txt.slice(0, 80); this.st.hideLn = this.st.hideLn || {}; if (this.st.hideLn[key]) return;
     const nx = this.noteX || 6;   // clear of the drawing toolbar when the panel has one
-    c.globalAlpha = .7; c.fillStyle = "#000"; c.fillRect(nx, y - 11, w, 14); c.globalAlpha = 1; c.fillStyle = "#9aa4b1"; c.fillText(txt, nx + 5, y); c.restore();
+    c.save(); c.font = "10px sans-serif"; c.textAlign = "left"; c.textBaseline = "alphabetic"; const tw = c.measureText(txt).width, w = tw + 10 + 16, y = 34 + row*15;
+    c.globalAlpha = .7; c.fillStyle = "#000"; c.fillRect(nx, y - 11, w, 14); c.globalAlpha = 1; c.fillStyle = "#9aa4b1"; c.fillText(txt, nx + 5, y);
+    const xx = nx + 5 + tw + 4; c.fillStyle = "#c5ccd6"; c.fillText("×", xx, y); c.restore();
+    (this._lnX = this._lnX || []).push({x: xx - 2, y: y - 11, w: 12, h: 14, key});
   },
   paintEWforming(c, py){   // dashed line through the pivots of the impulse in progress + "forming: wave N next" (and the rule that cancelled a longer count)
     const f = this._ewf; if (!f) return; const col = f.up ? "#0ecb81" : "#f6465d";
@@ -966,6 +973,9 @@ Object.assign(CandleChart.prototype, {
     const q = this.pt(e); if (this.tool !== "cur" && (q.x > this.PR || q.y > this.PB || !this.data.length)){ const why = !this.data.length ? Lg("no candles loaded yet", "لا توجد شموع بعد") : q.x > this.PR ? Lg("click inside the candle area (this is the order-flow column / price axis)", "اضغط داخل منطقة الشموع (ده عمود الأوردر فلو / محور السعر)") : Lg("click in the price area (this is an indicator pane)", "اضغط في منطقة السعر (ده شريط مؤشر)"); this._hint = {t:Date.now(), s:Lg("Drawing: ", "الرسم: ")+why}; console.info("[XPIX] drawing click ignored: "+why+" x="+Math.round(q.x)+" PR="+Math.round(this.PR)+" y="+Math.round(q.y)+" PB="+Math.round(this.PB)); this.draw(); setTimeout(() => this.draw(), 3600); }
     if (q.x > this.PR || q.y > this.PB || !this.data.length) return false;
     const hc = this._hidChip; if (hc && q.x >= hc.x && q.x <= hc.x+hc.w && q.y >= hc.y && q.y <= hc.y+hc.h){ this.draws.forEach(d => { delete d.hidden; }); this.saveDraws(); this.draw(); return true; }
+    const lx = (this._lnX || []).find(b => q.x >= b.x && q.x <= b.x+b.w && q.y >= b.y && q.y <= b.y+b.h);
+    if (lx){ this.st.hideLn = this.st.hideLn || {}; this.st.hideLn[lx.key] = 1; this._lnX = null; this.onSubH && this.onSubH(); this.draw(); return true; }   // per-line ×: hide this description line
+    const fl = this._s26F; if (fl && q.x >= fl.x && q.x <= fl.x+fl.w && q.y >= fl.y && q.y <= fl.y+fl.h){ const S26 = this.st.pos26; S26.ipos = (+S26.ipos || 0) ^ 1; this.onSubH && this.onSubH(); this.draw(); return true; }   // 2.6 table: flip left / right
     const sx = this._s26X; if (sx && q.x >= sx.x && q.x <= sx.x+sx.w && q.y >= sx.y && q.y <= sx.y+sx.h){ this.st.pos26.info = 0; this._s26X = null; this.onSubH && this.onSubH(); this.draw(); return true; }   // 2.6 info table × : hide it (same save as the settings toggle)
     const gc = this._gChip; if (gc && q.x >= gc.x && q.x <= gc.x+gc.w && q.y >= gc.y && q.y <= gc.y+gc.h){ this.infoOpen = this.infoOpen === false; this.draw(); return true; }
     const ph = this._planH; if (this.tool === "cur" && this.overlay && this.overlay.plan && this.showSig && ph && Math.abs(q.x-ph.x) < 9 && Math.abs(q.y-ph.y) < 10){ this.planDrag = true; return true; }

@@ -295,7 +295,7 @@ Object.assign(CandleChart.prototype, {
     if (this.colWide > 0 && this.domOn){   // WIDE mode (owner 2026-11-05: "the column covers only the chart's few dollars; I want the whole book, weekly support / resistance"): the column has its OWN price scale over the whole book (never narrower than the chart), the biggest resting orders as labelled lines, a bracket for what the chart shows
       const cwW = this.cw(); this.placeGroupSel(false); this._colTx = null; c.save(); c.beginPath(); c.rect(PR, 0, cwW, PB); c.clip(); c.translate(PR, 0);
       const own = this.colOwn === true, wo = {compact:true, ylink:own ? null : [this._lo, this._hi], vis:own ? [this._lo, this._hi] : null, rman:own ? this.colWideR : 0, off:this.flowOff || 0, cs:own ? (this.colWideC || 0) : 0, win:this.flowSpan ? Math.max(10000, Math.min(OFM.KEEP, this.flowSpan)) : 0}; OFM.render(c, {snaps:this.wom.snaps, trades:this.bub}, {omB:true}, cwW, PB, wo); this._wideAutoR = wo.outR; this._wideLink = wo.ylink; this._wideWin = wo.outWin; c.restore();
-      if (this.syncOn && this.scOn !== false){ const room = this.H - 20 - PB - 6; if (room >= 96) this.paintSyncCard(c, PR + 4, PR + cwW - 3, PB, {top:PB + 3, h:room}); }   // the sync card keeps its place under the plot (never over the map)
+      if (this.syncOn && this.scOn !== false){ const room = this.H - this.tsH - PB - 6; if (room >= 96) this.paintSyncCard(c, PR + 4, PR + cwW - 3, PB, {top:PB + 3, h:room}); }   // the sync card keeps its place under the plot (never over the map)
       return; }
     const OF = this.st.of, X0 = PR, CW = this.cw(), XE = X0 + CW, lo = this._lo, hi = this._hi, now = nowS(), span = this.fspan(now), gx0 = X0 + 5, gx1 = XE - 3, gw = gx1 - gx0;
     const fixedHm0 = (OF.hmm || "fix") === "fix", qa = span/8, anchor = fixedHm0 && (this.flowSpan || span > 900000) ? Math.ceil(now/qa)*qa : now;   // fixed mode: the time axis is anchored to a grid of span/8, so cells stand still and only jump one step when the window fills (no continuous sliding)
@@ -363,7 +363,7 @@ Object.assign(CandleChart.prototype, {
     c.restore();
     // sync card: in the empty space UNDER the order-flow column (next to the indicator panes) when there is room, else inside the column above the legend
     this._scX = null;
-    if (this.syncOn && this.scOn !== false){ const room = this.H - 20 - PB - 6;
+    if (this.syncOn && this.scOn !== false){ const room = this.H - this.tsH - PB - 6;
       if (room >= 96){ this.paintSyncCard(c, X0 + 4, XE - 3, PB, {top:PB + 3, h:room}); }
       else if (this.H >= 330 && gw >= 150){ const sx1 = this.domOn && gw >= 230 ? gx1 - 92 : gx1 - 2; this.paintSyncCard(c, gx0 + 2, sx1, PB); } }   // a small panel / narrow column: the card would sit on top of the heat map, so it stays off (the setting / a taller panel brings it back)   // the ✕ is drawn by the card itself (both layouts)
   },

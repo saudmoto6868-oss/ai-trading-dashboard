@@ -59,8 +59,10 @@ SCHOOL = {
     "pa_engulf": "Price action", "pa_pin": "Price action", "pa_inside": "Price action", "pa_star": "Price action", "rect": "Chart patterns (range)", "dbl": "Chart patterns (range)", "wyck": "Wyckoff",
 }
 SCHOOL.update({"harm_deepcrab": "Harmonic: Deep Crab", "harm_altbat": "Harmonic: Alternate Bat",
-               "harm_deepcrab_tight": "Harmonic: Deep Crab", "harm_altbat_tight": "Harmonic: Alternate Bat"})   # added 2026-12-03
-for _n in ("gartley", "bat", "butterfly", "crab", "cypher", "deepcrab", "altbat"):   # harmonic on volatility-scaled swings (added 2026-10-19)
+               "harm_deepcrab_tight": "Harmonic: Deep Crab", "harm_altbat_tight": "Harmonic: Alternate Bat",
+               "harm_shark": "Harmonic: Shark", "harm_shark_tight": "Harmonic: Shark",
+               "harm_threedrives": "Harmonic: Three Drives", "harm_threedrives_tight": "Harmonic: Three Drives"})   # added 2026-12-03
+for _n in ("gartley", "bat", "butterfly", "crab", "cypher", "deepcrab", "altbat", "shark", "threedrives"):   # harmonic on volatility-scaled swings (added 2026-10-19)
     SCHOOL.update({f"harm_vol_{_n}": f"Harmonic: {_n.title()} (vol swings)", f"harm_vol_{_n}_tight": f"Harmonic: {_n.title()} (vol swings)"})
 for _d in EW_DEGREES:   # Elliott keys: all three hard rules (r3) or two of three (r2), per degree
     SCHOOL.update({f"ew_r3_{_d}": "Elliott wave", f"ew_r2_{_d}": "Elliott wave"})
@@ -227,7 +229,7 @@ def walk(df, tf, stride=4, seed=0, peers=()):
             if i - last.get(k, -10**9) < COOLDOWN:
                 continue
             last[k] = i
-            events.append({"key": k, "fam": fam, "d": d, "r": _outcome(hi, lo, cl, i, d, STOP_ATR * atr[i], H), "base": rb,
+            events.append({"key": k, "fam": fam, "d": d, "i": i, "r": _outcome(hi, lo, cl, i, d, STOP_ATR * atr[i], H), "base": rb,
                            "var": {n: (_outcome_pt(hi, lo, cl, i, d, STOP_ATR * atr[i], atr[i], H, v) if len(v) > 3 else _outcome(hi, lo, cl, i, d, STOP_ATR * atr[i], v[2] if len(v) > 2 else H, rr=v[0], be=v[1])) for n, v in VARIANTS.items()},
                            "trend": "with" if tr == d else "against" if tr else "flat", "ses": ses, "dow": dow,
                            "chain": chain_layers(ctx, d, tr, ses), "oos": i >= len(df) // 2, "ts": int(ts.value // 10**6),

@@ -516,9 +516,31 @@ Object.assign(CandleChart.prototype, {
       }
       return S26_HTF[k] && S26_HTF[k].v; }).filter(Boolean);
   },
+  paintStrat(c, py){   // per-strategy setup boxes (owner 2026-12-03): each lab detector's setups on this symbol / timeframe, its own colour; box = target zone, faint red = stop zone, dotted arrow from the signal bar. Data: CFG.strat (scripts/build_strat_marks.py). Click a label to hide that strategy; the chip under the info row shows all again.
+    this._strLbl = []; const P = (CFG.strat || {})[this.sym + "|" + this.tf], S = this.st.strat || {}, D = this.data, n = D.length;
+    if (!P || !P.marks || !P.marks.length || !n || S.on === 0 || this.H < 240) return;
+    const off = new Set(S.off || []), PR = this.PR, fs = 10, tIdx = t => { if (t < D[0].t) return -1; let lo = 0, hi = n - 1; while (lo < hi){ const mid = (lo + hi + 1) >> 1; if (D[mid].t <= t) lo = mid; else hi = mid - 1; } return lo; };
+    c.save(); c.font = fs + "px sans-serif"; c.textBaseline = "alphabetic";
+    P.marks.forEach(m => {
+      if (off.has(m.key)) return;
+      const i = tIdx(m.t); if (i < 0 || i >= n) return; const j = Math.min(n - 1, Math.max(tIdx(m.te), i + 1));
+      const xa = this.x(i), xb = this.x(j); if (xb < 0 || xa > PR) return;
+      const yE = py(m.entry), yS = py(m.stop), yT = py(m.target), w = Math.max(xb - xa, 2), top = Math.min(yE, yT), mid = (yE + yT) / 2;
+      c.globalAlpha = .16; c.fillStyle = m.colour; c.fillRect(xa, top, w, Math.abs(yT - yE));
+      c.globalAlpha = .10; c.fillStyle = "#ff4d4f"; c.fillRect(xa, Math.min(yE, yS), w, Math.abs(yS - yE));
+      c.globalAlpha = .9; c.strokeStyle = m.colour; c.lineWidth = 1; c.strokeRect(xa, top, w, Math.abs(yT - yE)); c.globalAlpha = 1;
+      const xs = this.x(i), ang = Math.atan2(mid - py(m.entry), xa - xs) || 0;
+      c.strokeStyle = m.colour; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(xs, py(m.entry)); c.lineTo(xa, mid); c.stroke(); c.setLineDash([]);
+      c.fillStyle = m.colour; c.beginPath(); c.moveTo(xa, mid); c.lineTo(xa - 7 * Math.cos(ang - .45), mid - 7 * Math.sin(ang - .45)); c.lineTo(xa - 7 * Math.cos(ang + .45), mid - 7 * Math.sin(ang + .45)); c.closePath(); c.fill();
+      const txt = m.key + " " + (m.side === "LONG" ? "▲" : "▼") + " " + (m.r > 0 ? "+" : "") + m.r.toFixed(2) + "R", tw = c.measureText(txt).width;
+      c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(xa, top - fs - 3, tw + 6, fs + 4); c.fillStyle = m.colour; c.fillText(txt, xa + 3, top - 3);
+      this._strLbl.push({x: xa, y: top - fs - 3, w: tw + 6, h: fs + 4, key: m.key});
+    });
+    c.restore();
+  },
   paintS26(c, py){   // 2.6 strategy, calm and line-free: one equal-width box per setup (blue target zone over grey stop zone, colour only, small gap between boxes), live / waiting boxes
     // with text + a chip, finished trades kept as muted history (win = blue, loss = grey), swing high / low markers, the measured range with its ÷ 2.6 unit, and a corner info tab with the maths. Every part has a switch in the settings
-    this._s26X = null;   // close-button hit box of the info table (set again below when the table is drawn)
+    this._s26X = null; this._s26F = null;   // close-button hit box of the info table (set again below when the table is drawn)
     const D = this.data, n = D.length; if (n < 30) return; const S = this.st.pos26, sec = TFSEC[this.tf] || 3600, wait = +S.wait || 80, ratio = +S.ratio || 2.6;
     const key = n+"|"+D[n-1].c+"|"+D[n-1].h+"|"+D[n-1].l+"|"+D[0].t+"|"+[S.ratio, S.sw, S.h1, S.h2, S.wait].join(",");
     if (!this._s26 || this._s26.k !== key){ let r = []; try { r = s26Calc(D, {ratio, sw:+S.sw, wait, h1:!!+S.h1, h2:!!+S.h2}); } catch(e){} this._s26 = {k:key, r}; }
@@ -592,12 +614,14 @@ Object.assign(CandleChart.prototype, {
         [`SL = E ${sg} u  ${f(F.stop)}   TP1 ${f(F.tp1)}   TP2 ${f(F.tp2)}`, "#b7bdc6"],
         [`${(STAGE[F.status] || [F.status])[0]} ${F.status === "waiting" ? Math.max(0, F.known + wait - (n - 1))+" bars left" : F.status}${HT.length ? "   "+al(F) : ""}`, "#9aa3ad"]];
       if (+S.str){ const sc = s26Score(D, R, F, HT), bar = "▮".repeat(Math.round(sc.s/10))+"▯".repeat(10 - Math.round(sc.s/10)); L.push([`Strength ${sc.s}/100 ${bar}  ${sc.why.join(" · ")}`, sc.s >= 65 ? CR : sc.s <= 35 ? "#b98a8a" : "#c9a227"]); }
-      c.font = px+"px ui-monospace,Menlo,monospace"; const lh = px + 5, w = Math.max(...L.map(l => c.measureText(l[0]).width)) + 16 + 20, h = L.length*lh + 10, pos = +S.ipos || 0;   // +20: room for the × close button in the top-right corner
+      c.font = px+"px ui-monospace,Menlo,monospace"; const lh = px + 5, w = Math.max(...L.map(l => c.measureText(l[0]).width)) + 16 + 20 + 22, h = L.length*lh + 10, pos = +S.ipos || 0;   // +20: room for the × close button in the top-right corner
       const X = pos % 2 ? PR - w - 8 : 8, Y = pos >= 2 ? PB - h - 8 : 22;
       c.globalAlpha = .88; c.fillStyle = "#11151b"; c.beginPath(); c.roundRect ? c.roundRect(X, Y, w, h, 6) : c.rect(X, Y, w, h); c.fill(); c.globalAlpha = 1; c.textAlign = "left";
       L.forEach((l, k) => { c.font = (l[2] ? "bold " : "")+px+"px ui-monospace,Menlo,monospace"; c.fillStyle = l[1]; c.fillText(l[0], X + 8, Y + 5 + lh*(k + .5)); });
       // × button: hides this info table (turns the "Info tab" setting off; back on from the 2.6 settings)
       const xb = {x:X + w - 19, y:Y + 3, w:15, h:15}; this._s26X = xb;
+      const fb = {x:X + w - 37, y:Y + 3, w:15, h:15}; this._s26F = fb;   // ⇄ flip the table to the other side
+      c.save(); c.fillStyle = "#2a313b"; c.beginPath(); c.roundRect ? c.roundRect(fb.x, fb.y, fb.w, fb.h, 3) : c.rect(fb.x, fb.y, fb.w, fb.h); c.fill(); c.fillStyle = "#c5ccd6"; c.font = "10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("⇄", fb.x + fb.w/2, fb.y + fb.h/2 + 0.5); c.restore();
       c.save(); c.fillStyle = "#2a313b"; c.beginPath(); c.roundRect ? c.roundRect(xb.x, xb.y, xb.w, xb.h, 3) : c.rect(xb.x, xb.y, xb.w, xb.h); c.fill();
       c.strokeStyle = "#c5ccd6"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(xb.x + 4.5, xb.y + 4.5); c.lineTo(xb.x + xb.w - 4.5, xb.y + xb.h - 4.5); c.moveTo(xb.x + xb.w - 4.5, xb.y + 4.5); c.lineTo(xb.x + 4.5, xb.y + xb.h - 4.5); c.stroke(); c.restore(); }
     if (+S.path){ const W8 = act.filter(p => p.status === "waiting"); if (W8.length){   // nearest waiting setup: thin path now -> entry -> TP2 and the expected time (median of this chart's past setups)
@@ -819,20 +843,29 @@ Object.assign(CandleChart.prototype, {
     const T = this.htfTrends().filter(t => t.dir !== "flat"); if (!T.length) return false;
     const opp = T.filter(t => (t.dir === "up") === (up === false)).length; return opp > T.length/2;
   },
-  infoChip(c){   // one fold arrow for all indicator description text (owner 2026-10-19): hides labels only, never the lines / boxes / signals
-    this._gChip = null; this._hidChip = null; if (!(this.ewOn || this.harmOn || this.gannOn) && !this.draws.some(d => d.hidden)) return;
+  infoChip(c){   // (also resets the per-line × boxes drawn by indNote)
+    this._lnX = [];   // one fold arrow for all indicator description text (owner 2026-10-19): hides labels only, never the lines / boxes / signals
+    this._gChip = null; this._hidChip = null; if (!(this.ewOn || this.harmOn || this.gannOn) && !this.draws.some(d => d.hidden) && !((this.st.strat || {}).off || []).length) return;   // (also when a strategy is hidden: its show-all chip)
     const open = this.infoOpen !== false, gx = this.PR - 22, gy = 4; c.save(); c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(gx, gy, 18, 14); c.fillStyle = "#9aa4b2"; c.font = "10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(open ? "▾" : "▸", gx + 9, gy + 7); c.restore();
     this._gChip = {x:gx, y:gy, w:18, h:14};
+    const offN = ((this.st.strat || {}).off || []).length; this._strChip = null;
+    if (offN){ const t2 = "◌ "+offN+" "+Lg("strategy hidden: show all","استراتيجية مخفية: إظهار الكل"); c.save(); c.font = "10px sans-serif"; const w2 = c.measureText(t2).width + 12, x2 = gx - w2 - 6, y2 = gy + 18;
+      c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(x2, y2, w2, 14); c.fillStyle = "#9aa4b2"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(t2, x2 + 6, y2 + 7); c.restore();
+      this._strChip = {x:x2, y:y2, w:w2, h:14}; }
     const nh = this.draws.filter(d => d.hidden).length; this._hidChip = null;
     if (nh){ const txt = "◌ "+nh+" "+Lg("hidden: show all","مخفي: إظهار الكل"); c.font = "10px sans-serif"; const w = c.measureText(txt).width + 12, hx = gx - w - 6;
       c.save(); c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(hx, gy, w, 14); c.fillStyle = "#9aa4b2"; c.font = "10px sans-serif"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(txt, hx + 6, gy + 7); c.restore();
       this._hidChip = {x:hx, y:gy, w, h:14}; }
   },
   indNote(c, row, txt){
-    if (this.infoOpen === false || this.H < 340 || this.W < 520) return;   // description text folded; also hidden on a small chart (these grey "nothing found" lines would sit on the candles)   // small grey line under the price header: an indicator is ON but found nothing (so "nothing shows" is not mistaken for "broken")
-    c.save(); c.font = "10px sans-serif"; c.textAlign = "left"; c.textBaseline = "alphabetic"; const w = c.measureText(txt).width + 10, y = 34 + row*15;
+    // description line: shows whenever the info text is open (owner 2026-12-03: all text on, any chart size). Each line has its own × to hide it (saved per line).
+    if (this.infoOpen === false) return;
+    const key = txt.slice(0, 80); this.st.hideLn = this.st.hideLn || {}; if (this.st.hideLn[key]) return;
     const nx = this.noteX || 6;   // clear of the drawing toolbar when the panel has one
-    c.globalAlpha = .7; c.fillStyle = "#000"; c.fillRect(nx, y - 11, w, 14); c.globalAlpha = 1; c.fillStyle = "#9aa4b1"; c.fillText(txt, nx + 5, y); c.restore();
+    c.save(); c.font = "10px sans-serif"; c.textAlign = "left"; c.textBaseline = "alphabetic"; const tw = c.measureText(txt).width, w = tw + 10 + 16, y = 34 + row*15;
+    c.globalAlpha = .7; c.fillStyle = "#000"; c.fillRect(nx, y - 11, w, 14); c.globalAlpha = 1; c.fillStyle = "#9aa4b1"; c.fillText(txt, nx + 5, y);
+    const xx = nx + 5 + tw + 4; c.fillStyle = "#c5ccd6"; c.fillText("×", xx, y); c.restore();
+    (this._lnX = this._lnX || []).push({x: xx - 2, y: y - 11, w: 12, h: 14, key});
   },
   paintEWforming(c, py){   // dashed line through the pivots of the impulse in progress + "forming: wave N next" (and the rule that cancelled a longer count)
     const f = this._ewf; if (!f) return; const col = f.up ? "#0ecb81" : "#f6465d";
@@ -881,24 +914,24 @@ Object.assign(CandleChart.prototype, {
     const k = this.data.length + ":" + (this.data.length ? this.data[this.data.length-1].c : 0);
     if (!this._harm || this._harm.k !== k) this._harm = {k, list:harmFind(this.data, 5)};   // up to 5 patterns from the loaded bars (newest first)
     if (!this._harm.list.length){ this.indNote(c, 0, Lg("Harmonic: no XABCD pattern on this timeframe yet", "هارمونيك: مفيش نموذج XABCD على الفريم ده لسه")); return; } if (this.htfAgainst(this._harm.list[0].dir === "bull")) this.indNote(c, 3, Lg("Harmonic pattern against the bigger trend", "نمط هارمونيك عكس الاتجاه الأكبر"));
-    const nm = ["X","A","B","C","D"], n = this.data.length, PRx = this.PR, F = v => Number(v).toFixed(dec), fs = "bold 10px ui-monospace,Menlo,Consolas,monospace";
+    const n = this.data.length, PRx = this.PR, F = v => Number(v).toFixed(dec), fs = "bold 10px ui-monospace,Menlo,Consolas,monospace";
     this._harm.list.forEach((h, q) => {
       // task 21: a pattern whose trade already ended (target hit or stop hit) is drawn muted (yellow, faded); older ended ones are hidden unless "show history" is on
       const endedQ = !!harmHit(h.plan, this.data, h.pts[h.pts.length-1].i);
       if (endedQ && q > 0 && !this.harmHist) return;
-      const bull = h.dir === "bull", col = bull ? "#0ecb81" : "#f6465d", forming = h.state === "forming", P = h.pts.map(t => ({x:this.x(t.i), y:py(t.p), p:t.p})), m = P.length, bw = Math.max(this.bw, 4);
+      const bull = h.dir === "bull", col = bull ? "#0ecb81" : "#f6465d", forming = h.state === "forming", P = h.pts.map(t => ({x:this.x(t.i), y:py(t.p), p:t.p})), m = P.length, bw = Math.max(this.bw, 4), td = h.name === "ThreeDrives", nm = td ? ["0","1","A","2","B","3"] : ["X","A","B","C","D"];
       c.save(); const A0 = (endedQ ? .4 : 1) * (q ? .55 : 1); c.globalAlpha = A0;
-      if (!forming){ c.fillStyle = col; c.globalAlpha = A0*.12; [[0,1,2],[2,3,4]].forEach(t => { c.beginPath(); t.forEach((j,u) => u ? c.lineTo(P[j].x,P[j].y) : c.moveTo(P[j].x,P[j].y)); c.closePath(); c.fill(); }); }
+      if (!forming && !td){ c.fillStyle = col; c.globalAlpha = A0*.12; [[0,1,2],[2,3,4]].forEach(t => { c.beginPath(); t.forEach((j,u) => u ? c.lineTo(P[j].x,P[j].y) : c.moveTo(P[j].x,P[j].y)); c.closePath(); c.fill(); }); }
       c.globalAlpha = A0; c.strokeStyle = col; c.lineWidth = 1.8; c.beginPath(); P.forEach((t,u) => u ? c.lineTo(t.x,t.y) : c.moveTo(t.x,t.y)); c.stroke();
-      const xD = forming ? this.x(n-1) + 4*bw : P[4].x, yPm = py(h.prz.mid);
+      const xD = forming ? this.x(n-1) + 4*bw : P[m-1].x, yPm = py(h.prz.mid);
       if (forming){ c.setLineDash([5,4]); c.beginPath(); c.moveTo(P[3].x, P[3].y); c.lineTo(xD, yPm); c.stroke(); c.setLineDash([]); }
-      const D = forming ? {x:xD, y:yPm, p:h.prz.mid} : P[4], pts = P.concat(forming ? [D] : []);
-      c.lineWidth = 1; c.setLineDash([4,3]); c.globalAlpha = A0*.8; c.beginPath(); [[0,2],[1,3],[2,4],[0,4]].forEach(([a,b]) => { if (!pts[a] || !pts[b]) return; c.moveTo(pts[a].x,pts[a].y); c.lineTo(pts[b].x,pts[b].y); }); c.stroke(); c.setLineDash([]); c.globalAlpha = A0;
+      const D = forming ? {x:xD, y:yPm, p:h.prz.mid} : P[m-1], pts = P.concat(forming ? [D] : []);
+      c.lineWidth = 1; c.setLineDash([4,3]); c.globalAlpha = A0*.8; c.beginPath(); (td ? [[1,3],[3,5],[2,4]] : [[0,2],[1,3],[2,4],[0,4]]).forEach(([a,b]) => { if (!pts[a] || !pts[b]) return; c.moveTo(pts[a].x,pts[a].y); c.lineTo(pts[b].x,pts[b].y); }); c.stroke(); c.setLineDash([]); c.globalAlpha = A0;
       c.font = fs; c.textAlign = "center"; c.fillStyle = col;
-      pts.forEach((t,u) => { const hi = t.p >= Math.max((pts[Math.max(0,u-1)]||t).p, (pts[Math.min(pts.length-1,u+1)]||t).p); c.fillText(nm[u]+(forming && u === 4 ? "?" : ""), t.x, t.y + (hi ? -8 : 13)); });
+      pts.forEach((t,u) => { const hi = t.p >= Math.max((pts[Math.max(0,u-1)]||t).p, (pts[Math.min(pts.length-1,u+1)]||t).p); c.fillText((nm[u] || "")+(forming && u === 4 ? "?" : ""), t.x, t.y + (hi ? -8 : 13)); });
       const ratio = (a, b, d_) => (Math.abs(pts[a].p - pts[b].p)/Math.abs(pts[d_[0]].p - pts[d_[1]].p)).toFixed(3), mid = (a, b) => [(pts[a].x+pts[b].x)/2, (pts[a].y+pts[b].y)/2];
       c.fillStyle = "#cfd6dd"; c.font = "9px ui-monospace,Menlo,Consolas,monospace";
-      [[0,2,ratio(1,2,[0,1])],[1,3,ratio(2,3,[1,2])],[0,4,ratio(1,4,[0,1])],[2,4,ratio(3,4,[2,3])]].forEach(([a,b,tx]) => { if (!pts[a] || !pts[b]) return; const [mx,my] = mid(a,b); c.fillText(tx, mx, my - 3); });
+      (td ? [[0,2,ratio(1,2,[0,1])],[1,3,ratio(2,3,[1,2])],[2,4,ratio(3,4,[2,3])],[3,5,ratio(4,5,[3,4])]] : [[0,2,ratio(1,2,[0,1])],[1,3,ratio(2,3,[1,2])],[0,4,ratio(1,4,[0,1])],[2,4,ratio(3,4,[2,3])]]).forEach(([a,b,tx]) => { if (!pts[a] || !pts[b]) return; const [mx,my] = mid(a,b); c.fillText(tx, mx, my - 3); });
       // PRZ box (Potential Reversal Zone)
       const z0 = Math.min(py(h.prz.lo), py(h.prz.hi)), zh = Math.max(6, Math.abs(py(h.prz.lo) - py(h.prz.hi))), zx = forming ? xD - 6*bw : D.x - 2*bw, zw = (forming ? 12 : 14)*bw;
       c.fillStyle = "rgba(255,193,7,.16)"; c.fillRect(zx, z0 - (zh < 8 ? (8-zh)/2 : 0), zw, Math.max(8, zh)); c.strokeStyle = "#ffc107"; c.setLineDash([4,3]); c.strokeRect(zx + .5, z0 - (zh < 8 ? (8-zh)/2 : 0) + .5, zw, Math.max(8, zh)); c.setLineDash([]);
@@ -912,7 +945,7 @@ Object.assign(CandleChart.prototype, {
       if (q === 0 && bwid > 60 && live){   // the trade box only for the newest open pattern, so older ones do not clutter the chart
         c.globalAlpha = A0; c.fillStyle = "rgba(14,203,129,.13)"; c.fillRect(bx, Math.min(yE, yT3), bwid, Math.abs(yT3 - yE)); c.fillStyle = "rgba(246,70,93,.15)"; c.fillRect(bx, Math.min(yE, yS), bwid, Math.abs(yS - yE));
         c.font = "bold 9px ui-monospace,Menlo,Consolas,monospace"; c.textAlign = "left";
-        [[pl.entry,"#4aa3ff","ENTRY "+F(pl.entry)],[pl.stop,"#f6465d","SL "+F(pl.stop)],[pl.tps[0],"#0ecb81","TP1 "+F(pl.tps[0])+"  R:R "+pl.rr.toFixed(1)],[pl.tps[1],"#0ecb81","TP2 "+F(pl.tps[1])],[pl.tps[2],"#0ecb81","TP3 (A) "+F(pl.tps[2])]].forEach(([v,cl,tx]) => { const y = py(v); c.strokeStyle = cl; c.lineWidth = 1; c.beginPath(); c.moveTo(bx, y+.5); c.lineTo(bx+bwid, y+.5); c.stroke(); c.fillStyle = cl; c.fillText(tx, bx + 3, y - 3); });
+        [[pl.entry,"#4aa3ff","ENTRY "+F(pl.entry)],[pl.stop,"#f6465d","SL "+F(pl.stop)],[pl.tps[0],"#0ecb81","TP1 "+F(pl.tps[0])+"  R:R "+pl.rr.toFixed(1)],[pl.tps[1],"#0ecb81","TP2 "+F(pl.tps[1])],[pl.tps[2],"#0ecb81",(td ? "TP3 (B) " : h.name === "Shark" ? "TP3 (C) " : "TP3 (A) ")+F(pl.tps[2])]].forEach(([v,cl,tx]) => { const y = py(v); c.strokeStyle = cl; c.lineWidth = 1; c.beginPath(); c.moveTo(bx, y+.5); c.lineTo(bx+bwid, y+.5); c.stroke(); c.fillStyle = cl; c.fillText(tx, bx + 3, y - 3); });
         c.fillStyle = "#b57cff"; c.fillText(Lg("✔ HARMONIC PLAN · ENTERED", "✔ خطة الهارمونيك · دخلت")+(forming ? " ("+Lg("pending", "معلّقة")+")" : ""), bx + 3, Math.min(yE, yT3, yS) - 12); }
       else if (q === 0 && wait){ c.globalAlpha = A0; this.paintPending(c, py, pl, dec, h.name); }   // no journal trade yet: arrow + "possible trade" + ETA, never a box
       c.restore();
@@ -1022,6 +1055,12 @@ Object.assign(CandleChart.prototype, {
     const q = this.pt(e); if (this.tool !== "cur" && (q.x > this.PR || q.y > this.PB || !this.data.length)){ const why = !this.data.length ? Lg("no candles loaded yet", "لا توجد شموع بعد") : q.x > this.PR ? Lg("click inside the candle area (this is the order-flow column / price axis)", "اضغط داخل منطقة الشموع (ده عمود الأوردر فلو / محور السعر)") : Lg("click in the price area (this is an indicator pane)", "اضغط في منطقة السعر (ده شريط مؤشر)"); this._hint = {t:Date.now(), s:Lg("Drawing: ", "الرسم: ")+why}; console.info("[XPIX] drawing click ignored: "+why+" x="+Math.round(q.x)+" PR="+Math.round(this.PR)+" y="+Math.round(q.y)+" PB="+Math.round(this.PB)); this.draw(); setTimeout(() => this.draw(), 3600); }
     if (q.x > this.PR || q.y > this.PB || !this.data.length) return false;
     const hc = this._hidChip; if (hc && q.x >= hc.x && q.x <= hc.x+hc.w && q.y >= hc.y && q.y <= hc.y+hc.h){ this.draws.forEach(d => { delete d.hidden; }); this.saveDraws(); this.draw(); return true; }
+    const sc = this._strChip; if (sc && q.x >= sc.x && q.x <= sc.x+sc.w && q.y >= sc.y && q.y <= sc.y+sc.h){ this.st.strat = this.st.strat || {}; this.st.strat.off = []; this._strChip = null; this.onSubH && this.onSubH(); this.draw(); return true; }
+    const slb = (this._strLbl || []).find(b => q.x >= b.x && q.x <= b.x+b.w && q.y >= b.y && q.y <= b.y+b.h);
+    if (slb){ this.st.strat = this.st.strat || {}; this.st.strat.off = [...new Set([...(this.st.strat.off || []), slb.key])]; this._strLbl = null; this.onSubH && this.onSubH(); this.draw(); return true; }   // strategy label: hide that strategy
+    const lx = (this._lnX || []).find(b => q.x >= b.x && q.x <= b.x+b.w && q.y >= b.y && q.y <= b.y+b.h);
+    if (lx){ this.st.hideLn = this.st.hideLn || {}; this.st.hideLn[lx.key] = 1; this._lnX = null; this.onSubH && this.onSubH(); this.draw(); return true; }   // per-line ×: hide this description line
+    const fl = this._s26F; if (fl && q.x >= fl.x && q.x <= fl.x+fl.w && q.y >= fl.y && q.y <= fl.y+fl.h){ const S26 = this.st.pos26; S26.ipos = (+S26.ipos || 0) ^ 1; this.onSubH && this.onSubH(); this.draw(); return true; }   // 2.6 table: flip left / right
     const sx = this._s26X; if (sx && q.x >= sx.x && q.x <= sx.x+sx.w && q.y >= sx.y && q.y <= sx.y+sx.h){ this.st.pos26.info = 0; this._s26X = null; this.onSubH && this.onSubH(); this.draw(); return true; }   // 2.6 info table × : hide it (same save as the settings toggle)
     const gc = this._gChip; if (gc && q.x >= gc.x && q.x <= gc.x+gc.w && q.y >= gc.y && q.y <= gc.y+gc.h){ this.infoOpen = this.infoOpen === false; this.draw(); return true; }
     const ph = this._planH; if (this.tool === "cur" && this.overlay && this.overlay.plan && this.showSig && ph && Math.abs(q.x-ph.x) < 9 && Math.abs(q.y-ph.y) < 10){ this.planDrag = true; return true; }

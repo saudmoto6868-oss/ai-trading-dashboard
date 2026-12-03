@@ -168,3 +168,23 @@
 - `video-studio/data2/fetch.py` بيجيب `xyz:GOLD` من Hyperliquid (15m/1h/1d/1wk) وFRED للـDXY/TNX، ويكتب ملفات بشكل Yahoo عشان `analysis2.py` و`build_spec3.py` يشتغلوا من غير تعديل. اتشغّل ونجح: 1000 شمعة 15m، سعر 3645.5.
 - `build_spec3.py` كتب `specs/gold_template2.json` (الـbackup: `specs/gold_template2.pre-hl-<وقت>.json`).
 - **مفتوح:** مستويات السيناريوهات مكتوبة بإيد في `build_spec3.py`، لازم تتراجع بعد كل تحديث للداتا. الفضة `si_1d` تاريخها 1970 (بيانات قديمة). الـDXY من 19 نوفمبر والـTNX من 23 نوفمبر (تأخير FRED). الفيديو ماتعملش render.
+
+### 7.4) ملخص الجلسات بالفيديو (3 مرات باليوم) — 2026-11-27
+- **الكود:** `~/.openclaw/video-studio/brief/` (`brief.py` داتا، `render_brief.py` كروت HTML → Playwright → ffmpeg، `run_brief.sh <asia|london|ny>` بيبعت لشات المالك عن طريق حساب `xpix77bot`).
+- **الأصول:** الذهب `xyz:GOLD`، الفضة `xyz:SILVER`، S&P 500 `xyz:SP500`، ناسداك 100 `xyz:XYZ100`، بيتكوين `BTC`، إيثيريوم `ETH`، كلهم من Hyperliquid.
+- **الجدولة (توقيت القاهرة):** LaunchAgents `com.6868.brief-asia` 01:30، `com.6868.brief-london` 08:30، `com.6868.brief-ny` 15:00. التوقيت بيتغيّر مع الصيف.
+- **الفيديو:** حوالي 54 ثانية، 720×1280، صامت (مفيش صوت لسه). الـrender بياخد حوالي 13 ثانية.
+- **الاختبار:** اتبعت لشات المالك 3 مرات (رسالة 315، ورسالة 316 مكررة، ورسالة 317 من الـrun الكامل).
+- **مفتوح:**
+  - الـR:R بيطلع عالي (11.4 لبيتكوين) لأن الوقف قريب (0.5 ATR). لازم يتراجع قبل ما يتعرض كـ"صفقة".
+  - مفيش صوت عربي، والـkokoro إنجليزي بس.
+  - مستويات الدعم والمقاومة من swings وEMA فقط، ومفيش باك تيست.
+  - الـ Remotion composition (الفيديو الكامل بالصوت) لسه مش متوصّل بالجدولة.
+
+### 7.5) واجهة Hermes ومسار الرد والسرعة — 2026-11-28
+- **واجهة Hermes:** رجعت لنسخة `hud.v2.html` (3 نوفمبر). الملف `~/.openclaw/agent-apps/public/hud.hermes.html` نسخة منها. `server.js` بيخدم `/hud.hermes.html` لـ Hermes و`/hud.html` لـ Jarvis. Backup: `server.js.bak-20261127-pre-hermes-restore`.
+- **Jarvis (agent `main`):** الافتراضي بقى `claude-cli/claude-haiku-5-5`، والاحتياطي الأول `claude-sonnet-5-5`. التعديل في `~/.openclaw/openclaw.json`، والـbackup: `openclaw.json.bak-20261128-pre-haiku`. Hermes ما اتغيرش (Sonnet).
+- **القياس (رسالة "قول تمام"):** `/api/fast` ~3.6 ث، `/api/chat` ~8–9 ث، claude CLI مباشرة (haiku) ~6 ث. Jarvis على Haiku بعد التغيير: 10.9 ث وقت load 37، فالتحسن مش مثبت لحد دلوقتي.
+- **سبب البطء:** الـload. `load average` بين 23 و37. أكبر مستهلك `chrome-headless-shell` (حوالي 390% CPU، PID 87946 وقت القياس) وده مش متقفل بطلب المالك. وكمان Claude renderer وmobileassetd وWindowServer.
+- **restart الـgateway:** بياخد حوالي دقيقتين (config admission + agent DB admission). الطلبات بترجع 500 "internal error" لحد ما الـagent يخلص، وده طبيعي مش عطل.
+- **مفتوح:** أوبشنز وتابس Jarvis، وخيار المكالمة الصوتية، وتقسيم `server.js` (546 سطر). اختبار "تجربة" على تليجرام: المالك. قفل الـchromium: قرار المالك.

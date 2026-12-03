@@ -21,6 +21,7 @@ results are replay on the candles given, not evidence (see strategy_lab for the 
 from __future__ import annotations
 
 import colorsys
+import pandas as pd
 import json
 
 from modules import strategy_lab as sl
@@ -112,3 +113,43 @@ document.querySelectorAll('#lg input').forEach(cb=>cb.addEventListener('change',
 const last=T.length-1;ch.timeScale().setVisibleLogicalRange({{from:Math.max(0,last-160),to:last+5}});
 addEventListener('resize',()=>ch.applyOptions({{width:el.clientWidth}}));
 </script>""".format(h=height, lib=lib, data=data, boxes=boxes)
+
+
+# ---- export for the Workspace (JS draws the boxes; Python computes them once, from the lab's own walk) ----
+MARKS_DIR = sl.ROOT / "data" / "strat_marks"
+
+
+def _ms(ts) -> int:
+    return int(pd.Timestamp(ts).value // 10**6)
+
+
+def export(df, tf: str, symbol: str, last_bars: int = 500, stride: int = 4) -> dict:
+    """JSON-able payload for one symbol and timeframe: the marks whose signal bar is in the last `last_bars` candles.
+    Times are epoch milliseconds, so the Workspace can place each box without knowing the bar index."""
+    ms = marks(df, tf, stride=stride)
+    t_first = _ms(df["time"].iloc[max(0, len(df) - last_bars)])
+    out = []
+    for m in ms:
+        if _ms(df["time"].iloc[m["i"]]) < t_first:
+            continue
+        out.append({"key": m["key"], "school": m["school"], "colour": m["colour"], "side": m["side"],
+                    "t": _ms(df["time"].iloc[m["i"]]), "te": _ms(df["time"].iloc[m["exit_i"]]),
+                    "entry": m["entry"], "stop": m["stop"], "target": m["target"], "why": m["why"], "r": round(m["r"], 3)})
+    return {"symbol": symbol, "tf": tf, "bars": int(min(last_bars, len(df))), "marks": out,
+            "note": "replay of the strategy lab walk on these candles; not evidence (see STRATEGY_LAB.md)"}
+
+
+def load_all(path=None) -> dict:
+    """{'SYMBOL|tf': payload} for every file in data/strat_marks (empty dict if none)."""
+    import json as _json
+    from pathlib import Path as _P
+    d = _P(path) if path else MARKS_DIR
+    out = {}
+    if d.exists():
+        for f in sorted(d.glob("*.json")):
+            try:
+                p = _json.loads(f.read_text(encoding="utf-8"))
+                out[f"{p['symbol']}|{p['tf']}"] = p
+            except Exception:
+                continue
+    return out

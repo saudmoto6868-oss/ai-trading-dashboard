@@ -359,6 +359,7 @@ class CandleChart {
     if (this.donOn) this.paintDon(c, py, i0, i1);
     if (this.msbOn) this.paintMsb(c, py, i0, i1);
     if (this.s26On) this.paintS26(c, py);
+    if (this.stratOn !== false) this.paintStrat(c, py);
     if (this.mt5On) this.paintMt5(c, py, i0, i1);
     if (this.dcOn) this.paintHtfCandles(c, py);   // 2026-11-20: higher-timeframe candles (default: today as one big candle), fixed at the right edge
     if (this.lvOn) this.paintLv(c, py, PR);

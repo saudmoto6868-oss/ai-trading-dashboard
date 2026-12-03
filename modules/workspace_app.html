@@ -595,7 +595,8 @@ const HARM_TOL = 0.10;   // ratio tolerance: 6 % found almost nothing on live-li
 const HARM_RULES = {
   "Gartley":{b:[.618,.618],c:[.382,.886],d:[.786,.786]}, "Bat":{b:[.382,.5],c:[.382,.886],d:[.886,.886]},
   "Butterfly":{b:[.786,.786],c:[.382,.886],d:[1.272,1.618]}, "Crab":{b:[.382,.618],c:[.382,.886],d:[1.618,1.618]},
-  "Cypher":{b:[.382,.618],cx:[1.272,1.414],d:[.786,.786]}};
+  "Cypher":{b:[.382,.618],cx:[1.272,1.414],d:[.786,.786]},
+  "DeepCrab":{b:[.886,.886],c:[.382,.886],d:[1.618,1.618]}, "AltBat":{b:[.3,.382],c:[.382,.886],d:[1.13,1.13]}};   // added 2026-12-03, last in the order (same as harmonic.py)
 const harmIn = (v, r) => v >= r[0]*(1-HARM_TOL) && v <= r[1]*(1+HARM_TOL);
 function harmCheck(X, A, B, C, D){   // mirrors modules/harmonic.py
   const xa = Math.abs(A-X), ab = Math.abs(A-B); if (xa <= 0 || ab <= 0) return null;
@@ -627,7 +628,7 @@ function harmZigzag(d, dev, n){
 /* Harmonic patterns (Carney / Pesavento ratio definitions: Gartley, Bat, Butterfly, Crab, Cypher). A "completed" pattern has its D pivot; a "forming" one has X-A-B-C confirmed and projects the
    Potential Reversal Zone (PRZ) where D should print. PRZ = the XA-retracement level (or range) intersected with the BC projection range of the pattern; plan = entry at D / PRZ, stop beyond X
    (Gartley / Bat / Cypher) or beyond the PRZ (Butterfly / Crab), targets at 0.382 / 0.618 of the A-D leg and at A. These stop / target conventions are common practice, not a fixed standard. */
-const HARM_BC = {"Gartley":[1.13,1.618], "Bat":[1.618,2.618], "Butterfly":[1.618,2.24], "Crab":[2.24,3.618]};
+const HARM_BC = {"Gartley":[1.13,1.618], "Bat":[1.618,2.618], "Butterfly":[1.618,2.24], "Crab":[2.24,3.618], "DeepCrab":[2.24,3.618], "AltBat":[2.0,3.618]};
 function harmPrz(name, X, A, B, C){
   const sg = A > X ? 1 : -1, xa = Math.abs(A-X), r = HARM_RULES[name];
   if (name === "Cypher"){ const xc = Math.abs(C-X), l = C - sg*r.d[0]*xc; return {lo:Math.min(l, l), hi:Math.max(l, l), mid:l, pad:.03*xa}; }
@@ -3076,7 +3077,7 @@ Object.assign(CandleChart.prototype, {
   },
   paintEWauto(c, py, dec){
     const list = this.ewCount(); this.paintEWforming(c, py);
-    if (!list.length){ this.indNote(c, 1, Lg("Elliott: no wave count on this timeframe yet", "إليوت: مفيش عد موجات على الفريم ده لسه")); const shp0 = this.ewShapeLabel(); if (shp0) this.indNote(c, 4, shp0); this.paintEWdiag(c, py); this.ewSubLine(c, 7); this.paintProjection(c, py); this.ewMTFBox(c); return; }   // the shape, sub-count, expected zone and frame box do not need a full count on this frame if (this.htfAgainst(list[0].up)) this.indNote(c, 3, Lg("Elliott count against the bigger trend", "عد إليوت عكس الاتجاه الأكبر")); const shp = this.ewShapeLabel(); if (shp) this.indNote(c, 4, shp); this.ewMTFBox(c); if (list[0] && list[0].pts && list[0].pts.length >= 6) this.paintEWfib(c, py, list[0]); this.paintEWdiag(c, py); if (list[0]) this.ewWaveCaption(c, list[0], 6); this.ewSubLine(c, 7); this.paintProjection(c, py); const PR = this.PR, PB = this.PB; c.save(); c.beginPath(); c.rect(0,0,PR,PB); c.clip(); c.textAlign = "center"; c.textBaseline = "middle";
+    if (!list.length){ this.indNote(c, 1, Lg("Elliott: no wave count on this timeframe yet", "إليوت: مفيش عد موجات على الفريم ده لسه")); const shp0 = this.ewShapeLabel(); if (shp0) this.indNote(c, 4, shp0); this.paintShapeLetters(c, py); this.paintEWdiag(c, py); this.ewSubLine(c, 7); this.paintProjection(c, py); this.ewMTFBox(c); return; }   // the shape, sub-count, expected zone and frame box do not need a full count on this frame if (this.htfAgainst(list[0].up)) this.indNote(c, 3, Lg("Elliott count against the bigger trend", "عد إليوت عكس الاتجاه الأكبر")); const shp = this.ewShapeLabel(); if (shp) this.indNote(c, 4, shp); this.paintShapeLetters(c, py); this.ewMTFBox(c); if (list[0] && list[0].pts && list[0].pts.length >= 6) this.paintEWfib(c, py, list[0]); this.paintEWdiag(c, py); if (list[0]) this.ewWaveCaption(c, list[0], 6); this.ewSubLine(c, 7); this.paintProjection(c, py); const PR = this.PR, PB = this.PB; c.save(); c.beginPath(); c.rect(0,0,PR,PB); c.clip(); c.textAlign = "center"; c.textBaseline = "middle";
     list.forEach((w, n) => { const imp = w.pts.concat(w.abc.length ? [] : []), seq = (w.start ? [w.start] : []).concat(w.pts, w.abc); const col = w.up ? "#0ecb81" : "#f6465d", acol = "#b57cff";
       c.globalAlpha = n ? .45 : 1; c.lineWidth = n ? 1 : 1.6; c.strokeStyle = col; c.beginPath(); w.pts.forEach((q,i) => { const x = this.x(q.i), y = py(q.p); i ? c.lineTo(x,y) : c.moveTo(x,y); }); if (w.pts.length) c.stroke();
       if (w.abc.length){ c.strokeStyle = acol; c.setLineDash([4,3]); c.beginPath(); const first = w.pts.length ? w.pts[w.pts.length-1] : w.start; c.moveTo(this.x(first.i), py(first.p)); w.abc.forEach(q => c.lineTo(this.x(q.i), py(q.p))); c.stroke(); c.setLineDash([]); }
@@ -4334,6 +4335,33 @@ Object.assign(CandleChart.prototype, {
   }
 });
 /* G144-END */
+/* SHLETTERS-BEGIN the letters of the newest shape on its own pivots (A-B-C, W-X-Y-X-Z, triangle A-E with its two lines, diagonal 1-5). Labels only. */
+const EW_SHAPE_PTS = {   // shape -> [how many newest pivots it uses, letter per pivot ("" = no label)]
+  zigzag: [4, ["", "A", "B", "C"]], regular_flat: [4, ["", "A", "B", "C"]], expanded_flat: [4, ["", "A", "B", "C"]], running_flat: [4, ["", "A", "B", "C"]],
+  contracting: [6, ["", "A", "B", "C", "D", "E"]], expanding: [6, ["", "A", "B", "C", "D", "E"]],
+  ending_diagonal: [6, ["", "1", "2", "3", "4", "5"]], leading_diagonal: [6, ["", "1", "2", "3", "4", "5"]], impulse: [6, ["", "1", "2", "3", "4", "5"]],
+  double_zigzag: [8, ["", "", "", "W", "X", "", "", "Y"]], double_three: [8, ["", "", "", "W", "X", "", "", "Y"]], double_combo: [8, ["", "", "", "W", "X", "", "", "Y"]],
+  triple_zigzag: [12, ["", "", "", "W", "X", "", "", "Y", "X", "", "", "Z"]], triple_three: [12, ["", "", "", "W", "X", "", "", "Y", "X", "", "", "Z"]],
+  triple_combo: [12, ["", "", "", "W", "X", "", "", "Y", "X", "", "", "Z"]]
+};
+Object.assign(CandleChart.prototype, {
+  paintShapeLetters(c, py){
+    const z = this.ewZZ(); if (z.length < 4) return;
+    const name = EWShape.tail(z.map(q => q.p)), spec = EW_SHAPE_PTS[name]; if (!spec || z.length < spec[0]) return;
+    const Q = z.slice(-spec[0]), col = "#36c5d0", PR = this.PR;
+    c.save(); c.strokeStyle = col; c.globalAlpha = .55; c.lineWidth = 1; c.setLineDash([2,3]);
+    c.beginPath(); Q.forEach((q, i) => { const x = this.x(q.i), y = py(q.p); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();   // the shape's own path
+    if (name === "contracting" || name === "expanding"){   // triangle: line A-C(-E) and line B-D, extended to the right edge
+      const P = Q.map(q => ({x: this.x(q.i), y: py(q.p)})), line = (a, b) => { const m = (b.y - a.y)/((b.x - a.x) || 1e-9); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(PR, a.y + m*(PR - a.x)); c.stroke(); };
+      c.setLineDash([6,4]); c.globalAlpha = .8; line(P[1], P[3]); line(P[2], P[4]);
+    }
+    c.setLineDash([]); c.globalAlpha = 1; c.font = "bold 10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    Q.forEach((q, i) => { const t = spec[1][i]; if (!t) return; const up = q.k === "H", x = this.x(q.i), y = py(q.p) + (up ? -26 : 26);
+      c.fillStyle = "#0b0e11"; c.beginPath(); c.arc(x, y, 7, 0, 6.3); c.fill(); c.strokeStyle = col; c.stroke(); c.fillStyle = col; c.fillText(t, x, y + .5); });
+    c.restore();
+  }
+});
+/* SHLETTERS-END */
 /* EWMTF-BEGIN compact multi-timeframe Elliott status, top-right corner (labels only; reuses ewCount / ewForming / EWShape on each frame's candles) */
 const EW_MTF_FRAMES = ["1Y","1M","1W","1D","4H","1H","15m","5m","1m"];   // 1Y is built from the monthly candles (no yearly feed needed)
 Object.assign(CandleChart.prototype, {

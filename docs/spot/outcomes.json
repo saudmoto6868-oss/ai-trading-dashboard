@@ -187,7 +187,7 @@
     2029.07
    ],
    "status": "open",
-   "result": "no fill"
+   "result": "still open"
   },
   {
    "day": "2026-11-26",
@@ -204,7 +204,7 @@
     97.67
    ],
    "status": "open",
-   "result": "no fill"
+   "result": "still open"
   },
   {
    "day": "2026-11-26",
@@ -215,6 +215,207 @@
     1638.8
    ],
    "stop": 1382.015307342743,
+   "targets": [
+    1934.34,
+    1981.26,
+    2029.07
+   ],
+   "status": "open",
+   "result": "still open"
+  },
+  {
+   "day": "2026-11-27",
+   "asset": "ETH",
+   "kind": "discount",
+   "entry": [
+    1518.32,
+    1638.8
+   ],
+   "stop": 1382.015307342743,
+   "targets": [
+    1934.34,
+    1981.26,
+    2029.07
+   ],
+   "status": "open",
+   "result": "still open"
+  },
+  {
+   "day": "2026-11-28",
+   "asset": "ETH",
+   "kind": "discount",
+   "entry": [
+    1518.32,
+    1638.8
+   ],
+   "stop": 1382.015307342743,
+   "targets": [
+    1934.34,
+    1981.26,
+    2029.07
+   ],
+   "status": "open",
+   "result": "still open"
+  },
+  {
+   "day": "2026-11-29",
+   "asset": "ETH",
+   "kind": "discount",
+   "entry": [
+    1518.32,
+    1638.8
+   ],
+   "stop": 1381.7985216284574,
+   "targets": [
+    1934.34,
+    1981.26,
+    2029.07
+   ],
+   "status": "open",
+   "result": "still open"
+  },
+  {
+   "day": "2026-11-30",
+   "asset": "GOLD",
+   "kind": "divergence",
+   "entry": [
+    3425.199951171875,
+    3669.60009765625
+   ],
+   "stop": 3285.9578083106658,
+   "targets": [
+    4157.7001953125,
+    4398.0,
+    4584.0
+   ],
+   "status": "no feed"
+  },
+  {
+   "day": "2026-11-30",
+   "asset": "ETH",
+   "kind": "discount",
+   "entry": [
+    1518.32,
+    1636.36
+   ],
+   "stop": 1388.9804129342417,
+   "targets": [
+    1934.34,
+    1981.26,
+    2029.07
+   ],
+   "status": "open",
+   "result": "no fill"
+  },
+  {
+   "day": "2026-11-30",
+   "asset": "ETH",
+   "kind": "divergence",
+   "entry": [
+    1602.8,
+    1636.36
+   ],
+   "stop": 1447.59249552109,
+   "targets": [
+    1934.34,
+    1981.26,
+    2029.07
+   ],
+   "status": "open",
+   "result": "no fill"
+  },
+  {
+   "day": "2026-12-01",
+   "asset": "GOLD",
+   "kind": "divergence",
+   "entry": [
+    3425.199951171875,
+    3632.0
+   ],
+   "stop": 3291.999396221969,
+   "targets": [
+    4157.7001953125,
+    4398.0,
+    4584.0
+   ],
+   "status": "no feed"
+  },
+  {
+   "day": "2026-12-01",
+   "asset": "ETH",
+   "kind": "discount",
+   "entry": [
+    1518.32,
+    1638.8
+   ],
+   "stop": 1387.6904129342417,
+   "targets": [
+    1934.34,
+    1981.26,
+    2029.07
+   ],
+   "status": "open",
+   "result": "still open"
+  },
+  {
+   "day": "2026-12-01",
+   "asset": "ETH",
+   "kind": "divergence",
+   "entry": [
+    1602.8,
+    1661.64
+   ],
+   "stop": 1446.04449552109,
+   "targets": [
+    1934.34,
+    1981.26,
+    2029.07
+   ],
+   "status": "open",
+   "result": "still open"
+  },
+  {
+   "day": "2026-12-03",
+   "asset": "ETH",
+   "kind": "discount",
+   "entry": [
+    1518.32,
+    1638.8
+   ],
+   "stop": 1387.6904129342417,
+   "targets": [
+    1934.34,
+    1981.26,
+    2029.07
+   ],
+   "status": "open",
+   "result": "no fill"
+  },
+  {
+   "day": "2026-12-03",
+   "asset": "GOLD",
+   "kind": "divergence",
+   "entry": [
+    3425.199951171875,
+    3689.89990234375
+   ],
+   "stop": 3292.541224735601,
+   "targets": [
+    3974.7849349737,
+    4157.7001953125,
+    4398.0
+   ],
+   "status": "no feed"
+  },
+  {
+   "day": "2026-12-03",
+   "asset": "ETH",
+   "kind": "divergence",
+   "entry": [
+    1602.8,
+    1661.64
+   ],
+   "stop": 1446.04449552109,
    "targets": [
     1934.34,
     1981.26,

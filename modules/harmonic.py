@@ -1,4 +1,4 @@
-"""Harmonic pattern finder (XABCD): Gartley, Bat, Butterfly, Crab, Cypher.
+"""Harmonic pattern finder (XABCD): Gartley, Bat, Butterfly, Crab, Cypher, Deep Crab, Alternate Bat.
 Zig-zag pivots -> Fibonacci ratio checks with a tolerance. Mirrors the JS
 version in workspace_app.html (keep both in sync)."""
 import numpy as np
@@ -11,6 +11,9 @@ RULES = {
     "Butterfly": dict(b=(0.786, 0.786), c=(0.382, 0.886), d=(1.272, 1.618)),
     "Crab":      dict(b=(0.382, 0.618), c=(0.382, 0.886), d=(1.618, 1.618)),
     "Cypher":    dict(b=(0.382, 0.618), cx=(1.272, 1.414), d=(0.786, 0.786)),
+    # added 2026-12-03, last in the order so the five above keep every match they had (the lab numbers stay comparable)
+    "DeepCrab":  dict(b=(0.886, 0.886), c=(0.382, 0.886), d=(1.618, 1.618)),
+    "AltBat":    dict(b=(0.3, 0.382),   c=(0.382, 0.886), d=(1.13, 1.13)),
 }
 
 

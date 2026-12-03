@@ -56,7 +56,25 @@ def test_chart_html_has_legend_and_marks():
     print("ok chart html built")
 
 
+def test_export_payload_for_workspace():
+    import json, tempfile
+    from pathlib import Path
+    df = _df(n=500)
+    payload = sm.export(df, "1h", "XTEST")
+    assert payload["symbol"] == "XTEST" and payload["tf"] == "1h" and payload["marks"]
+    t_first, t_last = int(df["time"].iloc[0].value // 10**6), int(df["time"].iloc[-1].value // 10**6)
+    for m in payload["marks"]:
+        assert t_first <= m["t"] <= m["te"] <= t_last and m["colour"].startswith("#")
+    json.dumps(payload)
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "XTEST_1h.json").write_text(json.dumps(payload), encoding="utf-8")
+        loaded = sm.load_all(d)
+    assert "XTEST|1h" in loaded and len(loaded["XTEST|1h"]["marks"]) == len(payload["marks"])
+    print("ok export: epoch-ms times inside the candles, JSON round-trip, loader key symbol|tf")
+
+
 if __name__ == "__main__":
+    test_export_payload_for_workspace()
     test_marks_levels_and_exit_rules()
     test_each_key_has_its_own_colour()
     test_chart_html_has_legend_and_marks()

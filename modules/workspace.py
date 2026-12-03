@@ -219,6 +219,7 @@ def workspace_cfg(symbols: list, news: list | None = None, lang: str = "en",
         "solo": solo if solo in ("chart", "radar", "spot") else "",   # "chart" = chart-only widget (RSI page); "radar" = the Radar page grid (modules/ws/24f_radar.js); empty = the full Workspace
         "radar": radar or {},   # {cols, h, items:[{sym, tf, tag, info, pts}]} for solo="radar" (main.py render_chart_scanner)
         "spot": _spot_snapshot(),
+        "strat": _strat_cfg(),   # per-strategy setup boxes (modules/strategy_marks.py, precomputed by scripts/build_strat_marks.py)
         "x77": _x77_cfg(),   # X77 widget: detector key -> school, Arabic names + explanations (modules/x77_detect.py)   # Spot desk snapshot (docs/spot/snapshot.json, written daily; owner 2026-11-15)
     }
     return cfg
@@ -241,6 +242,15 @@ def _template_text() -> str:
         _TPL_CACHE["mt"] = mt
         _TPL_CACHE["text"] = _TEMPLATE.read_text(encoding="utf-8")
     return _TPL_CACHE["text"]
+
+
+def _strat_cfg() -> dict:
+    """{'SYMBOL|tf': payload} of the precomputed strategy setup boxes; {} when none were built yet (the chart then shows nothing)."""
+    try:
+        from modules import strategy_marks as _sm
+        return _sm.load_all()
+    except Exception:
+        return {}
 
 
 def _x77_cfg() -> dict:

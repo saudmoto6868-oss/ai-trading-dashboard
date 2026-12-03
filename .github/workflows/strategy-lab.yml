@@ -33,6 +33,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 80
         run: python -m modules.backtest_filters
+      - name: Strategy setup boxes for the Workspace (every detector's setups, own colour)
+        continue-on-error: true
+        timeout-minutes: 90
+        run: python scripts/build_strat_marks.py
       - name: Commit the results
         run: |
           git config user.name "strategy-lab bot"
@@ -40,6 +44,7 @@ jobs:
           git add STRATEGY_LAB.md data/strategy_lab.json
           for f in FILTER_COMPARE.md data/filter_compare.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if [ -f data/tf_stats.json ]; then git add -f data/tf_stats.json; fi
+          if [ -d data/strat_marks ]; then git add -f data/strat_marks; fi
           git diff --cached --quiet && exit 0
           git commit -m "Strategy lab results $(date -u +%F)"
           # the generated files are the bot's: on a conflict keep the fresh results (-X theirs = this commit during a rebase); fail loudly if the push never lands

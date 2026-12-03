@@ -5430,6 +5430,8 @@ class Panel {
         firstB = false; if (ch.data.length){ ch.calcEma(); if (ch.data.length < 3) ch.fit(); else if (!ch.r) { if (!ch.restoreView()) ch.fit(); else ch.draw(); } else ch.draw(); this.showPx(ch.data[ch.data.length-1].c, "rest"); }
       }));
       (async () => {
+        // Hyperliquid (gold, silver, oil, indices...) has no 1-second candles: the seconds chart is built from its live trade tape from now on (no 1m fallback)
+        if (/^HL:/.test(sym)){ this.msg.textContent = Lg("Hyperliquid has no second-level history: candles build from live trades from now on", "هايبرليكويد مفيهوش تاريخ بالثواني: الشموع بتتبنى من الصفقات الحية من دلوقتي"); return; }
         try {
           const d = await okx("/market/candles?instId="+encodeURIComponent(sym)+"&bar=1s&limit=300");
           if (tok !== this.tok) return;

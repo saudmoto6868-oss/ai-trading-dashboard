@@ -2305,7 +2305,8 @@ Object.assign(CandleChart.prototype, {
   fpAdd(r, quiet){
     const d = this.data; if (!d.length || r.t < d[0].t) return; { const idn = +r.id; if (isFinite(idn) && idn > (this._fpMax || 0)) this._fpMax = idn; }
     let i = d.length-1; while (i > 0 && d[i].t > r.t) i--;
-    const key = d[i].t; let m = this.fp.get(key); if (!m){ m = {px:new Map(), b:0, s:0}; this.fp.set(key, m); }
+    if (!quiet && this._fpLiveFrom == null) this._fpLiveFrom = r.t;   // 2026-12-03: first LIVE print = when this chart started listening
+    const key = d[i].t; let m = this.fp.get(key); if (!m){ m = {px:new Map(), b:0, s:0}; if (!quiet && key < this._fpLiveFrom) m.part = true; this.fp.set(key, m); }   // a candle that was already running when listening began is partial, never shown as complete
     const k = r.p, o = m.px.get(k) || (m.px.set(k, {b:0, s:0}), m.px.get(k));
     if (r.side === "Buy"){ o.b += r.q; m.b += r.q; } else { o.s += r.q; m.s += r.q; }
     if (!quiet){ this.bub.push({t:r.t, p:r.p, q:r.q, side:r.side, tier:r.tier || "normal"}); if (this.bub.length > 500) this.bub.splice(0, 100); }
@@ -2520,10 +2521,11 @@ Object.assign(CandleChart.prototype, {
       c.fillText(Lg("Footprint recorded without gaps since ", "الفوت برينت مسجّل بلا فجوات منذ ") + z(dt.getDate()) + "/" + z(dt.getMonth()+1) + " " + z(dt.getHours()) + ":" + z(dt.getMinutes()), 8, this.PB - 6); c.restore(); }
     if (this.fpOn){   // 2026-11-24 owner: "the footprint only has 2-3 candles". Say WHY on the chart: how many visible candles have real per-price data, and where history must come from
       let have = 0, tot = 0; for (let i = i0; i <= i1; i++){ tot++; if (this.fp.has(d[i].t)) have++; }
-      const hl = /^(HL:|Y:)/.test(this.sym || ""), srv = typeof CFG !== "undefined" && CFG.fpServer;
-      const msg = hl ? Lg("Footprint: no trade-by-trade feed for this market (Hyperliquid / Yahoo) - candles only", "الفوت برينت: مفيش صفقات بالتفصيل للسوق ده (Hyperliquid / Yahoo) - شموع بس")
+      const yf = /^Y:/.test(this.sym || ""), hl = /^HL:/.test(this.sym || ""), srv = typeof CFG !== "undefined" && CFG.fpServer;
+      const msg = yf ? Lg("Footprint: no trade-by-trade feed for this market (Yahoo) - candles only", "الفوت برينت: مفيش صفقات بالتفصيل للسوق ده (Yahoo) - شموع بس")
+        : hl ? Lg("Footprint: real data on "+have+" of "+tot+" visible candles · Hyperliquid gives live trades only (no trade history): it fills from the moment this chart opened", "الفوت برينت: بيانات حقيقية على "+have+" من "+tot+" شمعة ظاهرة · Hyperliquid بيدي الصفقات اللايف بس (مفيش تاريخ): بيتملى من لحظة فتح الشارت")
         : Lg("Footprint: real data on "+have+" of "+tot+" visible candles", "الفوت برينت: بيانات حقيقية على "+have+" من "+tot+" شمعة ظاهرة")+(srv ? "" : Lg(" · history = only what this browser saw (OKX gives 100 prints per call). Full history needs the recorder: FOOTPRINT_SERVER_URL", " · التاريخ = اللي المتصفح ده شافه بس (OKX بيدي 100 صفقة في الطلب). التاريخ الكامل محتاج المسجّل: FOOTPRINT_SERVER_URL"));
-      if (hl || have < tot){ c.save(); c.font = "10px sans-serif"; c.textAlign = "left"; c.fillStyle = "rgba(240,185,11,.85)"; c.fillText(msg, 8, this.PB - (this.fpCov ? 19 : 6)); c.restore(); }
+      if (yf || have < tot){ c.save(); c.font = "10px sans-serif"; c.textAlign = "left"; c.fillStyle = "rgba(240,185,11,.85)"; c.fillText(msg, 8, this.PB - (this.fpCov ? 19 : 6)); c.restore(); }
       this.fpHave = {have, tot}; }
     // price step of one footprint row ~ 11px tall
     const lo = this._lo, hi = this._hi, rowPx = fs+3, raw = (hi-lo)/Math.max(1, PB/rowPx), mag = Math.pow(10, Math.floor(Math.log10(raw || 1))), step0 = [1,2,2.5,5,10].map(x => x*mag).find(x => x >= raw) || raw;
@@ -5534,18 +5536,19 @@ class Panel {
           if (this.chart.liqs.length > 3000) this.chart.liqs = this.chart.liqs.slice(-3000); this.chart.draw(); } catch(e){} };
       const lqIv = setInterval(() => { if (tok !== this.tok){ clearInterval(lqIv); return; } if (this.chart.liqOn && Date.now() - liqT > 15000) this.liqKick(); }, 2000); this.wsUnsubs.push(() => clearInterval(lqIv)); }
     this.chart.lvD = null; const lvIv = setInterval(() => { if (tok !== this.tok){ clearInterval(lvIv); return; } if (this.chart.lvOn && Date.now() - (this.lvT || 0) > 30000){ this.lvT = Date.now(); this.lvKick(); } }, 1500); this.wsUnsubs.push(() => clearInterval(lvIv)); this.chart.llD = null; const llIv = setInterval(() => { if (tok !== this.tok){ clearInterval(llIv); return; } if (this.chart.llOn && Date.now() - (this.llT || 0) > 30000){ this.llT = Date.now(); this.llKick(); } }, 1500); this.wsUnsubs.push(() => clearInterval(llIv));
-    this.chart.fp = new Map(); this.chart.bub = []; this.chart.dom = new Map(); this.chart.flowB = []; this.chart.flowT = []; this.chart.sym = sym; const seenF = new Set();
+    this.chart.fp = new Map(); this.chart._fpLiveFrom = null; this.chart.bub = []; this.chart.dom = new Map(); this.chart.flowB = []; this.chart.flowT = []; this.chart.sym = sym; const seenF = new Set();
     this.wsUnsubs.push(Hub.sub("book", sym, b => { if (b.error || tok !== this.tok) return; this.chart.domAdd(b); if (this.chart.domOn || this.chart.vpOn) this.chart.drawData(); }));
     this._fpRdy = 0; this._fpI = null; let fcov = [], fvEnd = 0, fpend = [];   // a new subscription (symbol / timeframe change) starts from the store again   // known-complete ranges (from the store + this panel), end of what this panel verified, prints waiting to be stored
     const frec = r => { if (FPS.off) return; fpend.push([r.t, r.p, r.q, r.side]); if (fpend.length > 60000) fpend.splice(0, 20000); };
     this.wsUnsubs.push(Hub.sub("trades", sym, p => { if (p.error || tok !== this.tok) return; const ch = this.chart;
       if (!this._fpRdy){ if (this.fpInit) this.fpInit(); return; }   // the store is read first: prints are re-sent by the next poll, so none is lost, and none is counted twice
       (p.rows || []).slice().sort((a,b) => a.t-b.t).forEach(r => { if (seenF.has(r.id) || FPS.span(fcov, r.t)) return; seenF.add(r.id); if (ch._fpLoadedMax && +r.id <= ch._fpLoadedMax) return; frec(r); ch.fpAdd(r); }); if (ch.fpOn || ch.deltaOn || ch.vpOn) ch.drawData(); }));
-    this.fpSave = () => { try { const ch = this.chart, d = ch.data; if (!ch.fpOn || !d.length || /^(HL:|Y:)/.test(sym)) return; const bars = [];   // the newest FP_BARS bars, with their rows: another tab or a refresh starts from this instead of from nothing
+    this.fpSave = () => { try { const ch = this.chart, d = ch.data; if (!ch.fpOn || !d.length || /^Y:/.test(sym)) return; const bars = [];   // 2026-12-03: Hyperliquid too (live-only feed: the snapshot is its only memory)   // the newest FP_BARS bars, with their rows: another tab or a refresh starts from this instead of from nothing
         for (let i = Math.max(0, d.length - FP_BARS); i < d.length; i++){ const m = ch.fp.get(d[i].t); if (m && m.px.size) bars.push([d[i].t, m.b, m.s, m.part ? 1 : 0, [...m.px].map(([pp, v]) => [pp, v.b, v.s])]); }
         if (bars.length) localStorage.setItem(LS+"_fp|"+sym+"|"+tf, JSON.stringify({t:Date.now(), max:ch._fpMax || 0, bars})); } catch(e){} };
     this.fpLoad = () => { const ch = this.chart; ch._fpLd = 1; let mx = 0; try { const o = JSON.parse(localStorage.getItem(LS+"_fp|"+sym+"|"+tf) || "null"); if (!o || Date.now() - o.t > 4*3600000) return 0; const have = new Set(ch.data.map(k => k.t));
-        o.bars.forEach(([t, b, sl, part, px]) => { if (!have.has(t) || ch.fp.has(t)) return; ch.fp.set(t, {px:new Map(px.map(([pp, bb, ss]) => [pp, {b:bb, s:ss}])), b, s:sl, part:!!part}); });
+        const msT = (TFSEC[tf] || 60)*1000;
+        o.bars.forEach(([t, b, sl, part, px]) => { if (!have.has(t) || ch.fp.has(t)) return; ch.fp.set(t, {px:new Map(px.map(([pp, bb, ss]) => [pp, {b:bb, s:ss}])), b, s:sl, part:!!part || t + msT > o.t}); });   // still open when saved: prints after the save are missing
         mx = o.max || 0; ch._fpMax = Math.max(ch._fpMax || 0, mx); ch._fpLoadedMax = mx; ch.drawData(); } catch(e){} return mx; };
     { const fpIv = setInterval(() => { if (tok !== this.tok){ clearInterval(fpIv); return; } if (!document.hidden) this.fpSave(); }, 20000); this.wsUnsubs.push(() => clearInterval(fpIv)); }
     this.fpInit = () => {   // read the stored footprint of this symbol once (the live handler waits for it): older candles come from the store, a refresh no longer starts empty

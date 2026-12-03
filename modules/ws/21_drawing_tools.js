@@ -4,7 +4,8 @@ Object.assign(CandleChart.prototype, {
   fpAdd(r, quiet){
     const d = this.data; if (!d.length || r.t < d[0].t) return; { const idn = +r.id; if (isFinite(idn) && idn > (this._fpMax || 0)) this._fpMax = idn; }
     let i = d.length-1; while (i > 0 && d[i].t > r.t) i--;
-    const key = d[i].t; let m = this.fp.get(key); if (!m){ m = {px:new Map(), b:0, s:0}; this.fp.set(key, m); }
+    if (!quiet && this._fpLiveFrom == null) this._fpLiveFrom = r.t;   // 2026-12-03: first LIVE print = when this chart started listening
+    const key = d[i].t; let m = this.fp.get(key); if (!m){ m = {px:new Map(), b:0, s:0}; if (!quiet && key < this._fpLiveFrom) m.part = true; this.fp.set(key, m); }   // a candle that was already running when listening began is partial, never shown as complete
     const k = r.p, o = m.px.get(k) || (m.px.set(k, {b:0, s:0}), m.px.get(k));
     if (r.side === "Buy"){ o.b += r.q; m.b += r.q; } else { o.s += r.q; m.s += r.q; }
     if (!quiet){ this.bub.push({t:r.t, p:r.p, q:r.q, side:r.side, tier:r.tier || "normal"}); if (this.bub.length > 500) this.bub.splice(0, 100); }
@@ -219,10 +220,11 @@ Object.assign(CandleChart.prototype, {
       c.fillText(Lg("Footprint recorded without gaps since ", "الفوت برينت مسجّل بلا فجوات منذ ") + z(dt.getDate()) + "/" + z(dt.getMonth()+1) + " " + z(dt.getHours()) + ":" + z(dt.getMinutes()), 8, this.PB - 6); c.restore(); }
     if (this.fpOn){   // 2026-11-24 owner: "the footprint only has 2-3 candles". Say WHY on the chart: how many visible candles have real per-price data, and where history must come from
       let have = 0, tot = 0; for (let i = i0; i <= i1; i++){ tot++; if (this.fp.has(d[i].t)) have++; }
-      const hl = /^(HL:|Y:)/.test(this.sym || ""), srv = typeof CFG !== "undefined" && CFG.fpServer;
-      const msg = hl ? Lg("Footprint: no trade-by-trade feed for this market (Hyperliquid / Yahoo) - candles only", "الفوت برينت: مفيش صفقات بالتفصيل للسوق ده (Hyperliquid / Yahoo) - شموع بس")
+      const yf = /^Y:/.test(this.sym || ""), hl = /^HL:/.test(this.sym || ""), srv = typeof CFG !== "undefined" && CFG.fpServer;
+      const msg = yf ? Lg("Footprint: no trade-by-trade feed for this market (Yahoo) - candles only", "الفوت برينت: مفيش صفقات بالتفصيل للسوق ده (Yahoo) - شموع بس")
+        : hl ? Lg("Footprint: real data on "+have+" of "+tot+" visible candles · Hyperliquid gives live trades only (no trade history): it fills from the moment this chart opened", "الفوت برينت: بيانات حقيقية على "+have+" من "+tot+" شمعة ظاهرة · Hyperliquid بيدي الصفقات اللايف بس (مفيش تاريخ): بيتملى من لحظة فتح الشارت")
         : Lg("Footprint: real data on "+have+" of "+tot+" visible candles", "الفوت برينت: بيانات حقيقية على "+have+" من "+tot+" شمعة ظاهرة")+(srv ? "" : Lg(" · history = only what this browser saw (OKX gives 100 prints per call). Full history needs the recorder: FOOTPRINT_SERVER_URL", " · التاريخ = اللي المتصفح ده شافه بس (OKX بيدي 100 صفقة في الطلب). التاريخ الكامل محتاج المسجّل: FOOTPRINT_SERVER_URL"));
-      if (hl || have < tot){ c.save(); c.font = "10px sans-serif"; c.textAlign = "left"; c.fillStyle = "rgba(240,185,11,.85)"; c.fillText(msg, 8, this.PB - (this.fpCov ? 19 : 6)); c.restore(); }
+      if (yf || have < tot){ c.save(); c.font = "10px sans-serif"; c.textAlign = "left"; c.fillStyle = "rgba(240,185,11,.85)"; c.fillText(msg, 8, this.PB - (this.fpCov ? 19 : 6)); c.restore(); }
       this.fpHave = {have, tot}; }
     // price step of one footprint row ~ 11px tall
     const lo = this._lo, hi = this._hi, rowPx = fs+3, raw = (hi-lo)/Math.max(1, PB/rowPx), mag = Math.pow(10, Math.floor(Math.log10(raw || 1))), step0 = [1,2,2.5,5,10].map(x => x*mag).find(x => x >= raw) || raw;

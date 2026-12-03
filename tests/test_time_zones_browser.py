@@ -33,7 +33,8 @@ CHECK = """() => {
   window.__ch = ch; return out; }"""
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch()
+    # PW_CHROMIUM = path to a Chromium binary when the installed Playwright build has no matching browser (sandbox)
+    b = pw.chromium.launch(**({"executable_path": os.environ["PW_CHROMIUM"]} if os.environ.get("PW_CHROMIUM") else {}))
     p = b.new_page(viewport={"width": 1400, "height": 900})
     errs = []
     p.on("pageerror", lambda e: errs.append(str(e)[:160]))

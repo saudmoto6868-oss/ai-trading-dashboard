@@ -108,9 +108,15 @@ def write(folder=None, out=None, journal_path=None):
     lines = ["# Daily calls: review (auto)", "",
              f"Break-even win rate for a {TARGET_R}R target: {BREAK_EVEN:.0%}. A row beats it only with n >= 100 and the 95 % lower bound above it.",
              "Candidates are for the lab, not trades. Observations are for a person to decide; nothing is changed automatically.", ""]
-    for title, key in (("By class", "class"), ("By symbol", "symbol"), ("By side", "side")):
+    from modules.daily_forecast import school_of
+    for r in res:
+        r["school"] = school_of(r)
+        r["school_class"] = f"{r['school']} · {r.get('class') or '—'}"
+    base = [r for r in res if r["school"] == "baseline"]
+    for title, key, rs in (("By school (each scored on its own)", "school", res), ("By school and class", "school_class", res),
+                           ("Baseline by class", "class", base), ("Baseline by symbol", "symbol", base), ("Baseline by side", "side", base)):
         lines += [f"## {title}", "", "| | n | wins | losses | timeouts | win rate | 95% CI | avg R | verdict |", "|---|---|---|---|---|---|---|---|---|"]
-        t = table(res, key)
+        t = table(rs, key)
         lines += [f"| {r['key']} | {r['n']} | {r['wins']} | {r['losses']} | {r['timeouts']} | {r['win_rate']} | {r['lo']}–{r['hi']} | {r['avg_R']} | {r['verdict']} |" for r in t] or ["| — | 0 | | | | | | | no scored calls yet |"]
         lines.append("")
     lines += ["## Candidates to study next (n >= 30, cautious ranking)", ""]

@@ -146,7 +146,10 @@ const HARM_RULES = {
   "Gartley":{b:[.618,.618],c:[.382,.886],d:[.786,.786]}, "Bat":{b:[.382,.5],c:[.382,.886],d:[.886,.886]},
   "Butterfly":{b:[.786,.786],c:[.382,.886],d:[1.272,1.618]}, "Crab":{b:[.382,.618],c:[.382,.886],d:[1.618,1.618]},
   "Cypher":{b:[.382,.618],cx:[1.272,1.414],d:[.786,.786]},
-  "DeepCrab":{b:[.886,.886],c:[.382,.886],d:[1.618,1.618]}, "AltBat":{b:[.3,.382],c:[.382,.886],d:[1.13,1.13]}};   // added 2026-12-03, last in the order (same as harmonic.py)
+  "DeepCrab":{b:[.886,.886],c:[.382,.886],d:[1.618,1.618]}, "AltBat":{b:[.3,.382],c:[.382,.886],d:[1.13,1.13]},   // added 2026-12-03, last in the order (same as harmonic.py)
+  "Shark":{b:[.382,.618],cb:[1.13,1.618],d:[.886,1.13],bc:[1.618,2.24]}};   // Shark (Carney): C past A, D 0.886-1.13 of XC and 1.618-2.24 x BC
+const HARM_3D = {r:[.618,.786], e:[1.272,1.618]};   // Three Drives: corrections 0.618-0.786, drives 1.272-1.618 (harmonic.three_drives)
+const HARM_STOP_PAST_D = {Butterfly:1, Crab:1, DeepCrab:1, AltBat:1, Shark:1, ThreeDrives:1};
 const harmIn = (v, r) => v >= r[0]*(1-HARM_TOL) && v <= r[1]*(1+HARM_TOL);
 function harmCheck(X, A, B, C, D){   // mirrors modules/harmonic.py
   const xa = Math.abs(A-X), ab = Math.abs(A-B); if (xa <= 0 || ab <= 0) return null;
@@ -155,6 +158,7 @@ function harmCheck(X, A, B, C, D){   // mirrors modules/harmonic.py
   for (const [name, r] of Object.entries(HARM_RULES)){
     if (!harmIn(b, r.b)) continue;
     if (name === "Cypher"){ if (!(sg*(C-A) > 0)) continue; const xc = Math.abs(C-X); if (!harmIn(xc/xa, r.cx) || !harmIn(Math.abs(C-D)/xc, r.d)) continue; }
+    else if (name === "Shark"){ if (!(sg*(C-A) > 0 && sg*(C-D) > 0)) continue; const xc = Math.abs(C-X), bc = Math.abs(C-B); if (!harmIn(bc/ab, r.cb) || !harmIn(Math.abs(C-D)/xc, r.d) || !harmIn(Math.abs(C-D)/bc, r.bc)) continue; }
     else { if (!(sg*(A-C) > 0 && sg*(C-B) > 0) || !harmIn(cab, r.c)) continue; if (!harmIn(Math.abs(A-D)/xa, r.d) || sg*(D-C) >= 0) continue; }
     return name;
   }
@@ -182,15 +186,17 @@ const HARM_BC = {"Gartley":[1.13,1.618], "Bat":[1.618,2.618], "Butterfly":[1.618
 function harmPrz(name, X, A, B, C){
   const sg = A > X ? 1 : -1, xa = Math.abs(A-X), r = HARM_RULES[name];
   if (name === "Cypher"){ const xc = Math.abs(C-X), l = C - sg*r.d[0]*xc; return {lo:Math.min(l, l), hi:Math.max(l, l), mid:l, pad:.03*xa}; }
+  if (name === "Shark"){ const xc = Math.abs(C-X), bcL = Math.abs(C-B), a1 = C - sg*r.d[0]*xc, a2 = C - sg*r.d[1]*xc, b1 = C - sg*r.bc[0]*bcL, b2 = C - sg*r.bc[1]*bcL;
+    let lo = Math.max(Math.min(a1, a2), Math.min(b1, b2)), hi = Math.min(Math.max(a1, a2), Math.max(b1, b2)); if (lo > hi){ lo = Math.min(a1, a2); hi = Math.max(a1, a2); } return {lo, hi, mid:(lo+hi)/2, pad:0}; }
   let l1 = A - sg*r.d[0]*xa, l2 = A - sg*r.d[1]*xa; if (r.d[0] === r.d[1]){ l1 += .03*xa*sg; l2 -= .03*xa*sg; }   // single ratio -> +-3% of XA band
   let lo = Math.min(l1, l2), hi = Math.max(l1, l2); const bc = HARM_BC[name];
   if (bc){ const q1 = C - sg*bc[0]*Math.abs(C-B), q2 = C - sg*bc[1]*Math.abs(C-B), plo = Math.min(q1, q2), phi = Math.max(q1, q2), olo = Math.max(lo, plo), ohi = Math.min(hi, phi); if (olo <= ohi){ lo = olo; hi = ohi; } }
   return {lo, hi, mid:(lo+hi)/2, pad:0};
 }
-function harmPlan(name, X, A, C, D, prz){   // D = price where the trade is taken (D pivot, or the PRZ mid for a forming pattern)
+function harmPlan(name, X, A, C, D, prz){   // D = price where the trade is taken (D pivot, or the PRZ mid for a forming pattern). Same as harmonic.plan (Python)
   const sg = A > X ? 1 : -1, xa = Math.abs(A-X), far = sg > 0 ? Math.min(D, prz.lo) : Math.max(D, prz.hi);
-  const stop = (name === "Butterfly" || name === "Crab") ? far - sg*0.1*xa : X - sg*0.02*xa, ad = Math.abs(A-D);
-  const tps = [D + sg*0.382*ad, D + sg*0.618*ad, A], risk = Math.abs(D-stop) || 1e-9;
+  const stop = HARM_STOP_PAST_D[name] ? far - sg*0.1*xa : X - sg*0.02*xa, st = name === "Shark" ? C : A, ad = Math.abs(st-D);   // Shark: the last leg starts at C
+  const tps = [D + sg*0.382*ad, D + sg*0.618*ad, st], risk = Math.abs(D-stop) || 1e-9;
   return {dir:sg > 0 ? "long" : "short", entry:D, stop, tps, rr:Math.abs(tps[0]-D)/risk};
 }
 function harmFilled(pl, d, from){   // true once price has traded at the entry since the pattern point; no fill = no trade, so no box
@@ -220,11 +226,19 @@ function harmFind(d, maxN){   // newest-first list of {name, dir, state:"done"|"
     const prz = harmPrz(nm, w[0].p, w[1].p, w[2].p, w[3].p);
     res.push({name:nm, dir:w[1].p > w[0].p ? "bull" : "bear", state:"done", pts:w.map(q => ({i:q.i, p:q.p})), prz, plan:harmPlan(nm, w[0].p, w[1].p, w[3].p, w[4].p, prz)});
   }
+  for (let e3 = z.length; e3 >= Math.max(6, z.length - 1) && res.length < maxN; e3--){   // Three Drives: six pivots ending at the newest pivot or the one before (harmonic.three_drives)
+    const w6 = z.slice(e3-6, e3), v = w6.map(q => q.p), s3 = v[0] > v[1] ? 1 : -1, R = HARM_3D;
+    const ok = s3*(v[2]-v[1]) > 0 && s3*(v[1]-v[3]) > 0 && s3*(v[4]-v[3]) > 0 && s3*(v[3]-v[5]) > 0 && s3*(v[2]-v[4]) >= 0
+      && harmIn(Math.abs(v[2]-v[1])/Math.abs(v[0]-v[1]), R.r) && harmIn(Math.abs(v[2]-v[3])/Math.abs(v[2]-v[1]), R.e)
+      && harmIn(Math.abs(v[4]-v[3])/Math.abs(v[2]-v[3]), R.r) && harmIn(Math.abs(v[4]-v[5])/Math.abs(v[4]-v[3]), R.e);
+    if (ok){ const D3 = v[5], leg = Math.abs(v[4]-D3), sp = Math.abs(v[1]-v[0]), sgn = s3, stop = D3 - sgn*0.1*sp, tps = [D3 + sgn*.382*leg, D3 + sgn*.618*leg, v[4]];
+      res.unshift({name:"ThreeDrives", dir:sgn > 0 ? "bull" : "bear", state:"done", pts:w6.map(q => ({i:q.i, p:q.p})), prz:{lo:D3, hi:D3, mid:D3, pad:0},
+        plan:{dir:sgn > 0 ? "long" : "short", entry:D3, stop, tps, rr:Math.abs(tps[0]-D3)/(Math.abs(D3-stop) || 1e-9)}}); break; } }
   const w = z.slice(-4), X = w[0].p, A = w[1].p, B = w[2].p, C = w[3].p, sg = A > X ? 1 : -1;   // forming: X-A-B-C confirmed, price heading for D
   if (sg*(B-X) > 0 && sg*(A-B) > 0 && sg*(A-C) > 0 && sg*(C-B) > 0 && n-1 - w[3].i <= 60){
     const xa = Math.abs(A-X), ab = Math.abs(A-B), b = ab/xa, cab = Math.abs(C-B)/ab;
     for (const [nm, r] of Object.entries(HARM_RULES)){
-      if (!harmIn(b, r.b)) continue; if (nm === "Cypher"){ if (!(sg*(C-A) > 0) || !harmIn(Math.abs(C-X)/xa, r.cx)) continue; } else if (!harmIn(cab, r.c)) continue;
+      if (!harmIn(b, r.b) || nm === "Shark") continue; if (nm === "Cypher"){ if (!(sg*(C-A) > 0) || !harmIn(Math.abs(C-X)/xa, r.cx)) continue; } else if (!harmIn(cab, r.c)) continue;
       const prz = harmPrz(nm, X, A, B, C), tgtSide = sg > 0 ? last >= prz.lo - .1*xa : last <= prz.hi + .1*xa;   // price has not blown through the zone
       if (tgtSide && (sg > 0 ? last < C : last > C)){ res.unshift({name:nm, dir:sg > 0 ? "bull" : "bear", state:"forming", pts:w.map(q => ({i:q.i, p:q.p})), prz, plan:harmPlan(nm, X, A, C, prz.mid, prz)}); break; }
     }

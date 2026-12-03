@@ -227,7 +227,7 @@ def walk(df, tf, stride=4, seed=0, peers=()):
             if i - last.get(k, -10**9) < COOLDOWN:
                 continue
             last[k] = i
-            events.append({"key": k, "fam": fam, "d": d, "r": _outcome(hi, lo, cl, i, d, STOP_ATR * atr[i], H), "base": rb,
+            events.append({"key": k, "fam": fam, "d": d, "i": i, "r": _outcome(hi, lo, cl, i, d, STOP_ATR * atr[i], H), "base": rb,
                            "var": {n: (_outcome_pt(hi, lo, cl, i, d, STOP_ATR * atr[i], atr[i], H, v) if len(v) > 3 else _outcome(hi, lo, cl, i, d, STOP_ATR * atr[i], v[2] if len(v) > 2 else H, rr=v[0], be=v[1])) for n, v in VARIANTS.items()},
                            "trend": "with" if tr == d else "against" if tr else "flat", "ses": ses, "dow": dow,
                            "chain": chain_layers(ctx, d, tr, ses), "oos": i >= len(df) // 2, "ts": int(ts.value // 10**6),

@@ -40,6 +40,7 @@ Full state + priority table: `PROJECT_STATUS.md` (read only the rows you need, n
 
 ## Data sources (decided 2026-10-17, don't re-research)
 - Crypto: OKX (browser + server). TradFi live: **Hyperliquid xyz dex** (no key; gold, silver, oil, S&P 500, Nasdaq, EUR/GBP/JPY, TLT, ~100 stocks; perpetual prices, 24/7) - confirmed working in the owner's real browser.
+- Real per-candle taker buy / sell history: OKX `/rubik/stat/taker-volume` (browser blocked by CORS) -> server `modules/taker_flow.py` (background worker, 5 min, 8 coins, 5m / 1H / 1D) -> `CFG.taker` -> CVD pane source "taker".
 - Extra FX pairs: Finnhub ws with `FINNHUB_WS_TOKEN` (browser-visible key, separate from `FINNHUB_API_KEY`). US options: Cboe delayed JSON.
 - Rejected: Alpha Vantage (25 req/day), Equibles free (EOD only), Twelve Data (trial ws).
 

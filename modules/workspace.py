@@ -219,6 +219,7 @@ def workspace_cfg(symbols: list, news: list | None = None, lang: str = "en",
         "solo": solo if solo in ("chart", "radar", "spot") else "",   # "chart" = chart-only widget (RSI page); "radar" = the Radar page grid (modules/ws/24f_radar.js); empty = the full Workspace
         "radar": radar or {},   # {cols, h, items:[{sym, tf, tag, info, pts}]} for solo="radar" (main.py render_chart_scanner)
         "spot": _spot_snapshot(),
+        "taker": _taker_cfg(),   # real taker buy / sell per candle from OKX (modules/taker_flow.py, fetched by the background worker) for the CVD pane
         "ledger": _ledger_cfg(),   # per-strategy track record from the signal ledger (modules/signal_ledger.py) for the chart's "what is this?" card
         "x77": _x77_cfg(),   # X77 widget: detector key -> school, Arabic names + explanations (modules/x77_detect.py)   # Spot desk snapshot (docs/spot/snapshot.json, written daily; owner 2026-11-15)
     }
@@ -285,6 +286,14 @@ def _build_id() -> str:
     except Exception:
         pass
     return ""
+
+
+def _taker_cfg() -> dict:
+    try:
+        from modules import taker_flow
+        return taker_flow.cfg()
+    except Exception:
+        return {}
 
 
 def _ledger_cfg() -> dict:

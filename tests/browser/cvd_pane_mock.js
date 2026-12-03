@@ -27,6 +27,24 @@ const { chromium } = require('playwright');
   chk(r.pane && r.hit[0] === 'cvd', 'CVD pane drawn and named by the hover card ' + JSON.stringify(r.hit));
   chk(r.fpHave && r.fpHave.have === 3 && r.fpHave.tot > 3, 'footprint notice counts 3 real candles ' + JSON.stringify(r.fpHave));
   chk(r.info && /CVD/.test(r.info.label) && r.saved, 'menu row + saved state');
+  // OKX taker volume per candle (CFG.taker): every candle but the 2 newest -> CVD switches to that one source; uncovered candles stay flat; a candle missing a piece is not real
+  const tk = await p.evaluate(() => { const P = Ws.panels.find(q => q.type === 'chart'), ch = P.chart, d = ch.data, n = d.length, dt = ch.secMs();
+    const sym = String(ch.sym), key = sym.split('-')[0].toUpperCase() + '|SPOT', t0 = d[0].t, idx = [], b = [], s = [];
+    for (let i = 0; i < n - 2; i++){ idx.push(Math.round((d[i].t - t0) / dt)); b.push(10 + i % 3); s.push(4); }
+    // the mock candles are 1 minute apart on a 5m chart: rows are placed at each candle's own time, one row per candle
+    CFG.taker = { [key]: { '5m': { t0, dt, i: d.slice(0, n - 2).map(k => (k.t - t0) / dt), b, s } } }; ch._tk = null;
+    const i1 = n - 1, i0 = Math.max(0, n - 40), S = ch.cvdSeries(i0, i1), real = S.filter(q => q.real);
+    const txt = []; const ft = ch.ctx.fillText; ch.ctx.fillText = function (x, ...q) { txt.push(String(x)); return ft.call(this, x, ...q); }; ch.paint(); ch.ctx.fillText = ft;
+    const out = { src: ch._cvdSrc, n: S.length, real: real.length, lastTwo: S.slice(-2).map(q => [q.real, q.d]), firstD: S[0].d, title: txt.find(x => /^CVD ·/.test(x)) || '', sym };
+    // a source period that needs 3 rows per candle but has 1: no candle is real -> not used
+    CFG.taker = { [key]: { '5m': { t0, dt: dt / 3, i: d.slice(0, n - 2).map(k => Math.round((k.t - t0) / (dt / 3))), b, s } } }; ch._tk = null;
+    out.partialMap = ch.takerMap(); ch.cvdSeries(i0, i1); out.partialSrc = ch._cvdSrc;
+    CFG.taker = {}; ch._tk = null; ch.cvdSeries(i0, i1); out.backSrc = ch._cvdSrc; return out; });
+  chk(tk.src === 'taker' && tk.real === tk.n - 2 && JSON.stringify(tk.lastTwo) === '[[false,0],[false,0]]', 'taker mode: real on all but the 2 unpublished candles, which stay flat ' + JSON.stringify(tk));
+  chk(tk.firstD >= 6 && tk.firstD <= 8, 'delta = buy - sell (buy 10-12, sell 4): ' + tk.firstD);
+  chk(/OKX taker buy − sell of .* spot \(5m\)/.test(tk.title), 'title names the source: ' + tk.title);
+  chk(tk.backSrc === 'fp', 'no taker data -> back to footprint / estimate');
+  chk(tk.partialMap === null && tk.partialSrc === 'fp', 'a candle missing pieces is never counted as real');
   chk(!errs.length, 'no page errors ' + (errs[0] || ''));
   console.log(bad.length ? 'FAIL' : 'PASS', JSON.stringify({ ok: ok.length, bad }));
   await b.close(); process.exit(bad.length ? 1 : 0);

@@ -24,6 +24,8 @@ PB.scan_crypto_group = lambda syms, tf: ([{"symbol": "BTC-USDT", "direction": "b
 PB.scan_entry = lambda r, d: {"symbol": "BTC-USDT", "direction": "bullish", "tfk": "1h", "tfc": "1H", "ttype": "day", "trade": "", "tags": [], "tags_en": [],
                               "zones": [], "score": 6, "max": 10, "tv": "", "ew": None, "keys": ["bos", "fvg"],
                               "plan": {"entry": 100.0, "stop": 98.0, "tps": [102.0, 104.0]}}
+from modules import taker_flow as TF  # noqa: E402
+TF.refresh = lambda syms, **k: calls.__setitem__("taker", calls.get("taker", 0) + 1) or 0   # no network: the worker asks for taker history once per pass
 SL.record_setups = lambda syms, fetch, path=None: calls.__setitem__("setups", calls["setups"] + 1) or 0
 SL.grade_pending = lambda fetch, path=None, limit=40, **k: calls.__setitem__("grade", calls["grade"] + 1) or 0
 
@@ -35,8 +37,8 @@ assert len(sigs) == 1, sigs
 s = sigs[0]
 assert s["src"] == "scanner" and s["sub"] == "day" and s["tf"] == "1h" and s["dir"] == "long" and s["why"] == ["bos", "fvg"], s
 assert s["t0"] == T_LAST + H, (s["t0"], T_LAST)   # the next candle's open: no look-ahead
-assert calls == {"setups": 1, "grade": 1}, calls
+assert calls == {"setups": 1, "grade": 1, "taker": 1}, calls
 PB._scan_worker(store, "1h", ("k", "x", ("BTC-USDT",)))   # second pass right away: detectors wait 15 min, grading runs again, the plan is not duplicated
-assert calls == {"setups": 1, "grade": 2}, calls and len(SL.all_signals()) == 1
+assert calls == {"setups": 1, "grade": 2, "taker": 2}, calls
 assert len(SL.all_signals()) == 1
 print("ok ledger scan worker")

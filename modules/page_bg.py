@@ -163,6 +163,11 @@ def _scan_worker(store, ws_tf, ws_key):
                 _SL.record_setups(syms_[:int(os.environ.get("LEDGER_SETUP_SYMBOLS", "20") or 20)], lambda s_, t_: get_klines(s_, t_, 300))
         except Exception:
             pass
+        try:   # real per-candle taker buy / sell history from OKX for the CVD pane (modules/taker_flow.py); at most once per 5 min, paced
+            from modules import taker_flow as _TF
+            _TF.refresh(syms_)
+        except Exception:
+            pass
         try:   # replay the ledger's signals whose time has come (cached candles, at most 60 per pass)
             from modules import signal_ledger as _SL
             _SL.grade_pending(get_klines, limit=60)

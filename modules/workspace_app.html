@@ -2925,8 +2925,29 @@ Object.assign(CandleChart.prototype, {
     c.save(); c.globalAlpha = .07; c.fillStyle = "#26c6da"; c.beginPath(); for (let i = i0; i <= i1; i++){ const x = this.x(i), y = py(B.up[i]); i === i0 ? c.moveTo(x,y) : c.lineTo(x,y); } for (let i = i1; i >= i0; i--) c.lineTo(this.x(i), py(B.lo[i])); c.fill();
     c.globalAlpha = .85; line(B.up, "#26c6da", 1); line(B.lo, "#26c6da", 1); c.setLineDash([4,3]); line(B.mid, "#26c6da", 1); c.setLineDash([]); c.restore();
   },
+  takerMap(){   // 2026-12-03: real taker buy / sell per CANDLE from OKX (CFG.taker, server: modules/taker_flow.py) -> Map(candle time -> {b, s}); null when none.
+    // The biggest source period (5m / 1H / 1D) that divides this timeframe is summed per candle; a row counts only if it lies wholly inside the candle,
+    // and a candle counts only when ALL its rows are there (a missing 5m piece of a 15m candle = not real, never guessed).
+    const sym = String(this.sym || ""), T = typeof CFG !== "undefined" && CFG.taker; if (!T || !sym || sym.indexOf(":") >= 0 || sym.indexOf("-") < 0) return null;
+    const pa = sym.split("-"), last = pa[pa.length - 1].toUpperCase(), key = pa[0].toUpperCase() + "|" + (last === "SWAP" || last === "FUTURES" || /^\d+$/.test(last) ? "CONTRACTS" : "SPOT");
+    const S = T[key], tfm = this.secMs(), d = this.data; if (!S || !d.length) return null;
+    const P = ["1D", "1H", "5m"].find(p => S[p] && S[p].dt && S[p].dt <= tfm && tfm % S[p].dt === 0); if (!P) return null;
+    const ck = key + "|" + P + "|" + tfm + "|" + d.length + "|" + d[d.length-1].t + "|" + S[P].t0 + "|" + S[P].i.length; if (this._tk && this._tk.ck === ck) return this._tk.m;
+    const R = S[P], need = tfm / R.dt, acc = new Map();
+    for (let j = 0; j < R.i.length; j++){ const ts = R.t0 + R.i[j]*R.dt; let lo = 0, hi = d.length - 1; if (ts < d[0].t) continue;
+      while (lo < hi){ const mid = (lo + hi + 1) >> 1; if (d[mid].t <= ts) lo = mid; else hi = mid - 1; }
+      const k = d[lo]; if (!(ts >= k.t && ts + R.dt <= k.t + tfm)) continue;
+      const o = acc.get(k.t) || {b:0, s:0, n:0}; o.b += R.b[j]; o.s += R.s[j]; o.n++; acc.set(k.t, o); }
+    const m = new Map(); acc.forEach((o, t) => { if (o.n >= need) m.set(t, {b:o.b, s:o.s}); });
+    this._tk = {ck, m: m.size ? m : null, P, key}; return this._tk.m; },
   cvdSeries(i0, i1){   // 2026-11-24 CVD pane: per visible candle {d: delta, real: has footprint trades}; cumulative from i0. Estimate = volume x (2*close position in range - 1)
     const d = this.data, out = []; let cum = 0;
+    { const TM = this.takerMap(); let cov = 0; if (TM) for (let i = i0; i <= i1; i++) if (d[i] && TM.has(d[i].t)) cov++;
+      if (TM && cov*2 >= (i1 - i0 + 1)){   // 2026-12-03: one consistent source - OKX taker volume for every candle it covers; the newest candles it has not published yet stay flat (not mixed with another market's volume)
+        this._cvdSrc = "taker";
+        for (let i = i0; i <= i1; i++){ const k = d[i]; if (!k) continue; const o = TM.get(k.t), dv = o ? o.b - o.s : 0; cum += dv; out.push({i, d:dv, cum, real:!!o}); }
+        return out; } }
+    this._cvdSrc = "fp";
     for (let i = i0; i <= i1; i++){ const k = d[i]; if (!k) continue; const m = this.fp.get(k.t), real = !!(m && (m.b + m.s) > 0 && !m.part), rg = k.h - k.l;
       const dv = m && (m.b + m.s) > 0 ? m.b - m.s : (rg > 0 ? (k.v || 0)*(((k.c - k.l) - (k.h - k.c))/rg) : 0); cum += dv; out.push({i, d:dv, cum, real}); }
     return out; },
@@ -2941,7 +2962,9 @@ Object.assign(CandleChart.prototype, {
       c.beginPath(); c.moveTo(this.x(a.i), y(a.cum)); c.lineTo(this.x(b.i), y(b.cum)); c.stroke(); }
     c.setLineDash([]); c.restore();
     const nr = S.filter(p => p.real).length; c.fillStyle = "#848e9c"; c.font = "10px ui-monospace,Menlo,Consolas,monospace"; c.textAlign = "left";
-    c.fillText("CVD · "+Lg("real on ", "حقيقية على ")+nr+"/"+S.length+(nr < S.length ? Lg(" · grey dotted = ~estimate from candle shape", " · الرمادي المنقّط = ~تقدير من شكل الشمعة") : ""), 6, y0 + 8);
+    if (this._cvdSrc === "taker"){ const tk = this._tk || {}, coin = String(tk.key || "").replace("|SPOT", Lg(" spot", " سبوت")).replace("|CONTRACTS", Lg(" contracts", " عقود"));
+      c.fillText("CVD · "+Lg("OKX taker buy − sell of ", "شراء − بيع التيكر على OKX لـ ")+coin+" ("+tk.P+") · "+Lg("real on ", "حقيقية على ")+nr+"/"+S.length+(nr < S.length ? Lg(" · flat grey = not published yet", " · الرمادي المسطّح = لسه مانزلش") : ""), 6, y0 + 8); }
+    else c.fillText("CVD · "+Lg("real on ", "حقيقية على ")+nr+"/"+S.length+(nr < S.length ? Lg(" · grey dotted = ~estimate from candle shape", " · الرمادي المنقّط = ~تقدير من شكل الشمعة") : ""), 6, y0 + 8);
   },
   paintX(c, k, y0, h, i0, i1, PR){   // the three extra oscillator panes: zn = scalp zones (Stoch+RSI), bso = Bollinger + Stoch + OsMA, rm = RSI + MA with extreme levels
     const st = this.st[k], y = v => y0 + h - 2 - v/100*(h-4), L = (v, col, dash) => { c.strokeStyle = col; c.lineWidth = 1; c.setLineDash(dash || []); c.beginPath(); c.moveTo(0, y(v)+.5); c.lineTo(PR, y(v)+.5); c.stroke(); c.setLineDash([]); };

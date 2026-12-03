@@ -2515,6 +2515,7 @@ Object.assign(CandleChart.prototype, {
       if (d[i].h > hh && cvd[i] < ch) div.push({i, side:"bear"}); else if (d[i].l < ll && cvd[i] > cl) div.push({i, side:"bull"}); }
     return {cvd, div}; },
   paintFp(c, py, dec, i0, i1, PB){
+    this._fpTM = undefined;   // taker map looked up once per paint (only if a candle needs it)
     const bw = this.bw, d = this.data, fmt = v => v >= 1000 ? (v/1000).toFixed(1)+"k" : v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
     const big = this.fpOn && bw >= 44, mid = bw >= 20, fs = Math.max(9, Math.min(15, Math.round(bw/9)));
     if (this.fpOn && this.fpCov){ c.save(); c.fillStyle = "rgba(139,141,152,.9)"; c.textAlign = "left"; c.font = "10px sans-serif"; const dt = new Date(this.fpCov), z = n => String(n).padStart(2, "0");
@@ -2539,7 +2540,12 @@ Object.assign(CandleChart.prototype, {
         c.fillStyle = FS; c.fillRect(x_ - bwid/2, yT2, bwid, hB*(1 - bp)); c.fillStyle = FB; c.fillRect(x_ - bwid/2, yT2 + hB*(1 - bp), bwid, hB*bp);
         c.strokeStyle = bk > 0 ? FB : FS; c.lineWidth = 1.2; c.strokeRect(x_ - bwid/2 + .5, yT2 + .5, bwid - 1, hB - 1); c.lineWidth = 1;
         if (bw >= 14){ const bps = Math.round(bp*100), tx = (est ? "~" : "")+Lg("Buy ", "شراء ")+bps+"% · "+Lg("Sell ", "بيع ")+(100 - bps)+"%"; c.font = "bold 10px sans-serif"; c.textAlign = "center"; c.fillStyle = bp >= .5 ? FB : FS; c.fillText(tx, x_, Math.min(PB - 6, py(cd.l) + 12)); c.font = fs+"px ui-monospace,Menlo,Consolas,monospace"; } }
-      if (!m) continue; const x = this.x(i), w = Math.max(6, bw-3), delta = m.b - m.s, dcol = delta >= 0 ? FB : FS;
+      if (!m){   // 2026-12-03: no per-price data for this candle - show its REAL delta from OKX taker volume (per candle, CFG.taker) when the footprint row would be shown, marked "OKX"
+        if (OF.fpDelta !== 0 && this.fpOn && mid){ const TM = this._fpTM === undefined ? (this._fpTM = this.takerMap()) : this._fpTM, o = TM && TM.get(cd.t);
+          if (o){ const dl = o.b - o.s; c.fillStyle = hexA(dl >= 0 ? FB : FS, .75); c.textAlign = "center"; c.font = Math.max(8, fs - 2) + "px ui-monospace,Menlo,Consolas,monospace";
+            c.fillText("Δ " + (dl >= 0 ? "+" : "−") + fmt(Math.abs(dl)) + " OKX", this.x(i), Math.min(PB - 5, py(cd.l) + 13)); c.font = fs + "px ui-monospace,Menlo,Consolas,monospace"; } }
+        continue; }
+      const x = this.x(i), w = Math.max(6, bw-3), delta = m.b - m.s, dcol = delta >= 0 ? FB : FS;
       if (m.part && this.fpOn && big){ c.fillStyle = "#f0b90b"; c.textAlign = "center"; c.font = "9px sans-serif"; c.fillText(Lg("partial", "جزئي"), x, Math.max(8, py(cd.h) - 8)); c.font = fs + "px ui-monospace,Menlo,Consolas,monospace"; }
       if (OF.fpDelta !== 0 && this.fpOn && big){ c.fillStyle = dcol; c.textAlign = "center"; c.font = "bold " + Math.max(9, fs - 1) + "px ui-monospace,Menlo,Consolas,monospace"; c.fillText("Δ " + (delta >= 0 ? "+" : "−") + fmt(Math.abs(delta)), x, Math.min(PB - 5, py(cd.l) + (isBo ? 26 : 13))); c.font = fs + "px ui-monospace,Menlo,Consolas,monospace"; }
       if (this.fpOn && (big || mid)){

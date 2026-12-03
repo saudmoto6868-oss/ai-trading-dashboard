@@ -35,7 +35,9 @@ const { chromium } = require('playwright');
     CFG.taker = { [key]: { '5m': { t0, dt, i: d.slice(0, n - 2).map(k => (k.t - t0) / dt), b, s } } }; ch._tk = null;
     const i1 = n - 1, i0 = Math.max(0, n - 40), S = ch.cvdSeries(i0, i1), real = S.filter(q => q.real);
     const txt = []; const ft = ch.ctx.fillText; ch.ctx.fillText = function (x, ...q) { txt.push(String(x)); return ft.call(this, x, ...q); }; ch.paint(); ch.ctx.fillText = ft;
-    const out = { src: ch._cvdSrc, n: S.length, real: real.length, lastTwo: S.slice(-2).map(q => [q.real, q.d]), firstD: S[0].d, title: txt.find(x => /^CVD ·/.test(x)) || '', sym };
+    const fpTxt = []; ch.fp = new Map(); ch.fpOn = true; const bw0 = ch.bw, r0 = ch.r; ch.bw = 30; ch.r = n - 1; /* wider candles: keep the view on the data, else it scrolls past the last candle */ const ft2 = ch.ctx.fillText; ch.ctx.fillText = function (x, ...q) { fpTxt.push(String(x)); return ft2.call(this, x, ...q); }; ch.paint(); ch.ctx.fillText = ft2; ch.bw = bw0; ch.r = r0;
+    const okxDelta = fpTxt.filter(x => /^Δ [+−][\d.k]+ OKX$/.test(x)).length;
+    const out = { okxDelta, src: ch._cvdSrc, n: S.length, real: real.length, lastTwo: S.slice(-2).map(q => [q.real, q.d]), firstD: S[0].d, title: txt.find(x => /^CVD ·/.test(x)) || '', sym };
     // a source period that needs 3 rows per candle but has 1: no candle is real -> not used
     CFG.taker = { [key]: { '5m': { t0, dt: dt / 3, i: d.slice(0, n - 2).map(k => Math.round((k.t - t0) / (dt / 3))), b, s } } }; ch._tk = null;
     out.partialMap = ch.takerMap(); ch.cvdSeries(i0, i1); out.partialSrc = ch._cvdSrc;
@@ -44,6 +46,7 @@ const { chromium } = require('playwright');
   chk(tk.firstD >= 6 && tk.firstD <= 8, 'delta = buy - sell (buy 10-12, sell 4): ' + tk.firstD);
   chk(/OKX taker buy − sell of .* spot \(5m\)/.test(tk.title), 'title names the source: ' + tk.title);
   chk(tk.backSrc === 'fp', 'no taker data -> back to footprint / estimate');
+  chk(tk.okxDelta > 0, 'footprint shows the real OKX delta under candles with no per-price data: ' + tk.okxDelta);
   chk(tk.partialMap === null && tk.partialSrc === 'fp', 'a candle missing pieces is never counted as real');
   chk(!errs.length, 'no page errors ' + (errs[0] || ''));
   console.log(bad.length ? 'FAIL' : 'PASS', JSON.stringify({ ok: ok.length, bad }));

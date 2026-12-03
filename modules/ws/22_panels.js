@@ -630,6 +630,8 @@ class Panel {
         firstB = false; if (ch.data.length){ ch.calcEma(); if (ch.data.length < 3) ch.fit(); else if (!ch.r) { if (!ch.restoreView()) ch.fit(); else ch.draw(); } else ch.draw(); this.showPx(ch.data[ch.data.length-1].c, "rest"); }
       }));
       (async () => {
+        // Hyperliquid (gold, silver, oil, indices...) has no 1-second candles: the seconds chart is built from its live trade tape from now on (no 1m fallback)
+        if (/^HL:/.test(sym)){ this.msg.textContent = Lg("Hyperliquid has no second-level history: candles build from live trades from now on", "هايبرليكويد مفيهوش تاريخ بالثواني: الشموع بتتبنى من الصفقات الحية من دلوقتي"); return; }
         try {
           const d = await okx("/market/candles?instId="+encodeURIComponent(sym)+"&bar=1s&limit=300");
           if (tok !== this.tok) return;
@@ -702,6 +704,8 @@ class Panel {
     const pr = smtPeers(sym); if (!pr.length){ this.chart.smtD = null; this.chart.smtName = Lg("no correlated pair for "+sym, "لا يوجد زوج مرتبط"); this.chart.draw(); return; }
     const sel = pr.find(x => x[0] === this.state.smtPeer) || pr[0]; this.chart.smtName = sel[0]; this.chart.smtInv = sel[1];
     this.chart.smtName = sel[0]+(this.chart.smtD ? "" : " (loading...)"); const sec = TFSEC[tf], sub = sec < 60;
+    // Hyperliquid / Yahoo peers have no 1-second candles: say so instead of requesting them (the request failed and the peer line showed an error)
+    if (sub && /^(HL:|Y:)/.test(sel[0])){ this.chart.smtD = null; this.chart.smtName = sel[0]+" (no seconds data for this peer)"; this.chart.draw(); return; }
     try { let rows = sub ? this.parseC(await okx("/market/candles?instId="+encodeURIComponent(sel[0])+"&bar=1s&limit=300")) : await candlesTf(sel[0], tf, true, 150); if (tok !== this.tok) return;
       if (sub){ const agg = []; rows.forEach(k => { const b = Math.floor(k.t/(sec*1000))*sec*1000, l = agg[agg.length-1]; if (l && l.t === b){ l.h = Math.max(l.h,k.h); l.l = Math.min(l.l,k.l); l.c = k.c; l.v += k.v; } else agg.push({t:b,o:k.o,h:k.h,l:k.l,c:k.c,v:k.v}); }); rows = agg; }
       this.chart.smtD = rows; this.chart.smtName = sel[0]; this.chart.draw(); } catch(e){ this.chart.smtName = sel[0]+" (peer data failed: "+(e.message||e)+")"; this.chart.draw(); }

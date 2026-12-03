@@ -17,7 +17,7 @@ CONFIG = ROOT / "config" / "forecast_symbols.json"
 FDIR = ROOT / "data" / "forecasts"
 OUT = FDIR / "outcomes.jsonl"
 SUMMARY = ROOT / "docs" / "forecasts" / "SUMMARY.md"
-HORIZON = 5
+HORIZON = 10   # was 5 until 2026-12-03 (58 of 68 calls timed out); old calls keep their own horizon_bars
 RISK_MULT = 1.5
 TF = "1d"          # the loader's daily name. "1D" was a bug (2026-11-21..24): OKX fell back to 1-hour bars and Hyperliquid refused it.
 
@@ -70,7 +70,7 @@ def record_day(fetch, today=None, folder=None):
                 print(f"no call {s}: no clean leg today (no two confirmed pivots, or the close already broke the leg start)", file=sys.stderr)
                 continue
             rec = {"id": f"{s}|{today}", "symbol": s, "class": cls, "tf": TF, **c, "made_at": today,
-                   "horizon_bars": HORIZON, "rule": "baseline v0: last zig-zag leg continuation"}
+                   "horizon_bars": HORIZON, "rule": "baseline v0.1: last zig-zag leg continuation, 10-bar horizon"}
             forecast_log.record(rec, folder=folder or FDIR)
             written.append(rec)
     return written

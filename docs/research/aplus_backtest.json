@@ -9,205 +9,205 @@
  "results": {
   "BTC-USDT 1H": {
    "bars": 4000,
-   "from": 1780790400000,
-   "to": 1795186800000,
+   "from": 1781568000000,
+   "to": 1795964400000,
    "setups": {
     "pullback": {
-     "n": 100,
-     "meanR": -0.314,
-     "winPct": 29.0,
-     "t": -2.42,
+     "n": 99,
+     "meanR": -0.196,
+     "winPct": 33.3,
+     "t": -1.43,
      "verdict": "not evidence",
-     "trainR": -0.324,
-     "testR": -0.289
+     "trainR": -0.306,
+     "testR": 0.083
     },
     "retest": {
      "n": 81,
-     "meanR": -0.388,
-     "winPct": 28.4,
-     "t": -2.51,
+     "meanR": -0.305,
+     "winPct": 30.9,
+     "t": -1.93,
      "verdict": "not evidence",
-     "trainR": -0.441,
-     "testR": -0.269
+     "trainR": -0.405,
+     "testR": -0.067
     },
     "control": {
-     "n": 181,
-     "meanR": -0.336,
-     "winPct": 36.5,
-     "t": -3.14,
+     "n": 180,
+     "meanR": -0.489,
+     "winPct": 31.7,
+     "t": -4.71,
      "verdict": "not evidence (halves disagree or negative)",
-     "trainR": -0.249,
-     "testR": -0.605
+     "trainR": -0.409,
+     "testR": -0.738
     }
    }
   },
   "BTC-USDT 4H": {
    "bars": 4000,
-   "from": 1737590400000,
-   "to": 1795176000000,
+   "from": 1738368000000,
+   "to": 1795953600000,
    "setups": {
     "pullback": {
-     "n": 103,
-     "meanR": -0.199,
-     "winPct": 30.1,
-     "t": -1.51,
+     "n": 104,
+     "meanR": -0.216,
+     "winPct": 29.8,
+     "t": -1.65,
      "verdict": "not evidence",
-     "trainR": -0.112,
-     "testR": -0.402
+     "trainR": -0.138,
+     "testR": -0.4
     },
     "retest": {
-     "n": 87,
-     "meanR": -0.238,
-     "winPct": 28.7,
-     "t": -1.63,
+     "n": 86,
+     "meanR": -0.263,
+     "winPct": 27.9,
+     "t": -1.81,
      "verdict": "not evidence",
-     "trainR": -0.185,
-     "testR": -0.376
+     "trainR": -0.233,
+     "testR": -0.345
     },
     "control": {
      "n": 190,
-     "meanR": -0.245,
-     "winPct": 31.1,
-     "t": -2.42,
+     "meanR": -0.196,
+     "winPct": 32.6,
+     "t": -1.92,
      "verdict": "not evidence",
-     "trainR": -0.189,
-     "testR": -0.405
+     "trainR": -0.21,
+     "testR": -0.157
     }
    }
   },
   "ETH-USDT 1H": {
    "bars": 4000,
-   "from": 1780790400000,
-   "to": 1795186800000,
+   "from": 1781568000000,
+   "to": 1795964400000,
    "setups": {
     "pullback": {
-     "n": 103,
-     "meanR": -0.293,
-     "winPct": 30.1,
-     "t": -2.25,
+     "n": 102,
+     "meanR": -0.267,
+     "winPct": 29.4,
+     "t": -1.99,
      "verdict": "not evidence",
-     "trainR": -0.24,
-     "testR": -0.434
+     "trainR": -0.229,
+     "testR": -0.368
     },
     "retest": {
      "n": 70,
-     "meanR": -0.069,
-     "winPct": 37.1,
-     "t": -0.39,
+     "meanR": 0.018,
+     "winPct": 40.0,
+     "t": 0.1,
      "verdict": "not evidence",
-     "trainR": 0.026,
-     "testR": -0.292
+     "trainR": 0.109,
+     "testR": -0.18
     },
     "control": {
-     "n": 173,
-     "meanR": -0.357,
-     "winPct": 31.8,
-     "t": -3.34,
+     "n": 172,
+     "meanR": -0.433,
+     "winPct": 29.7,
+     "t": -4.15,
      "verdict": "not evidence (halves disagree or negative)",
-     "trainR": -0.416,
-     "testR": -0.17
+     "trainR": -0.465,
+     "testR": -0.332
     }
    }
   },
   "ETH-USDT 4H": {
    "bars": 4000,
-   "from": 1737590400000,
-   "to": 1795176000000,
+   "from": 1738368000000,
+   "to": 1795953600000,
    "setups": {
     "pullback": {
-     "n": 94,
-     "meanR": -0.26,
-     "winPct": 27.7,
-     "t": -1.94,
+     "n": 95,
+     "meanR": -0.252,
+     "winPct": 27.4,
+     "t": -1.88,
      "verdict": "not evidence",
-     "trainR": -0.325,
-     "testR": -0.088
+     "trainR": -0.349,
+     "testR": -0.009
     },
     "retest": {
      "n": 84,
-     "meanR": -0.015,
-     "winPct": 35.7,
-     "t": -0.1,
+     "meanR": -0.051,
+     "winPct": 34.5,
+     "t": -0.33,
      "verdict": "not evidence",
-     "trainR": 0.023,
-     "testR": -0.116
+     "trainR": -0.044,
+     "testR": -0.069
     },
     "control": {
-     "n": 178,
-     "meanR": -0.219,
-     "winPct": 29.8,
-     "t": -2.11,
+     "n": 179,
+     "meanR": -0.256,
+     "winPct": 28.5,
+     "t": -2.53,
      "verdict": "not evidence",
-     "trainR": -0.198,
-     "testR": -0.281
+     "trainR": -0.339,
+     "testR": -0.009
     }
    }
   },
   "SOL-USDT 1H": {
    "bars": 4000,
-   "from": 1780790400000,
-   "to": 1795186800000,
+   "from": 1781568000000,
+   "to": 1795964400000,
    "setups": {
     "pullback": {
-     "n": 102,
-     "meanR": 0.13,
-     "winPct": 42.2,
-     "t": 0.89,
+     "n": 104,
+     "meanR": 0.093,
+     "winPct": 41.3,
+     "t": 0.65,
      "verdict": "not evidence",
-     "trainR": 0.131,
-     "testR": 0.129
+     "trainR": 0.119,
+     "testR": 0.032
     },
     "retest": {
-     "n": 81,
-     "meanR": -0.061,
-     "winPct": 37.0,
-     "t": -0.38,
+     "n": 80,
+     "meanR": 0.008,
+     "winPct": 38.8,
+     "t": 0.05,
      "verdict": "not evidence",
-     "trainR": -0.106,
-     "testR": 0.039
+     "trainR": -0.013,
+     "testR": 0.053
     },
     "control": {
-     "n": 183,
-     "meanR": -0.486,
-     "winPct": 25.7,
-     "t": -4.96,
+     "n": 184,
+     "meanR": -0.519,
+     "winPct": 25.0,
+     "t": -5.37,
      "verdict": "not evidence (halves disagree or negative)",
-     "trainR": -0.557,
-     "testR": -0.274
+     "trainR": -0.593,
+     "testR": -0.288
     }
    }
   },
   "SOL-USDT 4H": {
    "bars": 4000,
-   "from": 1737590400000,
-   "to": 1795176000000,
+   "from": 1738368000000,
+   "to": 1795953600000,
    "setups": {
     "pullback": {
-     "n": 99,
-     "meanR": -0.179,
-     "winPct": 29.3,
-     "t": -1.31,
+     "n": 101,
+     "meanR": -0.226,
+     "winPct": 27.7,
+     "t": -1.7,
      "verdict": "not evidence",
-     "trainR": -0.373,
-     "testR": 0.338
+     "trainR": -0.414,
+     "testR": 0.243
     },
     "retest": {
      "n": 84,
-     "meanR": 0.121,
-     "winPct": 39.3,
-     "t": 0.76,
+     "meanR": 0.086,
+     "winPct": 38.1,
+     "t": 0.54,
      "verdict": "not evidence",
-     "trainR": 0.121,
-     "testR": 0.123
+     "trainR": 0.14,
+     "testR": -0.036
     },
     "control": {
-     "n": 183,
-     "meanR": -0.064,
-     "winPct": 34.4,
-     "t": -0.61,
+     "n": 185,
+     "meanR": -0.174,
+     "winPct": 30.8,
+     "t": -1.7,
      "verdict": "not evidence",
-     "trainR": -0.021,
-     "testR": -0.195
+     "trainR": -0.032,
+     "testR": -0.604
     }
    }
   }

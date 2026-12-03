@@ -1,5 +1,5 @@
 """Daily baseline calls: call rule, one record per symbol per day, scoring after the horizon, summary file (synthetic, no network)."""
-import os, sys, tempfile, json
+import os, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from modules import daily_forecast as df_
@@ -60,12 +60,11 @@ assert cfg_syms["Crypto"][0] not in names
 assert all(w["id"].endswith("|2026-11-20") for w in written)
 
 # scoring waits until the horizon has passed, then writes an outcome once
-later = [{"day": "2026-11-21", "h": 120, "l": 99, "c": 119}, {"day": "2026-11-22", "h": 121, "l": 100, "c": 120},
-         {"day": "2026-11-23", "h": 122, "l": 100, "c": 121}, {"day": "2026-11-24", "h": 123, "l": 100, "c": 122},
-         {"day": "2026-11-25", "h": 124, "l": 100, "c": 123}]
-new = df_.score_due(lambda s, tf, n: later, today="2026-11-26", folder=tmp)
+later = [{"day": f"2026-12-{d:02d}", "h": 120 + d, "l": 100, "c": 119 + d} for d in range(1, df_.HORIZON + 1)]
+later[0]["l"] = 99
+new = df_.score_due(lambda s, tf, n: later, today="2026-12-31", folder=tmp)
 assert new and all(r["outcome"] in ("win", "loss", "timeout") for r in new)
-again = df_.score_due(lambda s, tf, n: later, today="2026-11-26", folder=tmp)
+again = df_.score_due(lambda s, tf, n: later, today="2026-12-31", folder=tmp)
 assert again == []                       # never scored twice
 txt = df_.write_summary(folder=tmp, out=tmp / "SUMMARY.md")
 assert "| class |" in txt and "Rule v0" in txt
@@ -76,3 +75,21 @@ rows = df_.class_summary(folder=tmp)
 assert rows and all("verdict" in s and "n" in s for _, s in rows)
 assert df_.class_summary(folder=Path(tempfile.mkdtemp())) == []
 print("test_daily_forecast class_summary: OK")
+
+# regression (2026-11-24): the loader's daily name is "1d"; calls from the "1D" bug are never scored and are left out of reports
+seen = []
+tmp2 = Path(tempfile.mkdtemp())
+df_.record_day(lambda s, tf, n: (seen.append(tf), down_rows)[1], today="2026-11-20", folder=tmp2)
+assert seen and set(seen) == {"1d"}, set(seen)
+import json as _json
+bad = {"id": "OLD|2026-11-21", "symbol": "OLD", "class": "Crypto", "tf": "1D", "side": "long", "entry": 100, "stop": 99, "target": 101.5,
+       "made_at": "2026-11-21", "horizon_bars": 5}
+(tmp2 / "OLD.jsonl").write_text(_json.dumps(bad) + "\n", encoding="utf8")
+with (tmp2 / "outcomes.jsonl").open("a", encoding="utf8") as f:
+    f.write(_json.dumps({"id": "OLD|2026-11-21", "symbol": "OLD", "class": "Crypto", "side": "long", "outcome": "win", "R": 1.5}) + "\n")
+assert "OLD|2026-11-21" not in df_.valid_ids(tmp2)
+assert all(r["id"] != "OLD|2026-11-21" for r in df_.scored(tmp2))
+new2 = df_.score_due(lambda s, tf, n: later, today="2026-11-30", folder=tmp2)
+assert all(r["id"] != "OLD|2026-11-21" for r in new2)
+assert "Left out: 1" in df_.write_summary(folder=tmp2, out=tmp2 / "S.md")
+print("test_daily_forecast 1d regression: OK")

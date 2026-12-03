@@ -58,7 +58,9 @@ SCHOOL = {
     "ohl_break": "Levels / breakouts", "tlbreak": "Levels / breakouts", "smt": "Intermarket (SMT)",
     "pa_engulf": "Price action", "pa_pin": "Price action", "pa_inside": "Price action", "pa_star": "Price action", "rect": "Chart patterns (range)", "dbl": "Chart patterns (range)", "wyck": "Wyckoff",
 }
-for _n in ("gartley", "bat", "butterfly", "crab", "cypher"):   # harmonic on volatility-scaled swings (added 2026-10-19)
+SCHOOL.update({"harm_deepcrab": "Harmonic: Deep Crab", "harm_altbat": "Harmonic: Alternate Bat",
+               "harm_deepcrab_tight": "Harmonic: Deep Crab", "harm_altbat_tight": "Harmonic: Alternate Bat"})   # added 2026-12-03
+for _n in ("gartley", "bat", "butterfly", "crab", "cypher", "deepcrab", "altbat"):   # harmonic on volatility-scaled swings (added 2026-10-19)
     SCHOOL.update({f"harm_vol_{_n}": f"Harmonic: {_n.title()} (vol swings)", f"harm_vol_{_n}_tight": f"Harmonic: {_n.title()} (vol swings)"})
 for _d in EW_DEGREES:   # Elliott keys: all three hard rules (r3) or two of three (r2), per degree
     SCHOOL.update({f"ew_r3_{_d}": "Elliott wave", f"ew_r2_{_d}": "Elliott wave"})

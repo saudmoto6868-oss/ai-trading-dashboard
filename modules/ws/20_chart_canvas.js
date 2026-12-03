@@ -10,6 +10,32 @@ const XHS = {on:true, t:null, sym:null, src:null}; const XH_CHARTS = new Set(), 
 function xhSet(v){ XHS.on = !!v; store.set(LS+"_xh", XHS.on); XH_BTNS.forEach(b => b.classList.toggle("on", XHS.on)); if (!XHS.on) XHS.t = null; XH_CHARTS.forEach(c => c.draw()); }   // one switch for all charts / tabs
 function xhSync(src){ if (!XHS.on) return; const ii = Math.max(0, Math.min(src.data.length-1, Math.round(src.idx(src.mouse ? src.mouse.x : 0)))); const d = src.data[ii]; if (!d) return;
   XHS.t = d.t; XHS.sym = src.sym; XHS.src = src; XH_CHARTS.forEach(c => { if (c !== src && c.sym === src.sym && c.data && c.data.length) c.draw(); }); }
+// Time zones of the bottom time strip (like TradingView): row 1 + an optional row 2, each its own zone; click the clock at the bottom-right corner
+const XTZ = Object.assign({z1:"local", z2:"Africa/Cairo", two:false}, store.get(LS+"_tz", {}) || {}), XTZ_CHARTS = new Set(), XTZ_F = {};
+const XTZ_LIST = [["local","Local (this device)","التوقيت المحلي (الجهاز)"],["UTC","UTC","UTC"],["America/New_York","New York","نيويورك"],["America/Chicago","Chicago","شيكاغو"],["America/Los_Angeles","Los Angeles","لوس أنجلوس"],["America/Toronto","Toronto","تورونتو"],["America/Sao_Paulo","Sao Paulo","ساو باولو"],["Europe/London","London","لندن"],["Europe/Berlin","Frankfurt / Berlin","فرانكفورت / برلين"],["Europe/Zurich","Zurich","زيورخ"],["Europe/Istanbul","Istanbul","إسطنبول"],["Europe/Moscow","Moscow","موسكو"],["Africa/Cairo","Cairo","القاهرة"],["Asia/Riyadh","Riyadh","الرياض"],["Asia/Dubai","Dubai","دبي"],["Asia/Karachi","Karachi","كراتشي"],["Asia/Kolkata","Kolkata","كلكتا"],["Asia/Singapore","Singapore","سنغافورة"],["Asia/Hong_Kong","Hong Kong","هونج كونج"],["Asia/Shanghai","Shanghai","شنغهاي"],["Asia/Tokyo","Tokyo","طوكيو"],["Australia/Sydney","Sydney","سيدني"]];
+function xtzParts(ms, tz){ const d = new Date(ms);
+  if (tz && tz !== "local"){ let f = XTZ_F[tz]; if (f === undefined){ try { f = new Intl.DateTimeFormat("en-US", {timeZone:tz, year:"numeric", month:"numeric", day:"numeric", hour:"numeric", minute:"numeric", second:"numeric", hourCycle:"h23"}); } catch(e){ f = null; } XTZ_F[tz] = f; }
+    if (f){ const o = {}; f.formatToParts(d).forEach(q => o[q.type] = q.value); return {Y:+o.year, M:+o.month - 1, D:+o.day, h:+o.hour % 24, m:+o.minute, s:+o.second}; } }
+  return {Y:d.getFullYear(), M:d.getMonth(), D:d.getDate(), h:d.getHours(), m:d.getMinutes(), s:d.getSeconds()}; }
+function xtzOff(tz, ms){ ms = ms || Date.now(); const q = xtzParts(ms, tz), o = Math.round((Date.UTC(q.Y, q.M, q.D, q.h, q.m, q.s) - Math.floor(ms/1000)*1000)/60000), a = Math.abs(o);   // "UTC+3", "UTC-5", "UTC+5:30" (DST-aware: from the date itself)
+  return "UTC"+(o < 0 ? "-" : "+")+Math.floor(a/60)+(a % 60 ? ":"+pad2(a % 60) : ""); }
+function xtzName(tz){ const r = XTZ_LIST.find(z => z[0] === tz); return r ? Lg(r[1], r[2]) : tz; }
+function xtzSave(){ store.set(LS+"_tz", XTZ); XTZ_CHARTS.forEach(c => { if (!c.cv || !c.cv.isConnected) XTZ_CHARTS.delete(c); else c.draw(); }); }
+function xtzMenu(e){
+  document.querySelectorAll(".ctxm").forEach(m => m.remove());
+  const m = el("div","ctxm"); m.style.cssText = "position:fixed;z-index:2147483001;padding:8px;gap:6px;min-width:230px;right:"+Math.max(4, innerWidth - e.clientX - 10)+"px;bottom:"+Math.max(4, innerHeight - e.clientY + 6)+"px";
+  const sel = (key) => { const s = el("select"); s.style.cssText = "width:100%"; XTZ_LIST.forEach(z => { const o = el("option"); o.value = z[0]; o.textContent = Lg(z[1], z[2])+" ("+xtzOff(z[0])+")"; s.append(o); });
+    if (!XTZ_LIST.some(z => z[0] === XTZ[key])){ const o = el("option"); o.value = XTZ[key]; o.textContent = XTZ[key]; s.append(o); } s.value = XTZ[key]; s.onchange = () => { XTZ[key] = s.value; xtzSave(); }; return s; };
+  const lab = t => { const d = el("div"); d.style.cssText = "font-size:11px;color:#848e9c"; d.textContent = t; return d; };
+  const s1 = sel("z1"), s2 = sel("z2"), cb = el("input"); cb.type = "checkbox"; cb.checked = !!XTZ.two; s2.disabled = !XTZ.two;
+  const row = el("label"); row.style.cssText = "display:flex;gap:6px;align-items:center;font-size:12px;cursor:pointer"; row.append(cb, document.createTextNode(Lg("Two time rows (row 2 = second zone)", "سطرين توقيت (السطر التاني = توقيت تاني)")));
+  cb.onchange = () => { XTZ.two = cb.checked; s2.disabled = !cb.checked; xtzSave(); };
+  const pre = el("div"); pre.style.cssText = "display:flex;gap:4px;flex-wrap:wrap";
+  [["America/New_York","Africa/Cairo"],["America/New_York","Asia/Riyadh"],["Europe/London","Africa/Cairo"],["UTC","local"]].forEach(([a, b]) => { const bt = el("button"); bt.style.cssText = "font-size:11px;padding:3px 6px;border:1px solid #3a424b;border-radius:4px"; bt.textContent = xtzName(a)+" + "+xtzName(b);
+    bt.onclick = () => { XTZ.z1 = a; XTZ.z2 = b; XTZ.two = true; s1.value = a; s2.value = b; cb.checked = true; s2.disabled = false; xtzSave(); }; pre.append(bt); });
+  m.append(lab(Lg("Time zone - row 1", "التوقيت - السطر الأول")), s1, row, lab(Lg("Time zone - row 2", "التوقيت - السطر التاني")), s2, lab(Lg("Quick pairs", "اختيارات سريعة")), pre);
+  m.addEventListener("pointerdown", ev => ev.stopPropagation()); document.body.append(m);
+  const off = ev => { if (!m.contains(ev.target)){ m.remove(); document.removeEventListener("pointerdown", off, true); } }; setTimeout(() => document.addEventListener("pointerdown", off, true), 0); }
 class CandleChart {
   constructor(host){
     this.host = host; this.cv = el("canvas"); host.appendChild(this.cv); this.ctx = this.cv.getContext("2d");
@@ -20,13 +46,13 @@ class CandleChart {
       zn:{color:"#f0e442",color2:"#8a94a3",w:1.4,dash:"",k:5,d:9,s:3,rl:14,sell:85,buy:15,hp:20}, bso:{color:"#4aa3ff",color2:"#f0b90b",w:1.2,dash:"",bb:20,dev:2,k:5,d:3,s:3,fast:12,slow:26,sig:9,hp:20}, rm:{color:"#b57cff",color2:"#f0b90b",w:1.3,dash:"",len:14,ma:8,m1:21,m2:30,m3:40,hi:92,lo:8,hp:18}, r2:{color:"#e6e600",color2:"#00e000",w:1.3,dash:"",len:2,fast:1000,slow:2,sig:2000,hp:20}, adx:{color:"#f0b90b",color2:"#0ecb81",w:1.3,dash:"",len:14,lvl:25,hp:18}, cci:{color:"#26c6da",w:1.3,dash:"",len:20,hp:18}, psar:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",step:.02,max:.2},
       pos26:{color:"#4f8fd8",color2:"#8a94a3",w:1.4,dash:"",ratio:2.6,sw:5,show:3,h1:1,h2:1,wait:80,tx:10,fa:.16,lbl:1,mtf:1,htfL:0,leg:0,path:0,hist:1,histN:8,ha:.08,bw:24,piv:1,pivL:1,meas:1,info:1,ipos:1,mtfT:1,str:1,trd:1,zn:0,arw:0},   // 2.6 position boxes (was s26 with green / red: new key so the calm colours apply to saved layouts too)
       msb:{color:"#0ecb81",color2:"#f6465d",w:2,dash:"",zl:9,zz:1,fib:0.237,tx:10,del:1,fa:0.3,obuF:"#0ecb81",obuB:"#0ecb81",obuT:"#0ecb81",obeF:"#f6465d",obeB:"#f6465d",obeT:"#f6465d",bbuF:"#0ecb81",bbuB:"#0ecb81",bbuT:"#0ecb81",bbeF:"#f6465d",bbeB:"#f6465d",bbeT:"#f6465d"}, gann:{color:"#26c6da",color2:"#f6465d",w:1,dash:"",v3:1,v4:1,v5:1,lcyc:"auto",mtf:"auto",mtfn:3,ctol:.35,ctolT:3,zsrc:"clusters",zw:2,htf:"auto",anc:"best",tq:"off",sqr:1,cbox:0,mode:"auto",src:"auto",start:0,spacing:0,tback:0,dir:"both",shape:4,calc:"avg",cycles:1,sec:1,lbl:1,ext:1,tlv:1,tsp:0,toff:0,tdate:"",star:0,starc:"#f0b90b",spts:8,fan:1,zone:1},liq:{color:"#f6465d",color2:"#0ecb81",w:1,dash:"",min:10000,size:1},astro:{color:"#f0b90b",color2:"#9aa4b2",w:1,dash:"",moon:1,mq:0,asp:1,p1:"jupiter",p2:"saturn",ahel:0,aset:"major",retro:1,rp:"mercury",pl:0,plp:"sun",plhel:0,scale:0,harm:4},sync:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",book:.15,tape:.2,lim:1,win:60,rr:1.5,cool:3,exp:60},vp:{v:3,mode:"vd",range:"vis",rowpx:3,wpct:10,lbl:0,book:1,walls:1},
-      flow:{color:"#f0b90b",color2:"#b57cff",w:1.5,dash:"",anchor:1,len:0,max:6,age:120,tgt:1},
+      flow:{color:"#f0b90b",color2:"#b57cff",w:1.5,dash:"",anchor:1,len:0,max:6,age:120,tgt:0},   // tgt off by default (2026-11-20): the absorption "reversal" arrow is a fixed 1.5
       dcandle:{tf:"1D",n:1,w:26,gap:6,off:8,lbl:1},
       mt5:{color:"#ffeb3b",w:1.4,dash:"",ema:0,step:.02,max:.2,fr:2,sar:1,frc:1,rib:1,p1:10,p2:20,p3:50,p4:100,p5:200}}; this.overlay = null; this.harmOn = false; this.bvdOn = false; this.ewOn = false; this.volOn = true; this.lockR = null; this.subDrag = null; this.onSubH = null; this.lastBook = null; this.planLen = 40; this.planDrag = false; this._planH = null; this.onPlanLen = null; this.fpOn = false; this.deltaOn = false; this.fp = new Map(); this.bubOn = false; this.dotOn = false; this.domOn = false; this.mkOn = false; this.bub = []; this.dom = new Map(); this.vpOn = false; this.vpLv = null; this._harm = null; this.showSig = true; this.marks = []; this.sigs = []; this.flowOn = true; this.pulse = true; this.mouse = null; this.drag = null; this.onNeedMore = null; XH_CHARTS.add(this); this.W = 0; this.H = 0;
     const cv = this.cv;
     window.addEventListener("pagehide", () => { try { this.saveView(); } catch(e){} }); document.addEventListener("visibilitychange", () => { if (document.hidden){ try { this.saveView(); } catch(e){} } });   // flush on tab close / refresh
     cv.addEventListener("wheel", e => { e.preventDefault(); clearTimeout(this._svT); this._svT = setTimeout(() => this.saveView(), 250); this.wheel(e); }, {passive:false});   // wheel fires 60+/s: one localStorage write after the gesture, not one per event
-    cv.addEventListener("pointerdown", e => this.down(e));
+    cv.addEventListener("pointerdown", e => this.down(e)); XTZ_CHARTS.add(this);
     cv.addEventListener("pointermove", e => this.move(e));
     cv.addEventListener("pointerup", e => this.up(e));
     cv.addEventListener("pointercancel", e => { (this.tp || new Map()).delete(e.pointerId); this.pinch = null; this.up(e); });   // the browser took the gesture (vertical page scroll)
@@ -48,7 +74,8 @@ class CandleChart {
   get axw(){ return this._axw || (this._axw = Math.max(44, Math.min(200, +store.get(LS+"_axw", 62) || 62))); } set axw(v){ this._axw = v; store.set(LS+"_axw", v); }
   get PR(){ return this.W - this.axw - this.cw(); } subHs(){ const a = this.subActive().map(k => Math.max(18, Math.round(this.H*this.st[k].hp/100))); const tot = a.reduce((x,y) => x+y, 0), cap = Math.max(0, this.H - 70); /* a pane can shrink to its title strip (18 px) or grow until the price area is 70 px */ return tot > cap && tot ? a.map(v => v*cap/tot) : a; }
   get subH(){ return this.subHs().reduce((x,y) => x+y, 0); }
-  get PB(){ return this.H - 20 - this.subH; }
+  get tsH(){ return XTZ.two ? 36 : 20; }   // bottom time strip: 1 or 2 rows (XTZ)
+  get PB(){ return this.H - this.tsH - this.subH; }
   drawSoon(){ if (this._rq) return; this._rq = requestAnimationFrame(() => { this._rq = 0; this.draw(); }); }   // live ticks can arrive dozens of times a second per chart: at most one full repaint per frame
   resize(){
     const dpr = window.devicePixelRatio || 1, hw = this.host.clientWidth, hh = this.host.clientHeight; this.S = CHART_S;
@@ -59,7 +86,7 @@ class CandleChart {
   }
   setData(arr, fit){
     this.data = arr; this.calcEma();
-    if (fit){ const sv = this.viewGet(); this.fit(); if (sv && arr.length > 3 && sv.bw){ this.restoreFrom(sv); const lc = arr[arr.length-1].c; if (this.lockR && (lc < this.lockR[0] || lc > this.lockR[1])) this.lockR = null; /* on open only: a saved lock that does not even contain the latest price (taken on stale cached candles) is re-fitted once */ this.draw(); } }   // fit() overwrote the saved view with the default: put back what was saved (zoom, position, price scale) so a reload opens exactly where it was left
+    if (fit){ const sv = this.viewGet(); this.fit(); if (sv && arr.length > 3 && sv.bw){ this.restoreFrom(sv); this.r = arr.length-1 + Math.round(0.5*this.PR/this.bw); this.clampR(); this.saveView(); /* open always centers the latest candle; saved zoom and price scale are kept */ const lc = arr[arr.length-1].c; if (this.lockR && (lc < this.lockR[0] || lc > this.lockR[1])) this.lockR = null; /* on open only: a saved lock that does not even contain the latest price (taken on stale cached candles) is re-fitted once */ this.draw(); } }   // fit() overwrote the saved view with the default: put back what was saved (zoom, position, price scale) so a reload opens exactly where it was left
     else this.draw();   // 2026-11-09 owner: no auto-follow and no automatic reset of the price scale: the chart moves only when you move it
   }
   restoreFrom(v){ this.lockR = v.lk || null; this.bw = v.bw || this.bw; this.yZoom = v.yZoom || 1; this.yShift = v.yShift || 0; this.r = (this.data.length-1) - v.back; this.clampR(); this.saveView(); }
@@ -135,6 +162,7 @@ class CandleChart {
     if (this.alarmDown && this.alarmDown(e)) return;   // the + beside the price / an alert tag (modules/ws/21d_price_alarms.js)
     { const r1 = this.cv.getBoundingClientRect(), mx1 = (e.clientX - r1.left)/this.S, my1 = (e.clientY - r1.top)/this.S;   // ✕ on the order-flow gauge / sync card
       const hit = k => { const Z = this[k]; return Z && mx1 >= Z.x && mx1 <= Z.x + Z.w && my1 >= Z.y && my1 <= Z.y + Z.h; };
+      if (hit("_tzX")){ xtzMenu(e); return; }   // bottom-right clock: time zones / two time rows
       if (this.colOn && hit("_gaX")){ this.gaOn = false; this._gaX = null; this.onOfX && this.onOfX(); this.draw(); return; }
       if (this.colOn && hit("_scX")){ this.scOn = false; this._scX = null; this.onOfX && this.onOfX(); this.draw(); return; } }
     { const X = this._llX, r0 = this.cv.getBoundingClientRect(), mx0 = (e.clientX - r0.left)/this.S, my0 = (e.clientY - r0.top)/this.S;   // ✕ on the targets table
@@ -217,20 +245,30 @@ class CandleChart {
     let lo = Infinity, hi = -Infinity;
     for (let i = i0; i <= i1; i++){ const c = this.data[i]; if (c.l < lo) lo = c.l; if (c.h > hi) hi = c.h; }
     this.planLevels().forEach(v => { if (v < lo) lo = v; if (v > hi) hi = v; });
+    { const lc = this.data.length ? this.data[this.data.length-1].c : 0; (this.planLv || []).forEach(l => { if (l.r && lc && Math.abs(l.p-lc)/lc < 0.25){ if (l.p < lo) lo = l.p; if (l.p > hi) hi = l.p; } }); }   // entry / stop / target sent by the RSI board stay on screen
     if (!isFinite(lo) && !this.lockR){ const k = this.data[this.data.length-1]; if (!k) return [0,1]; lo = k.l; hi = k.h; }   // no candle on screen (dragged off / chart got narrower): last candle's prices, never 0..1 - a 0..1 scale fed into a zoom or a lock threw the scale to absurd prices (-94 million) and the chart stayed blank
     if (this.lockR){ lo = this.lockR[0]; hi = this.lockR[1]; }   // Manual mode: the price scale stays where you left it
     const span = (hi-lo || hi*0.01 || 1)*1.12*this.yZoom, mid = (hi+lo)/2 + this.yShift*span;
     return [mid-span/2, mid+span/2];
   }
-  fmtTime(ms, full){
-    const d = new Date(ms), day = d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];
-    if (TFSEC[this.tf] < 60) return pad2(d.getHours())+":"+pad2(d.getMinutes())+":"+pad2(d.getSeconds());
-    const sec = TFSEC[this.tf] || 0, hm = pad2(d.getHours())+":"+pad2(d.getMinutes());
-    if (sec >= 604800) return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]+" '"+String(d.getFullYear()).slice(2);   // 1W / 1M span years: month + year
+  paintTzClock(c){   // bottom-right corner (under the price axis): live clock of each row's zone; click = time-zone menu (xtzMenu)
+    const W = this.W, H = this.H, aw = this.axw, TS = this.tsH, now = Date.now(), x0 = W - aw + 1;
+    c.save(); c.fillStyle = TH.bg || "#0b0e11"; c.fillRect(x0, H-TS+1, aw-1, TS-1); c.font = "10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    const one = (tz, y, col) => { const q = xtzParts(now, tz), t = pad2(q.h)+":"+pad2(q.m)+":"+pad2(q.s), z = xtzOff(tz, now).replace("UTC", ""), full = t+" "+(tz === "UTC" ? "UTC" : z);
+      c.fillStyle = col; c.fillText(c.measureText(full).width < aw - 16 ? full : c.measureText(t).width < aw - 10 ? t : pad2(q.h)+":"+pad2(q.m), W - aw/2, y); };
+    one(XTZ.z1, H-TS+10, "#eaecef"); if (TS > 20) one(XTZ.z2, H-8, "#cfe0f5");
+    c.restore(); this._tzX = {x:x0, y:H-TS, w:aw, h:TS};
+    if (!this._tzT){ this._tzT = setInterval(() => { if (!this.cv.isConnected){ clearInterval(this._tzT); this._tzT = 0; return; } if (!document.hidden) this.drawSoon ? this.drawSoon() : this.draw(); }, 1000); }   // the clock ticks even when no data arrives
+  }
+  fmtTime(ms, full, tz){   // tz: time zone of the label (default = row 1 of the time strip, XTZ.z1)
+    const d = xtzParts(ms, tz === undefined ? XTZ.z1 : tz), MN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], day = d.D+" "+MN[d.M];
+    if (TFSEC[this.tf] < 60) return pad2(d.h)+":"+pad2(d.m)+":"+pad2(d.s);
+    const sec = TFSEC[this.tf] || 0, hm = pad2(d.h)+":"+pad2(d.m);
+    if (sec >= 604800) return MN[d.M]+" '"+String(d.Y).slice(2);   // 1W / 1M span years: month + year
     if (sec >= 86400) return day;
     if (full) return day+" "+hm;   // crosshair label: date and hour
     if (sec >= 14400) return day;   // 4H..12H: axis steps are days apart, an hour alone repeated ("03:00 03:00" on 3D / 12H)
-    return d.getHours() === 0 && d.getMinutes() === 0 ? day : hm;
+    return d.h === 0 && d.m === 0 ? day : hm;
   }
   drawData(){   // redraw asked by streaming data (book polls, trades): at most ~7 per second per chart; mouse / touch still use draw() at full speed
     const now = performance.now(); if (now - (this._dd || 0) >= 140){ this._dd = now; this.draw(); return; }
@@ -263,15 +301,16 @@ class CandleChart {
     const nt = niceTicks(lo, hi, Math.max(3, Math.floor(PB/48))), dec = Math.max(0, Math.min(8, 1 - Math.floor(Math.log10(nt.step))));
     c.strokeStyle = TH.grid; c.fillStyle = TH.mut; c.lineWidth = 1; c.textAlign = "left";
     nt.ticks.forEach(v => { const y = Math.round(py(v))+.5; c.beginPath(); c.moveTo(0,y); c.lineTo(PR,y); c.stroke(); c.fillText(v.toFixed(dec), (this.W-this.axw)+5, y); });
-    // time axis
+    // time axis (1 or 2 rows, XTZ)
+    const TS = this.tsH;
     const stepBars = Math.max(1, Math.ceil(70/this.bw)), mag = Math.pow(10, Math.floor(Math.log10(stepBars))), nb = stepBars/mag;
     const st = (nb <= 1 ? 1 : nb <= 2 ? 2 : nb <= 3 ? 3 : nb <= 5 ? 5 : 10)*mag;   // the 3 step: with narrow candles (4H / 1D) a jump from 20 to 50 bars left one label on the axis
     c.textAlign = "center";
     for (let i = Math.ceil(i0/st)*st; i <= i1; i += st){
       const x = Math.round(this.x(i))+.5; c.beginPath(); c.moveTo(x,0); c.lineTo(x,PB); c.stroke();
-      if (x > 22) c.fillText(this.fmtTime(this.data[i].t), x, H-10);
+      if (x > 22){ c.fillText(this.fmtTime(this.data[i].t), x, H-TS+10); if (XTZ.two){ c.fillStyle = "#7d95b5"; c.fillText(this.fmtTime(this.data[i].t, false, XTZ.z2), x, H-8); c.fillStyle = TH.mut; } }
     }
-    c.strokeStyle = TH.line; c.beginPath(); c.moveTo(0,PB+.5); c.lineTo(W,PB+.5); c.moveTo(0,H-19.5); c.lineTo(W,H-19.5); c.moveTo((this.W-this.axw)+.5,0); c.lineTo((this.W-this.axw)+.5,H); c.stroke();
+    c.strokeStyle = TH.line; c.beginPath(); c.moveTo(0,PB+.5); c.lineTo(W,PB+.5); c.moveTo(0,H-TS+.5); c.lineTo(W,H-TS+.5); if (TS > 20){ c.moveTo(W-this.axw,H-17.5); c.lineTo(W,H-17.5); } c.moveTo((this.W-this.axw)+.5,0); c.lineTo((this.W-this.axw)+.5,H); c.stroke();
     // clip plot
     c.save(); c.beginPath(); c.rect(0,0,PR,PB); c.clip();
     if (this.kz) this.paintKZ(c, py, i0, i1, PB);
@@ -280,7 +319,7 @@ class CandleChart {
     if (this.gannOn) this.paintGannOffset(c, py, i0, i1, PB);
     if (this.gannOn) this.paintGann144(c, py, PB);
     if (this.liqOn) this.paintLiq(c, py, i0, i1, PB);
-    this.paintSides(c, py, i0, i1, PB);
+    if (!this.sidesOff) this.paintSides(c, py, i0, i1, PB);   // Radar "Clear ALL" hides these labels too
     if (this.astroOn) this.paintAstro(c, py, i0, i1, PB);
     if (this.syncOn){ this.paintSyncMarks(c, py, i0, i1, PB); }   // the card lives under the order-flow column (paintCol)
     if (this.psarOn && this.psarV){ const S = this.psarV, st = this.st.psar, r = Math.max(1.5, Math.min(3, this.bw*0.22)) * (st.w || 1);
@@ -324,9 +363,10 @@ class CandleChart {
     if (this.dcOn) this.paintHtfCandles(c, py);   // 2026-11-20: higher-timeframe candles (default: today as one big candle), fixed at the right edge
     if (this.lvOn) this.paintLv(c, py, PR);
     if (this.llOn) this.paintLL(c, py, PR, i0, i1);
+    if (this.x77On && this.paintX77) this.paintX77(c, py, PR);   // X77 schools of the live setups on this symbol (24e_x77.js)
     if (this.smtOn) this.paintSmt(c, py, dec, i0, i1);
     this.infoChip(c);
-    if (this.ewOn || this.harmOn) this.htfNote(c, 2);   // bigger-timeframe trend, once per paint
+    if (this.ewOn || this.harmOn) this.htfNote(c, 8);   // bigger-timeframe trend, once per paint (row 8: rows 0-7 are the Harmonic and Elliott notes)
     if (this.harmOn) this.paintHarm(c, py, dec);
     if (this.vpOn) this.paintVp(c, py, dec, PR, PB, i0, i1);
     if (this.bvdOn) this.paintBvd(c, py, dec, i0, i1);
@@ -393,6 +433,9 @@ class CandleChart {
     if (this.fibLv){ c.font = "10px ui-monospace,Menlo,Consolas,monospace"; c.textAlign = "left"; this.fibLv.forEach(l => { const y = py(l.p); if (y < 0 || y > PB) return;
       const col = l.r < 0 ? "#0ecb81" : l.r > 1 ? "#f6465d" : "#f0b90b"; c.strokeStyle = col; c.globalAlpha = .8; c.setLineDash([4,3]); c.beginPath(); c.moveTo(0,y+.5); c.lineTo(PR,y+.5); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
       c.fillStyle = col; c.fillText(l.r+"  "+l.p.toFixed(dec), 4, y-5); }); c.font = "11px ui-monospace,Menlo,Consolas,monospace"; }
+    if (this.planLv){ c.font = "10px ui-monospace,Menlo,Consolas,monospace"; c.textAlign = "right"; this.planLv.forEach(l => { const y = py(l.p); if (!isFinite(y) || y < 0 || y > PB) return;   // trade plan sent by the RSI board: [{p, t, c, d}]
+      c.strokeStyle = l.c; c.globalAlpha = .9; c.lineWidth = l.w || 1.2; c.setLineDash(l.d || []); c.beginPath(); c.moveTo(0, y+.5); c.lineTo(PR, y+.5); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; c.lineWidth = 1;
+      c.fillStyle = l.c; c.fillText(l.t+" "+l.p.toFixed(dec), PR-4, y-4); }); c.textAlign = "left"; c.font = "11px ui-monospace,Menlo,Consolas,monospace"; }
     // last price line
     const last = this.data[n-1], ly = py(last.c), lup = last.c >= last.o, lcol = lup ? TH.up : TH.dn;
     if (ly > 0 && ly < PB){
@@ -406,15 +449,17 @@ class CandleChart {
     let show = last;
     if (!this.mouse && XHS.on && XHS.sym === this.sym && XHS.t != null && this.data.length){   // task 52: time from another chart
       let j = this.data.length - 1; while (j > 0 && this.data[j].t > XHS.t) j--; const xs = this.x(j);
-      if (xs > 0 && xs < PR){ c.strokeStyle = "#f0b90b"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(xs+.5,0); c.lineTo(xs+.5,H-20); c.stroke(); c.setLineDash([]); } }
+      if (xs > 0 && xs < PR){ c.strokeStyle = "#f0b90b"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(xs+.5,0); c.lineTo(xs+.5,H-this.tsH); c.stroke(); c.setLineDash([]); } }
     const m = this.mouse;
-    if (m && m.x < PR && m.y < H-20){   // vertical line runs through the chart AND every indicator pane down to the time strip
+    if (m && m.x < PR && m.y < H-this.tsH){   // vertical line runs through the chart AND every indicator pane down to the time strip
       const ii = Math.max(0, Math.min(n-1, Math.round(this.idx(m.x)))); show = this.data[ii] || last; const inMain = m.y < PB;
-      c.strokeStyle = "#5a636e"; c.setLineDash([2,3]); c.beginPath(); c.moveTo(m.x+.5,0); c.lineTo(m.x+.5,H-20); c.moveTo(0,m.y+.5); c.lineTo(PR,m.y+.5); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = "#5a636e"; c.setLineDash([2,3]); c.beginPath(); c.moveTo(m.x+.5,0); c.lineTo(m.x+.5,H-this.tsH); c.moveTo(0,m.y+.5); c.lineTo(PR,m.y+.5); c.stroke(); c.setLineDash([]);
       if (inMain){ c.fillStyle = "#2b3139"; c.fillRect((this.W-this.axw)+1, m.y-8, this.axw-2, 16); c.fillStyle = "#eaecef"; c.textAlign = "left"; c.fillText((lo + (PB-m.y)/PB*(hi-lo)).toFixed(dec), (this.W-this.axw)+5, m.y); }
       const tx = this.x(ii), label = this.fmtTime(this.data[ii].t, true); const tw = c.measureText(label).width + 10;
-      c.fillStyle = "#2b3139"; c.fillRect(tx-tw/2, H-19, tw, 18); c.fillStyle = "#eaecef"; c.textAlign = "center"; c.fillText(label, tx, H-10);
+      const TS2 = this.tsH; c.fillStyle = "#2b3139"; c.fillRect(tx-tw/2, H-TS2+1, tw, 18); c.fillStyle = "#eaecef"; c.textAlign = "center"; c.fillText(label, tx, H-TS2+10);
+      if (XTZ.two){ const l2 = this.fmtTime(this.data[ii].t, true, XTZ.z2), w2 = c.measureText(l2).width + 10; c.fillStyle = "#24364d"; c.fillRect(tx-w2/2, H-17, w2, 16); c.fillStyle = "#cfe0f5"; c.fillText(l2, tx, H-8); }
     }
+    this.paintTzClock(c);
     if (this.paintPlus) this.paintPlus(c, m, PR, PB, dec);
     const chg = show.o ? (show.c-show.o)/show.o*100 : 0, dcol = show.c >= show.o ? TH.up : TH.dn;
     c.textAlign = "left"; c.fillStyle = "#848e9c";

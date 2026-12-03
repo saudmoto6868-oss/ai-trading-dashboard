@@ -14,7 +14,7 @@ EXPECTED_IFRAME_FILES = (
     "modules/spot_page.py",
     "modules/tia_workspace.py",
     "modules/veles_robustness.py",
-    "main.py",
+    "modules/page_radar.py",   # the Radar grid iframe moved out of main.py (M7)
 )
 
 
@@ -28,6 +28,9 @@ def test_no_deprecated_html_component_calls_remain():
         source = path.read_text(encoding="utf-8")
         assert "components.html(" not in source, f"deprecated components.html remains in {path.relative_to(ROOT)}"
         assert "components.v1.html(" not in source, f"deprecated components.v1.html remains in {path.relative_to(ROOT)}"
+        # aliased forms the two checks above miss (screen_recorder / prop_firms used these until 2026-11-20)
+        assert "components.v1 import html" not in source, f"aliased components.v1.html import remains in {path.relative_to(ROOT)}"
+        assert "_comp.html(" not in source, f"aliased components.html call remains in {path.relative_to(ROOT)}"
 
     for rel in EXPECTED_IFRAME_FILES:
         source = (ROOT / rel).read_text(encoding="utf-8")
@@ -40,7 +43,7 @@ def test_no_deprecated_html_component_calls_remain():
     assert "html,body" in header_html and "overflow:hidden" in header_html
     assert "html,body" in workspace_html and "overflow:hidden" in workspace_html
     assert "overflow:hidden!important" in tv_source
-    main_source = (ROOT / "main.py").read_text(encoding="utf-8")
+    main_source = (ROOT / "modules/page_journal.py").read_text(encoding="utf-8")   # the Journal page moved out of main.py (M7)
     assert 'st.iframe(_html, height=900, alt="QuantStats performance report")' in main_source
 
 

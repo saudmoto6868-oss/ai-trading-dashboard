@@ -6,7 +6,11 @@ set -euo pipefail
 command -v python3 >/dev/null 2>&1 || { echo "python3 is required" >&2; exit 2; }
 command -v node >/dev/null 2>&1 || { echo "node is required" >&2; exit 2; }
 
-python3 -m pip install --quiet numpy tzdata
+# Use an isolated environment so Ubuntu's externally-managed Python is not modified.
+python3 -m venv .ci-venv
+source .ci-venv/bin/activate
+python -m pip install --quiet --upgrade pip
+python -m pip install --quiet numpy tzdata
 
 tests=(
   tests/test_v7_struct.py
@@ -23,7 +27,7 @@ tests=(
 
 for test_file in "${tests[@]}"; do
   echo "===== ${test_file} ====="
-  PYTHONPATH=. python3 "${test_file}"
+  PYTHONPATH=. python "${test_file}"
 done
 
 echo "Hosted hard-gate suite completed successfully."

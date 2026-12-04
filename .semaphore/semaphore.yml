@@ -5,6 +5,9 @@ agent:
   machine:
     type: f1-standard-2
     os_image: ubuntu2404
+  containers:
+    - name: python
+      image: python:3.12-slim
 
 blocks:
   - name: Deterministic hard-gate tests
@@ -15,8 +18,8 @@ blocks:
       jobs:
         - name: Python and JavaScript parity
           commands:
-            - sudo apt-get update -qq
-            - sudo apt-get install -y -qq --no-install-recommends nodejs
+            - apt-get update -qq
+            - apt-get install -y -qq --no-install-recommends nodejs
             - node --version
             - python3 --version
             - bash scripts/ci/run_hosted_gates.sh

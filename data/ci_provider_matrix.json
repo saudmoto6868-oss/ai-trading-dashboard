@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "project": "6868-group/ai-trading-dashboard",
+  "source_of_truth": "GitLab",
+  "checked_at_utc": "2026-12-04",
+  "policy": {
+    "no_github": true,
+    "no_personal_device_dependency": true,
+    "no_secrets_in_repo": true,
+    "do_not_weaken_gitlab_gates": true,
+    "hosted_free_tiers_are_capped": true
+  },
+  "providers": [
+    {
+      "id": "circleci",
+      "name": "CircleCI Cloud",
+      "status": "config_committed_pending_account_link",
+      "gitlab_saas_support": "native",
+      "private_repository": true,
+      "hosted_compute": true,
+      "free_allowance": "30000 credits/month; up to 6000 small Docker minutes or about 3000 Linux Medium minutes",
+      "configuration": ".circleci/config.yml",
+      "setup_dependency": "Owner must authorize GitLab SaaS connection in CircleCI",
+      "limits_and_risks": ["Credits expire monthly", "Free plan includes up to 5 active users", "Usage depends on resource class"],
+      "official_sources": [
+        "https://circleci.com/pricing/",
+        "https://circleci.com/docs/guides/permissions-authentication/users-organizations-and-integrations-guide/"
+      ],
+      "priority": 1
+    },
+    {
+      "id": "semaphore",
+      "name": "Semaphore Cloud",
+      "status": "config_committed_pending_account_link",
+      "gitlab_saas_support": "native",
+      "private_repository": true,
+      "hosted_compute": true,
+      "free_allowance": "$15 free credits/month; vendor estimates about 2000 Ubuntu x64 2-vCPU minutes",
+      "configuration": ".semaphore/semaphore.yml",
+      "setup_dependency": "Owner must authorize GitLab access in Semaphore",
+      "limits_and_risks": ["Credit-based usage; usage above allowance is paid", "Free allowance may change"],
+      "official_sources": [
+        "https://semaphore.io/pricing",
+        "https://docs.semaphore.io/using-semaphore/connect-gitlab",
+        "https://docs.semaphore.io/reference/pipeline-yaml"
+      ],
+      "priority": 2
+    },
+    {
+      "id": "google_cloud_build",
+      "name": "Google Cloud Build",
+      "status": "config_committed_pending_account_link",
+      "gitlab_saas_support": "native_via_cloud_build_repositories_2nd_gen_or_developer_connect",
+      "private_repository": true,
+      "hosted_compute": true,
+      "free_allowance": "2500 build-minutes/month per billing account on the eligible default E2 machine type",
+      "configuration": "cloudbuild.yaml",
+      "setup_dependency": "Google Cloud project, Cloud Build and Secret Manager APIs, regional GitLab host connection, api/read_api tokens stored in Secret Manager, and trigger setup",
+      "limits_and_risks": ["Billing account required", "Usage above free tier is billed", "Regional connection setup is more involved", "Use budget alerts and quotas before enabling"],
+      "official_sources": [
+        "https://cloud.google.com/build/pricing",
+        "https://docs.cloud.google.com/build/docs/repositories",
+        "https://docs.cloud.google.com/build/docs/automating-builds/gitlab/connect-host-gitlab"
+      ],
+      "priority": 3
+    },
+    {
+      "id": "buildkite",
+      "name": "Buildkite Hosted Agents",
+      "status": "config_committed_pending_account_link",
+      "gitlab_saas_support": "native",
+      "private_repository": true,
+      "hosted_compute": true,
+      "free_allowance": "Up to 2000 Linux vCPU-minutes/month on the Free plan; actual elapsed minutes depend on vCPU shape",
+      "configuration": ".buildkite/pipeline.yml",
+      "setup_dependency": "Owner must connect GitLab, configure Buildkite hosted-agent queue, and add private-repository SSH checkout key as a Buildkite secret",
+      "limits_and_risks": ["Free plan is limited to 5 users and 10 concurrent jobs", "Private GitLab checkout needs separate credentials", "vCPU-minutes are not the same as wall-clock build minutes"],
+      "official_sources": [
+        "https://www.buildkite.com/pricing/",
+        "https://buildkite.com/docs/pipelines/source-control/gitlab"
+      ],
+      "priority": 4
+    },
+    {
+      "id": "gitlab_hosted_runners",
+      "name": "GitLab.com Hosted Runners",
+      "status": "active_existing_but_quota_blocked",
+      "gitlab_saas_support": "native",
+      "private_repository": true,
+      "hosted_compute": true,
+      "free_allowance": "400 compute minutes/month on GitLab Free namespace",
+      "configuration": ".gitlab-ci.yml",
+      "setup_dependency": "No external account; existing project pipeline",
+      "limits_and_risks": ["Current namespace quota is exhausted", "Jobs are rejected before start when quota is exhausted"],
+      "official_sources": [
+        "https://docs.gitlab.com/ci/pipelines/compute_minutes/",
+        "https://docs.gitlab.com/ci/runners/hosted_runners/"
+      ],
+      "priority": 5
+    },
+    {
+      "id": "harness",
+      "name": "Harness CI",
+      "status": "research_only_eligibility_unconfirmed",
+      "gitlab_saas_support": "native_connector",
+      "private_repository": true,
+      "hosted_compute": "verify_plan_and_account_eligibility",
+      "free_allowance": "Free plan exists; hosted compute allowance and eligibility must be confirmed in the account",
+      "configuration": null,
+      "setup_dependency": "Confirm verified business email requirement and cloud build entitlement before implementation",
+      "limits_and_risks": ["Do not assume free cloud runner minutes from the free product tier"],
+      "official_sources": [
+        "https://www.harness.io/pricing/",
+        "https://www.harness.io/start"
+      ],
+      "priority": 6
+    },
+    {
+      "id": "azure_pipelines",
+      "name": "Azure Pipelines",
+      "status": "not_selected_native_gitlab_connection_unverified",
+      "gitlab_saas_support": "not_treated_as_native_for_this_project",
+      "private_repository": true,
+      "hosted_compute": true,
+      "free_allowance": "1800 minutes/month and one parallel hosted job for eligible private projects",
+      "configuration": null,
+      "setup_dependency": "Would require a separately validated GitLab webhook/checkout bridge rather than assuming native GitLab repo authorization",
+      "limits_and_risks": ["One hosted parallel job", "60-minute per-job limit", "Bridge adds credentials and maintenance"],
+      "official_sources": [
+        "https://learn.microsoft.com/en-us/vsts/pipelines/agents/hosted?view=vsts"
+      ],
+      "priority": 7
+    }
+  ]
+}

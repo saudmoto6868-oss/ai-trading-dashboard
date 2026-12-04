@@ -1267,7 +1267,7 @@ def render() -> None:
              T("Ledger & invoices", "السجل والفواتير"), T("Alerts", "التنبيهات"), T("News & sources", "الأخبار والمصادر"),
              T("Storage, Excel & fields", "التخزين والإكسل والخانات"), T("Analyzer (optional)", "المحلل (اختياري)"),
              T("Budget plan", "خطة الميزانية"), T("Spot chart", "شارت السبوت"), T("Setup library", "مكتبة السيت أبات"),
-             T("Signals & alarms", "الإشارات والتنبيهات")]
+             T("Signals & alarms", "الإشارات والتنبيهات"), T("Spot Radar", "رادار السبوت")]
     pick = st.segmented_control(" ", list(range(len(names))), default=0, format_func=lambda i: names[i], key="sp_tab", label_visibility="collapsed")
     idx = 0 if pick is None else pick
     # load prices only for the tabs that use them (maintenance plan M5 / 2026-11-09 item)
@@ -1307,4 +1307,7 @@ def render() -> None:
         _tab_library()
     elif idx == 12:
         _tab_signals(d, px)
+    elif idx == 13:   # owner 2026-12-04: Radar-style trades + indicators inside Spot (read-only, lazy)
+        from modules import spot_radar
+        spot_radar.render()
     st.caption(T("Suggestions only - nothing here places an order.", "اقتراحات بس - مفيش هنا أي أمر بيتنفذ."))

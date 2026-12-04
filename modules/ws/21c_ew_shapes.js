@@ -206,7 +206,16 @@ Object.assign(CandleChart.prototype, {
     }
     const x0 = this.x(last.i), PR = this.PR, y1 = py(Math.max(a, b)), y2 = py(Math.min(a, b));
     c.save(); c.globalAlpha = .12; c.fillStyle = "#b57cff"; c.fillRect(x0, y1, PR - x0, Math.max(2, y2 - y1)); c.globalAlpha = .7; c.strokeStyle = "#b57cff"; c.setLineDash([3,3]); c.strokeRect(x0+.5, y1+.5, PR - x0, Math.max(2, y2 - y1));
-    c.globalAlpha = .95; c.fillStyle = "#b57cff"; c.font = "9px sans-serif"; c.textAlign = "right"; c.textBaseline = "top"; c.fillText(lbl + "  · X", PR - 4, y1 + 2); c.restore();
+    c.globalAlpha = .95; c.fillStyle = "#b57cff"; c.font = "9px sans-serif"; c.textAlign = "right"; c.textBaseline = "top"; c.fillText(lbl + "  · X", PR - 4, y1 + 2);
+    // Elliott rules -> the price where this count is wrong (invalidation) and the alternate reading past it; textbook wave targets
+    const nx = f.next, inv = nx === 2 ? P[0].p : nx === 3 && P[2] ? P[2].p : nx === 4 && P[1] ? P[1].p : nx === 5 && P[4] ? P[4].p : null;
+    const why = {2:Lg("wave 2 can't pass the start of wave 1", "موجة 2 ماتعديش بداية موجة 1"), 3:Lg("wave 3 must not break the wave 2 end", "موجة 3 ماتكسرش نهاية موجة 2"), 4:Lg("wave 4 can't enter wave 1's top", "موجة 4 ماتدخلش منطقة قمة موجة 1"), 5:Lg("wave 5 must not break the wave 4 end", "موجة 5 ماتكسرش نهاية موجة 4")}[nx];
+    if (inv != null){ const yi = py(inv); c.globalAlpha = .9; c.strokeStyle = "#f6465d"; c.setLineDash([6,3]); c.lineWidth = 1.2; c.beginPath(); c.moveTo(x0, yi); c.lineTo(PR, yi); c.stroke(); c.setLineDash([]);
+      c.fillStyle = "#f6465d"; c.textBaseline = "bottom"; c.fillText(Lg("count invalid past here: ", "العد يبوظ لو عدّى هنا: ") + why, PR - 4, yi - 2);
+      c.textBaseline = "top"; c.fillStyle = "#8a94a3"; c.fillText(Lg("alternate: the move was an A-B-C correction, not 1-2-3", "البديل: الحركة كانت تصحيح A-B-C مش 1-2-3"), PR - 4, yi + 2); }
+    const T = nx === 3 && P[2] ? [[P[2].p + s*1.618*w1, "w3 = 1.618 × w1"], [P[2].p + s*2.618*w1, "w3 = 2.618 × w1"]] : nx === 5 && P[4] ? [[P[4].p + s*w1, "w5 = w1"], [P[4].p + s*0.618*w1, "w5 = 0.618 × w1"], [P[4].p + s*0.618*Math.abs(P[3].p - P[0].p), "w5 = 0.618 × (w1→w3)"]] : [];
+    c.textBaseline = "bottom"; T.forEach(([p, t]) => { const y = py(p); c.globalAlpha = .8; c.strokeStyle = "#0ecb81"; c.setLineDash([2,3]); c.beginPath(); c.moveTo(x0, y); c.lineTo(PR, y); c.stroke(); c.setLineDash([]); c.fillStyle = "#0ecb81"; c.fillText(Lg("target ", "هدف ") + t, x0 + 140, y - 1); });
+    c.restore();
   }
 });
 /* PROJ-END */
@@ -307,18 +316,33 @@ Object.assign(CandleChart.prototype, {
     c.fillStyle = "#c9d1d9"; lines.forEach((t, i) => c.fillText(t, x0 + 5, y0 + 13 + i*lh, W - 8));
     c.restore();
   },
+  paintAutoFib(c, py, dec){   // auto Fibonacci on the newest zigzag leg + confluence zones where the levels of the last 3 legs agree (within 0.25 ATR); levels, not a tested edge
+    const d = this.data, n = d.length; if (n < 40) return; const k = n + ":" + d[n-1].c + ":" + d[n-1].h + ":" + d[n-1].l;
+    if (!this._af || this._af.k !== k){ const a = cpAtr(d); this._af = {k, zz:cpZigzag(d, a), atr:a[n-1] || 0}; }
+    const {zz, atr} = this._af, PR = this.PR, PB = this.PB; if (zz.length < 2){ this.indNote(c, 10, Lg("Auto Fib: no finished swing yet", "فيبو تلقائي: مفيش موجة مكتملة لسه")); return; }
+    c.save(); c.beginPath(); c.rect(0, 0, PR, PB); c.clip(); c.font = "10px sans-serif"; c.textAlign = "left";
+    const [i0, p0] = zz[zz.length-2], [, p1] = zz[zz.length-1], x0 = Math.max(0, this.x(i0)), cols = {0:"#848e9c", .236:"#f6465d", .382:"#ff9800", .5:"#0ecb81", .618:"#26c6da", .786:"#4aa3ff", 1:"#848e9c"};
+    [0, .236, .382, .5, .618, .786, 1].forEach(r => { const pr = p1 - (p1 - p0)*r, y = py(pr); if (y < -2 || y > PB + 2) return; c.strokeStyle = cols[r]; c.globalAlpha = r === .5 || r === .618 ? .9 : .6; c.lineWidth = 1;
+      c.setLineDash(r === 0 || r === 1 ? [] : [5,3]); c.beginPath(); c.moveTo(x0, y); c.lineTo(PR, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = cols[r]; c.fillText(Lg("Auto Fib ", "فيبو تلقائي ") + r + "  " + pr.toFixed(dec), x0 + 4, y - 3); });
+    c.setLineDash([]);
+    const L = []; for (let j = Math.max(0, zz.length - 4); j < zz.length - 1; j++){ const a = zz[j][1], b = zz[j+1][1]; [.382, .5, .618, .786].forEach(r => L.push({p:b - (b - a)*r, leg:j})); }
+    const tol = .25*atr, seen = []; L.forEach(q => { const near = L.filter(o => Math.abs(o.p - q.p) <= tol), legs = new Set(near.map(o => o.leg)); if (legs.size < 2 || seen.some(s => Math.abs(s - q.p) <= tol)) return;
+      const ctr = near.reduce((t, o) => t + o.p, 0)/near.length; seen.push(ctr); const y1 = py(ctr + tol), y2 = py(ctr - tol); if (y2 < 0 || y1 > PB) return;
+      c.fillStyle = "rgba(240,185,11,.16)"; c.fillRect(x0, y1, PR - x0, Math.max(2, y2 - y1)); c.fillStyle = "#f0b90b"; c.textAlign = "right"; c.fillText(Lg("Fib confluence: ", "تلاقي فيبو: ") + legs.size + Lg(" swings  ", " موجات  ") + ctr.toFixed(dec), PR - 4, y1 - 2); c.textAlign = "left"; });
+    c.restore();
+  },
   paintFibTool(c, d, hs, dec, lab){   // Fib extension / channel / time zones / fan, Gann fan, Gann square of 12, regression channel (drawing tools, 2026-12-04)
     const P = d.pts, col = d.color || "#f0b90b", F = v => Number(v).toFixed(dec), PR = this.PR, line = (x1, y1, x2, y2) => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
     c.save(); c.lineWidth = d.w || 1; c.strokeStyle = col;
     if ((d.type === "fibext" || d.type === "fibchan") && hs.length < 3){ line(hs[0].x, hs[0].y, hs[1].x, hs[1].y); c.restore(); return; }
     if (d.type === "fibext"){ const [A, B, C] = P, leg = B.p - A.p, xs = hs[2].x; c.setLineDash([3,3]); line(hs[0].x, hs[0].y, hs[1].x, hs[1].y); line(hs[1].x, hs[1].y, hs[2].x, hs[2].y); c.setLineDash([]);
-      [0, .382, .618, 1, 1.272, 1.618, 2, 2.618].forEach(r => { const pr = C.p + leg*r, y = this.yp(pr); line(xs, y, PR, y); lab(r + "  " + F(pr), xs + 3, y - 8, col); }); }
+      (d.lv || [0, .382, .618, 1, 1.272, 1.618, 2, 2.618]).forEach(r => { const pr = C.p + leg*r, y = this.yp(pr); line(xs, y, PR, y); lab(r + "  " + F(pr), xs + 3, y - 8, col); }); }
     else if (d.type === "fibchan"){ const m = (hs[1].y - hs[0].y)/((hs[1].x - hs[0].x) || 1), off = hs[2].y - (hs[0].y + m*(hs[2].x - hs[0].x));
-      [0, .618, 1, 1.618, 2.618].forEach(r => { const dy = off*r; c.globalAlpha = r === 0 || r === 1 ? 1 : .7; line(hs[0].x, hs[0].y + dy, PR, hs[0].y + m*(PR - hs[0].x) + dy); lab(String(r), PR - 34, hs[0].y + m*(PR - 34 - hs[0].x) + dy - 4, col); }); c.globalAlpha = 1; }
+      (d.lv || [0, .618, 1, 1.618, 2.618]).forEach(r => { const dy = off*r; c.globalAlpha = r === 0 || r === 1 ? 1 : .7; line(hs[0].x, hs[0].y + dy, PR, hs[0].y + m*(PR - hs[0].x) + dy); lab(String(r), PR - 34, hs[0].y + m*(PR - 34 - hs[0].x) + dy - 4, col); }); c.globalAlpha = 1; }
     else if (d.type === "fibtime"){ const ms = Math.abs(P[1].t - P[0].t) || this.secMs(), sg = P[1].t >= P[0].t ? 1 : -1;
-      [0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89].forEach(k => { const x = this.tx(P[0].t + sg*k*ms); if (x < 0 || x > PR) return; c.globalAlpha = .7; line(x, 0, x, this.PB); c.globalAlpha = 1; lab(String(k), x + 2, 12, col); }); }
+      (d.lv || [0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89]).forEach(k => { const x = this.tx(P[0].t + sg*k*ms); if (x < 0 || x > PR) return; c.globalAlpha = .7; line(x, 0, x, this.PB); c.globalAlpha = 1; lab(String(k), x + 2, 12, col); }); }
     else if (d.type === "fibfan"){ const [A, B] = P, xA = hs[0].x, yA = hs[0].y, xB = hs[1].x;
-      [0, .382, .5, .618].forEach(r => { const y = this.yp(B.p - (B.p - A.p)*r), m = (y - yA)/((xB - xA) || 1), xe = xB >= xA ? PR : 0; line(xA, yA, xe, yA + m*(xe - xA)); lab(String(r), xB + 3, y - 4, col); }); }
+      (d.lv || [0, .382, .5, .618]).forEach(r => { const y = this.yp(B.p - (B.p - A.p)*r), m = (y - yA)/((xB - xA) || 1), xe = xB >= xA ? PR : 0; line(xA, yA, xe, yA + m*(xe - xA)); lab(String(r), xB + 3, y - 4, col); }); }
     else if (d.type === "gannfan"){ const xA = hs[0].x, yA = hs[0].y, m1 = (hs[1].y - yA)/((hs[1].x - xA) || 1), xe = hs[1].x >= xA ? PR : 0;
       [[8,"8x1"],[4,"4x1"],[3,"3x1"],[2,"2x1"],[1,"1x1"],[1/2,"1x2"],[1/3,"1x3"],[1/4,"1x4"],[1/8,"1x8"]].forEach(([k, tx]) => { const ye = yA + m1*k*(xe - xA); c.globalAlpha = k === 1 ? 1 : .65; c.lineWidth = k === 1 ? 1.6 : 1; line(xA, yA, xe, ye);
         const xl = xA + (hs[1].x - xA)*Math.min(1.6, 1/Math.max(k, .5)); lab(tx, xl + 2, yA + m1*k*(xl - xA) - 4, col); }); }
@@ -326,6 +350,21 @@ Object.assign(CandleChart.prototype, {
       for (let k = 0; k <= 12; k++){ const pr = lo + (hi - lo)*k/12, y = this.yp(pr), x = x0 + (x1 - x0)*k/12; c.globalAlpha = main[k] || k === 0 || k === 12 ? .9 : .35; c.lineWidth = main[k] ? 1.4 : 1;
         line(x0, y, x1, y); line(x, this.yp(lo), x, this.yp(hi)); if (main[k] || k === 0 || k === 12) lab(k + "/12  " + F(pr), x1 + 3, y - 4, col); }
       c.globalAlpha = .6; line(x0, this.yp(lo), x1, this.yp(hi)); line(x0, this.yp(hi), x1, this.yp(lo)); c.globalAlpha = 1; lab(Lg("Gann square of 12 (reference)", "مربع جان 12 (مرجع)"), x0 + 3, Math.min(this.yp(lo), this.yp(hi)) - 6, col); }
+    else if (d.type === "fibarc"){ const R = Math.hypot(hs[1].x - hs[0].x, hs[1].y - hs[0].y), up = hs[0].y > hs[1].y;   // arcs around B with radius r x |AB|, on the side away from A
+      line(hs[0].x, hs[0].y, hs[1].x, hs[1].y); (d.lv || [.382, .5, .618, 1]).forEach(r => { c.beginPath(); c.arc(hs[1].x, hs[1].y, R*r, up ? 0 : Math.PI, up ? Math.PI : 2*Math.PI); c.stroke();
+        const yl = hs[1].y + (up ? 1 : -1)*R*r; lab(r + "  " + F(P[1].p + (yl - hs[1].y)*(P[0].p - P[1].p)/((hs[0].y - hs[1].y) || 1)), hs[1].x + 3, yl + (up ? 10 : -4), col); }); }
+    else if (d.type === "fibspiral"){ const r0 = Math.hypot(hs[1].x - hs[0].x, hs[1].y - hs[0].y), th0 = Math.atan2(hs[1].y - hs[0].y, hs[1].x - hs[0].x), phi = (1 + Math.sqrt(5))/2;   // golden spiral through A-B, centre A
+      c.beginPath(); let first = true; for (let th = -4*Math.PI; th <= 2.5*Math.PI; th += .04){ const r = r0*Math.pow(phi, th/(Math.PI/2)); if (r > 6000) break; const x = hs[0].x + r*Math.cos(th0 + th), y = hs[0].y + r*Math.sin(th0 + th);
+        if (first){ c.moveTo(x, y); first = false; } else c.lineTo(x, y); } c.stroke(); c.setLineDash([3,3]); line(hs[0].x, hs[0].y, hs[1].x, hs[1].y); c.setLineDash([]); }
+    else if (d.type === "fibspeed"){ const xA = hs[0].x, yA = hs[0].y, xB = hs[1].x, yB = hs[1].y, xe = xB >= xA ? PR : 0, rs = d.lv || [.382, .5, .618];   // speed resistance: price fan + time fan from A, grid of the A-B box
+      c.globalAlpha = .35; c.setLineDash([2,3]); rs.concat([0, 1]).forEach(r => { const y = yB + (yA - yB)*r, x = xB + (xA - xB)*r; line(xA, y, xB, y); line(x, yA, x, yB); }); c.setLineDash([]); c.globalAlpha = 1;
+      line(xA, yA, xe, yA + (yB - yA)/((xB - xA) || 1)*(xe - xA));
+      rs.forEach(r => { const y = yB + (yA - yB)*r, m = (y - yA)/((xB - xA) || 1); line(xA, yA, xe, yA + m*(xe - xA)); lab(String(r), xB + 3, y - 4, col);
+        const x = xB + (xA - xB)*r, m2 = (yB - yA)/((x - xA) || 1), ye = yA + m2*(xe - xA); c.globalAlpha = .7; line(xA, yA, xe, ye); c.globalAlpha = 1; lab("t" + r, x + 2, yB + (yB > yA ? 12 : -4), col); }); }
+    else if (d.type === "gannbox"){ const x0 = Math.min(hs[0].x, hs[1].x), x1 = Math.max(hs[0].x, hs[1].x), lo = Math.min(P[0].p, P[1].p), hi = Math.max(P[0].p, P[1].p), R = [0, .25, .382, .5, .618, .75, 1];   // Gann box: price x time grid
+      R.forEach(r => { const pr = lo + (hi - lo)*r, y = this.yp(pr), x = x0 + (x1 - x0)*r, key = r === 0 || r === .5 || r === 1; c.globalAlpha = key ? .9 : .45; c.lineWidth = key ? 1.4 : 1;
+        line(x0, y, x1, y); line(x, this.yp(lo), x, this.yp(hi)); lab(r + "  " + F(pr), x1 + 3, y - 4, col); lab(String(r), x + 2, this.yp(lo) + 12, col); });
+      c.globalAlpha = .55; line(x0, this.yp(lo), x1, this.yp(hi)); line(x0, this.yp(hi), x1, this.yp(lo)); c.globalAlpha = 1; }
     else if (d.type === "regch"){ const D = this.data, t0 = Math.min(P[0].t, P[1].t), t1 = Math.max(P[0].t, P[1].t), I = []; D.forEach((b, i) => { if (b.t >= t0 && b.t <= t1) I.push(i); });
       if (I.length < 3){ line(hs[0].x, hs[0].y, hs[1].x, hs[1].y); c.restore(); return; }
       const m = I.length; let sx = 0, sy = 0, sxx = 0, sxy = 0; I.forEach(i => { const y = D[i].c; sx += i; sy += y; sxx += i*i; sxy += i*y; });

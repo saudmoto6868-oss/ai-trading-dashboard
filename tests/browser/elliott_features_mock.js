@@ -29,9 +29,10 @@ const { chromium } = require('playwright');
   console.log('frame rows', box.length, JSON.stringify(box.slice(0, 9)));
   const tools = await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart' && q.chart && q.chart.data.length).chart, d = ch.data, n = d.length;
     const pt = (i, p) => ({ t: d[i].t, p }); const before = ch.draws.length;
-    ['fibext', 'fibchan', 'fibtime', 'fibfan', 'gannfan', 'gann12', 'regch'].forEach((ty, k) => ch.draws.push({ id: 9e9 + k, type: ty,
-      pts: [pt(n - 80, d[n - 80].l), pt(n - 50, d[n - 50].h), pt(n - 30, d[n - 30].l)].slice(0, ty === 'fibext' || ty === 'fibchan' ? 3 : 2) }));
-    ch.draw(); const ok = ch.draws.slice(before).every(x => ch.hit(x, -999, -999) === null); ch.draws.splice(before); ch.draw(); return ok; });
+    ['fibext', 'fibchan', 'fibtime', 'fibfan', 'gannfan', 'gann12', 'regch', 'fibarc', 'fibspiral', 'fibspeed', 'gannbox', 'pitchfork'].forEach((ty, k) => ch.draws.push({ id: 9e9 + k, type: ty,
+      pts: [pt(n - 80, d[n - 80].l), pt(n - 50, d[n - 50].h), pt(n - 30, d[n - 30].l)].slice(0, ['fibext', 'fibchan', 'pitchfork'].includes(ty) ? 3 : 2), pfm: ty === 'pitchfork' ? 'mod' : undefined, lv: ty === 'fibfan' ? [0, .5, 1] : undefined }));
+    ch.afibOn = true; ch.cpOn = true; ch.cdlOn = true; ch.ewoOn = true; ch.calcEma();
+    ch.draw(); ch.draws.slice(before).forEach(x => { ch.openEditor(x); ch.closeEditor(); }); const ok = ch.draws.slice(before).every(x => ch.hit(x, -999, -999) === null); ch.draws.splice(before); ch.draw(); const ewo = !!(ch.ewoV && ch.ewoV.some(v => v != null)) && ch.subActive().includes('ewo'); ch.afibOn = false; ch.ewoOn = false; return ok && ewo; });
   console.log('drawing tools (fib ext / channel / time / fan, gann fan / 12, regression) painted', tools ? 'ok' : 'FAIL');
   await p.keyboard.press('x'); const off = await p.evaluate(() => CandleChart.projOn); await p.keyboard.press('x'); const on = await p.evaluate(() => CandleChart.projOn);
   console.log('X toggles', off === false && on === true ? 'ok' : 'FAIL', 'errors', errs.length, errs.slice(0, 3).join(' | '));

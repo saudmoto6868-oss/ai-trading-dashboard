@@ -22,12 +22,27 @@ CANDLES = {
     "three_soldiers": ("Three white soldiers", "الجنود الثلاثة البيض", "buy"), "three_crows": ("Three black crows", "الغربان الثلاثة السود", "sell"),
     "tweezer_bottom": ("Tweezer bottom", "قاع الملقاط", "buy"), "tweezer_top": ("Tweezer top", "قمة الملقاط", "sell"),
     "inside_bar": ("Inside bar", "شمعة داخلية", None), "outside_bar": ("Outside bar", "شمعة خارجية", None),
+    "three_inside_up": ("Three inside up", "الثلاثة الداخلية الصاعدة", "buy"),
+    "three_inside_down": ("Three inside down", "الثلاثة الداخلية الهابطة", "sell"),
+    "three_outside_up": ("Three outside up", "الثلاثة الخارجية الصاعدة", "buy"),
+    "three_outside_down": ("Three outside down", "الثلاثة الخارجية الهابطة", "sell"),
+    "abandoned_baby_bull": ("Bullish abandoned baby", "الطفل المهجور الصاعد", "buy"),
+    "abandoned_baby_bear": ("Bearish abandoned baby", "الطفل المهجور الهابط", "sell"),
+    "kicker_bull": ("Bullish kicker", "الركلة الصاعدة", "buy"), "kicker_bear": ("Bearish kicker", "الركلة الهابطة", "sell"),
+    "belt_hold_bull": ("Bullish belt hold", "الحزام الصاعد", "buy"), "belt_hold_bear": ("Bearish belt hold", "الحزام الهابط", "sell"),
+    "tasuki_up": ("Upside tasuki gap", "فجوة تاسوكي الصاعدة", "buy"), "tasuki_down": ("Downside tasuki gap", "فجوة تاسوكي الهابطة", "sell"),
+    "rising_three": ("Rising three methods", "الطرق الثلاثة الصاعدة", "buy"),
+    "falling_three": ("Falling three methods", "الطرق الثلاثة الهابطة", "sell"),
+    "on_neck": ("On-neck line", "خط على الرقبة", "sell"), "in_neck": ("In-neck line", "خط في الرقبة", "sell"),
 }
 SHORT = {"doji": "Dj", "doji_dragonfly": "DjD", "doji_gravestone": "DjG", "spinning_top": "ST", "hammer": "Hm", "hanging_man": "HM",
          "inv_hammer": "IH", "shooting_star": "SS", "marubozu_bull": "Mb+", "marubozu_bear": "Mb-", "engulf_bull": "En+",
          "engulf_bear": "En-", "harami_bull": "Hr+", "harami_bear": "Hr-", "piercing": "Pc", "dark_cloud": "DC", "morning_star": "MS",
          "evening_star": "ES", "three_soldiers": "3W", "three_crows": "3B", "tweezer_bottom": "Tz+", "tweezer_top": "Tz-",
-         "inside_bar": "IB", "outside_bar": "OB"}
+         "inside_bar": "IB", "outside_bar": "OB", "three_inside_up": "3I+", "three_inside_down": "3I-",
+         "three_outside_up": "3O+", "three_outside_down": "3O-", "abandoned_baby_bull": "AB+", "abandoned_baby_bear": "AB-",
+         "kicker_bull": "K+", "kicker_bear": "K-", "belt_hold_bull": "BH+", "belt_hold_bear": "BH-", "tasuki_up": "Tk+",
+         "tasuki_down": "Tk-", "rising_three": "R3", "falling_three": "F3", "on_neck": "ON", "in_neck": "IN"}
 
 
 def at(o, h, l, c, i):
@@ -107,6 +122,47 @@ def at(o, h, l, c, i):
     elif all(bear(x) and body(x) >= 0.6 * ab and lo_w(x) <= 0.3 * body(x) for x in tri) and c[k] > c[j] > c[i] \
             and c[k] <= o[j] <= o[k] and c[j] <= o[i] <= o[j]:
         out.append("three_crows")
+    # round 2 (2026-12-04): more textbook shapes, same measures
+    if bear(k) and bk >= ab and bull(j) and max(o[j], c[j]) <= o[k] and min(o[j], c[j]) >= c[k] and bj < 0.6 * bk \
+            and bull(i) and c[i] > o[k]:
+        out.append("three_inside_up")
+    elif bull(k) and bk >= ab and bear(j) and max(o[j], c[j]) <= c[k] and min(o[j], c[j]) >= o[k] and bj < 0.6 * bk \
+            and bear(i) and c[i] < o[k]:
+        out.append("three_inside_down")
+    if bear(k) and bull(j) and o[j] <= c[k] and c[j] >= o[k] and bj > bk and bull(i) and c[i] > c[j]:
+        out.append("three_outside_up")
+    elif bull(k) and bear(j) and o[j] >= c[k] and c[j] <= o[k] and bj > bk and bear(i) and c[i] < c[j]:
+        out.append("three_outside_down")
+    rj = rng(j)
+    if bear(k) and bk >= ab and rj > 0 and bj <= 0.1 * rj and h[j] < l[k] and h[j] < l[i] and bull(i):
+        out.append("abandoned_baby_bull")
+    elif bull(k) and bk >= ab and rj > 0 and bj <= 0.1 * rj and l[j] > h[k] and l[j] > h[i] and bear(i):
+        out.append("abandoned_baby_bear")
+    if bear(j) and bj >= ab and bull(i) and b >= ab and o[i] > o[j]:
+        out.append("kicker_bull")
+    elif bull(j) and bj >= ab and bear(i) and b >= ab and o[i] < o[j]:
+        out.append("kicker_bear")
+    if tr < 0 and bull(i) and b >= ab and w <= 0.05 * r:
+        out.append("belt_hold_bull")
+    elif tr > 0 and bear(i) and b >= ab and u <= 0.05 * r:
+        out.append("belt_hold_bear")
+    if bull(k) and bull(j) and l[j] > h[k] and bear(i) and o[j] < o[i] < c[j] and h[k] < c[i] < l[j]:
+        out.append("tasuki_up")
+    elif bear(k) and bear(j) and h[j] < l[k] and bull(i) and c[j] < o[i] < o[j] and h[j] < c[i] < l[k]:
+        out.append("tasuki_down")
+    m = i - 4
+    bm = body(m)
+    mid = range(i - 3, i)
+    if bull(m) and bm >= ab and bull(i) and b >= ab and c[i] > c[m] \
+            and all(body(x) <= 0.5 * bm and h[x] <= h[m] and l[x] >= l[m] for x in mid):
+        out.append("rising_three")
+    elif bear(m) and bm >= ab and bear(i) and b >= ab and c[i] < c[m] \
+            and all(body(x) <= 0.5 * bm and h[x] <= h[m] and l[x] >= l[m] for x in mid):
+        out.append("falling_three")
+    if tr < 0 and bear(j) and bj >= ab and bull(i) and o[i] < l[j] and abs(c[i] - l[j]) <= 0.05 * ar:
+        out.append("on_neck")
+    elif tr < 0 and bear(j) and bj >= ab and bull(i) and o[i] < c[j] and c[j] <= c[i] <= c[j] + 0.1 * bj:
+        out.append("in_neck")
     return out
 
 

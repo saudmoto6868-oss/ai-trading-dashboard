@@ -186,6 +186,11 @@ def _plan_card(p: dict, lad: list, k: float, cur: str) -> str:
         f'<span dir="ltr">{_n(x["target"] * k) if x.get("target") is not None else T("under higher low", "تحت قاع أعلى")} · {_n(x["units"])}</span></div>'
         for i, x in enumerate(tp_plan))
     inv = (f'<div style="font-size:26px;font-weight:800;color:#e05a5a" dir="ltr">{_n((p["invalidation"] or 0) * k)}</div>'
+           f'<div style="color:{D};font-size:12px">{T("Weekly close below = void; stop adding. Never lower invalidation or average down below it.", "قفلة أسبوعية تحته = الخطة تتلغي ووقف الشراء. ممنوع تنزل الإلغاء أو تزود تحت المستوى.")}</div>')
+    return (f'<div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px">'
+            f'{box(T("TRADE SPLIT · 30 / 30 / 40", "تقسيم الصفقة · 30 / 30 / 40"), buys or "—")}'
+            f'{box(T("TAKE PROFIT · NOT EVIDENCE", "جني الربح · مش دليل"), tps or "—")}'
+            f'{box(T("INVALIDATION", "الإلغاء"), inv)}</div>')
 
 def _show_plan(asset: str, hist_sym: str, d: dict, live_px: float | None, fx: float | None, egp: bool):
     from modules.spot_plan import ACTION_TXT

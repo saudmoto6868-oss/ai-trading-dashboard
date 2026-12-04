@@ -35,6 +35,12 @@ assert ir["vote"] == 1 and "الفلوس الذكية" in " ".join(ir["lines"])
 assert not I.parse(rows[:5])["ok"] and I.reading({"ok": False, "why": "x"})["vote"] == 0
 assert set(I.CODES) >= {"GOLD", "SILVER", "COPPER", "OIL", "EURUSD"} and I.CODES["GOLD"] == "088691"
 
+# Each timeframe read returns its own entry, invalidation and up to three structural targets.
+levels = spot_brain._levels({"ok": True, "atr": 1.0, "obs": [], "fvg": [], "dr": {},
+                             "piv": [(0, 120.0, "H"), (1, 130.0, "H"), (2, 140.0, "H")]}, 110.0)
+assert levels["entry"] and levels["stop"] < levels["entry"][0]
+assert levels["targets"] == [120.0, 130.0, 140.0] and levels["target"] == 120.0
+
 # brain on synthetic gold (all frames from one daily series)
 rng = np.random.default_rng(21)
 n = 2600
@@ -70,6 +76,6 @@ g = spot_brain.think(b2, flow, ct, None, [], hold)["guard"][0]
 assert g["action"] == "exit" and "الإلغاء" in g["why"]
 txt = spot_brain.text_ar(br)
 assert "الدهب" in txt and "اللي معاك" in txt and "مفيش أي أمر بيتنفذ" in txt
-h = spot_brain_view.render(br, [{"name": "الدهب", "price": px, "wk": 1.0, "score": 20}])
+h = spot_brain_view.render(br)
 assert "العقل المدبر" in h and h.count("<svg") >= 8 and "COT" in h and "الفوت برينت" in h and 'dir="rtl"' in h
 print("test_spot_brain OK")

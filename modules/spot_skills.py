@@ -4,12 +4,12 @@ Scalp (15m-1H) is listed but NOT available yet: the brain's bundle only has 4H /
 from __future__ import annotations
 
 SKILLS = {
-    "scalp":   {"ar": "سكالب 15م–1س", "tfs": "15m–1H", "horizon": None,
+    "scalp":   {"ar": "سكالب 15م–1س", "tfs": "15m→1H", "horizon": None,
                 "note": "مش متاح: محتاج داتا 15 دقيقة وساعة، والمخ لسه ماسحبهاش"},
-    "day":     {"ar": "يومي 4س–1ي", "tfs": "4H–1D", "horizon": "day"},
-    "swing":   {"ar": "سوينج 1ي–1أ", "tfs": "1D–1W", "horizon": "week"},
-    "monthly": {"ar": "شهري 1أ–1ش", "tfs": "1W–1M", "horizon": "month"},
-    "yearly":  {"ar": "سنوي", "tfs": "1M+", "horizon": "year"},
+    "day":     {"ar": "يومي 4س–1ي", "tfs": "4H→1D", "horizon": "day"},
+    "swing":   {"ar": "سوينج 1ي–1أ", "tfs": "1D→1W", "horizon": "week"},
+    "monthly": {"ar": "شهري 1أ–1ش", "tfs": "1W→1M", "horizon": "month"},
+    "yearly":  {"ar": "سنوي", "tfs": "1M→12M", "horizon": "year"},
 }
 DEFAULT = ("day", "swing", "monthly", "yearly")
 

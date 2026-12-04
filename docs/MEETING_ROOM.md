@@ -1303,6 +1303,12 @@ break-even لـ3R = 25%. النتيجة كلها تحته، وكل الـfolds �
 ## 2026-11-25 — [Claude] فرع جديد: جارفز وهرمس وبوتات التليجرام
 اتعمل محضر 5: [MEETING_BOTS_JARVIS_HERMES.md](MEETING_BOTS_JARVIS_HERMES.md). أي شغل على Jarvis أو Hermes أو XPiX يتكتب هناك: البوتات، المشاكل المفتوحة، المطلوب من المالك، والمحضر.
 
+## [2026-12-03] [Claude Code — جلسة الـ Spot desk] الدمج والرفع (أمر المالك "كمل وارفع")
+- **GitHub:** PR #297 اتعمل ready واتدمج على `main` بـ merge commit `f8313abe`. الفحص كان أخضر على `37e7744` (ruff + tests). الـ diff: 20 ملف، +1201 / -17.
+- **GitLab (`feat/spot-desk-2026-11-15` بس، مش `main`):** `ccbf0d94` بيضيف job `spot_learn_daily` بـ schedule-only على الـ default branch. فيه commit غلط قبله `88cfaf8f` ماغيّرش أي حاجة (خطأ مني في الـ update)، والـ commit اللي بعده بيصلحه. **الكود نفسه مش على GitLab:** الـ job هيفشل على الفرع لحد ما الـ bundle يتدفع. الـ bundle: `spot_desk_2026-12-03.bundle` (verified) في الـ scratchpad.
+- **الـ timeframes (أمر المالك):** scalp 15m→1H (لسه مش متاح، المخ مابيسحبش 15m/1H)، day 4H→1D، swing 1D→1W، monthly 1W→1M، yearly 1M→12M.
+- **اتعمل قبل الرفع:** الاختبارات (spot brain, lazy fetch, key view, learn, learn job, checklist, ideas, spot, setups, workspace parts sync) كلها اتشغلت وعدّت. **Mock-only:** الـ Playwright على 1440×900 و620، والـ AppTest. **مااتشغلش على داتا حية.**
+- **مافيش دفع على GitLab للكود، ومافيش دفع على `main` من هنا.**
 - 2026-12-04 (Claude): workspace_app.html size budget 1.35 MB -> 1.40 MB (now 1.359 MB). Why: chart patterns (cpFind, port of patterns.py) and Elliott / Gann trade boxes on the chart, asked by the owner. Next shrink candidate: move cpFind / schoolCall to a lazy part.
 ## [2026-12-04] [Claude Code — جلسة الـ Spot desk] رادار السبوت (أوامر المالك)
 - اتعمل تبويب "رادار السبوت" آخر تبويب في صفحة السبوت، بنفس فكرة الرادار: أفكار + متابعة + شارت بمؤشرات + مكتبة استراتيجيات + باكتيست. بيسحب الداتا عند الضغط على تحديث بس.

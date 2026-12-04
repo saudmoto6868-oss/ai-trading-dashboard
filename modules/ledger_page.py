@@ -52,6 +52,18 @@ def render():
         "خطط كل استراتيجية، كل واحدة لوحدها. كل خطة بتتعاد على الشموع اللي بعدها: التنفيذ، الأهداف / الستوب بالترتيب، راحت قد إيه معانا / ضدنا، حصل إيه بعد الخروج، "
         "أحسن دخول كان موجود، ونفس الصفقة بأحجام ستوب / هدف تانية. للأمام بس (من غير تاريخ متعاد). R = مخاطرة الخطة نفسها؛ التكاليف %.2fR للصفقة مخصومة؛ شمعة لمست الستوب "
         "والهدف = ستوب. تحت 30 صفقة مفيش دليل. النصيحة اقتراح للمعمل، مش بتغيّر الاستراتيجية لوحدها." % SL.COST_R))
+    try:   # where the permanent copy stands (modules/gh_store.py)
+        from modules import gh_store as GS
+        gs = GS.status()
+        if not gs["configured"]:
+            st.warning(_t("Permanent copy on GitHub is OFF: set DATA_STORE_TOKEN in Streamlit Secrets (see docs/DATA_STORE.md). Until then a reboot wipes this ledger.",
+                          "النسخة الدايمة على GitHub مقفولة: حط DATA_STORE_TOKEN في Streamlit Secrets (شوف docs/DATA_STORE.md). لحد كده إعادة التشغيل بتمسح الدفتر."))
+        else:
+            st.caption(_t("Permanent copy: branch data-store · ", "النسخة الدايمة: فرع data-store · ") + (
+                _t("last saved ", "آخر حفظ ") + time.strftime("%H:%M UTC", time.gmtime(gs["last_push"])) if gs.get("last_hash") else _t("not saved yet", "لسه ماتحفظش"))
+                + (" · " + gs["err"] if gs.get("err") else ""))
+    except Exception:
+        pass
     sigs = SL.all_signals()
     c1, c2, c3 = st.columns([1, 1, 2])
     with c1:

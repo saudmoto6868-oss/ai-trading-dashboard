@@ -90,6 +90,11 @@ def _scan_worker(store, ws_tf, ws_key):
     """Heavy OKX scan, run in a background thread so the page renders immediately.
     The chosen timeframe goes first and partial results are published as they arrive."""
     try:
+        try:   # permanent memory on GitHub (modules/gh_store.py): after a reboot, bring the ledger / journal back BEFORE anything new is written
+            from modules import gh_store as _GS
+            _GS.restore()
+        except Exception:
+            pass
         # just after a (re)start let the first page render before the heavy scan takes the CPU (Streamlit Cloud gives little CPU)
         wait = 45 - (time.time() - store.get("t0", 0))
         if wait > 0:
@@ -171,6 +176,11 @@ def _scan_worker(store, ws_tf, ws_key):
         try:   # replay the ledger's signals whose time has come (cached candles, at most 60 per pass)
             from modules import signal_ledger as _SL
             _SL.grade_pending(get_klines, limit=60)
+        except Exception:
+            pass
+        try:   # snapshot to the data-store branch (at most every 15 min, only when something changed, never before a successful restore)
+            from modules import gh_store as _GS
+            _GS.sync()
         except Exception:
             pass
         store["key"] = ws_key

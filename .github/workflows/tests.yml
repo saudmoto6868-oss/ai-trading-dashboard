@@ -47,3 +47,10 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - name: All tests (plain scripts; pytest files via pytest)
         run: python scripts/run_tests.py --timeout 600   # test_harmonic_lab walks 1,090 bars x every detector: ~4 min
+      - name: Upload Spot layout screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: spot-layout-screenshots
+          path: artifacts/spot-layout/
+          if-no-files-found: ignore

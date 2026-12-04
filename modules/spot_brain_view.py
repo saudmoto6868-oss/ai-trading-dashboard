@@ -241,7 +241,7 @@ table{{width:100%;border-collapse:collapse;font-size:11px}} td,th{{padding:3px 4
 .num{{direction:ltr;text-align:end;font-variant-numeric:tabular-nums}}
 details{{margin-top:3px}} summary{{cursor:pointer;color:{D};font-size:10.5px}} summary:hover{{color:{T}}}
 .scroll{{overflow:hidden;height:100%}}
-.live{{display:inline-block;width:7px;height:7px;border-radius:50%;background:{A};margin-inline-end:5px;box-shadow:0 0 0 3px rgba(255,194,26,.18)}}
+.updated{{display:inline-block;width:7px;height:7px;border-radius:50%;background:{A};margin-inline-end:5px;box-shadow:0 0 0 3px rgba(255,194,26,.18)}}
 .kfoot{{grid-column:1/-1;font-size:10px;color:{D};align-self:end}}
 @media(max-width:1000px){{html,body{{overflow:auto}}.kg{{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:auto}}}}</style>"""
 
@@ -306,7 +306,7 @@ def render_key(br: dict) -> str:
     hz_chips = "".join(f'<span class="chip {"g" if hz[k]["score"] >= 15 else ("r" if hz[k]["score"] <= -15 else "")}" dir="ltr">'
                        f'{e(lab)} {hz[k]["score"]:+d}</span>' for k, lab in HZ if k in asked and k in hz)
     out.append(f'<div class="kc" style="grid-column:1/-1;display:flex;gap:14px;align-items:center;flex-wrap:wrap">'
-               f'<span class="live"></span><span style="font-weight:800">العقل المدبر</span><span class="dim">{e(br["name"])}</span>'
+               f'<span class="updated"></span><span style="font-weight:800">العقل المدبر</span><span class="dim">{e(br["name"])}</span>'
                f'<span class="kbig" dir="ltr">{f(px)}</span>'
                f'<span class="kl {"pos" if (dychg or 0) >= 0 else "neg"}" dir="ltr">{_pct(dychg)} يوم</span>'
                f'<span class="kl {"pos" if (wkchg or 0) >= 0 else "neg"}" dir="ltr">{_pct(wkchg)} أسبوع</span>'

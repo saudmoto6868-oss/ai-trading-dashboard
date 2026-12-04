@@ -21,3 +21,8 @@
 - Retry CI when the GitLab quota is available, then review pipeline results.
 - Live OKX/browser validation still requires the owner's environment.
 - MR !91 remains open; no merge was performed because CI never executed.
+
+
+## Merge attempt
+- Owner explicitly requested merge. A merge request API call was made for MR !91 at SHA `253cff319fa72ac965546f0c84df207cdb07e078`; GitLab returned HTTP 405 Method Not Allowed.
+- MR remains open and `main` was not changed. CI remains blocked before job startup by `ci_quota_exceeded`.

@@ -1309,6 +1309,7 @@ break-even لـ3R = 25%. النتيجة كلها تحته، وكل الـfolds �
 - **الـ timeframes (أمر المالك):** scalp 15m→1H (لسه مش متاح، المخ مابيسحبش 15m/1H)، day 4H→1D، swing 1D→1W، monthly 1W→1M، yearly 1M→12M.
 - **اتعمل قبل الرفع:** الاختبارات (spot brain, lazy fetch, key view, learn, learn job, checklist, ideas, spot, setups, workspace parts sync) كلها اتشغلت وعدّت. **Mock-only:** الـ Playwright على 1440×900 و620، والـ AppTest. **مااتشغلش على داتا حية.**
 - **مافيش دفع على GitLab للكود، ومافيش دفع على `main` من هنا.**
+- 2026-12-04 (Claude): workspace_app.html size budget 1.35 MB -> 1.40 MB (now 1.359 MB). Why: chart patterns (cpFind, port of patterns.py) and Elliott / Gann trade boxes on the chart, asked by the owner. Next shrink candidate: move cpFind / schoolCall to a lazy part.
 ## [2026-12-04] [Claude Code — جلسة الـ Spot desk] رادار السبوت (أوامر المالك)
 - اتعمل تبويب "رادار السبوت" آخر تبويب في صفحة السبوت، بنفس فكرة الرادار: أفكار + متابعة + شارت بمؤشرات + مكتبة استراتيجيات + باكتيست. بيسحب الداتا عند الضغط على تحديث بس.
 - الإعدادات: universe 20 (حد 30)، مخاطرة 1% (خيارات + مخصص)، أقصى مخاطرة مفتوحة 5% (كل الخيارات + مخصص)، رسوم Binance/OKX + مخصص، انزلاق 0.05%.

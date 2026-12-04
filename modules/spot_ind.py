@@ -232,6 +232,7 @@ def elliott(df: pd.DataFrame):
 def _elliott_core(df: pd.DataFrame):
     """Last 5-leg impulse candidate (labels 0-5) when the rules hold, else the last ABC; Fibonacci targets for the next leg."""
     from modules.elliott_lab import impulse_rules
+    from modules.elliott_shapes import impulse_shape
     from modules.harmonic import vol_dev, zigzag
     zz = zigzag(df["high"].to_numpy(float), df["low"].to_numpy(float), vol_dev(df, 3.0, 0.004, 0.08))
     if len(zz) < 4:
@@ -244,9 +245,9 @@ def _elliott_core(df: pd.DataFrame):
         if kinds in ("LHLHLH", "HLHLHL"):
             bull = kinds[0] == "L"
             r = impulse_rules([p for _, p, _ in seg[:5]], bull)
-            s = 1 if bull else -1
-            w1, w3, w5 = s * (seg[1][1] - seg[0][1]), s * (seg[3][1] - seg[2][1]), s * (seg[5][1] - seg[4][1])
-            if r == 3 and w5 > 0 and not (w3 < w1 and w3 < w5) and start >= len(zz) - 9:
+            # one rule set with the chart (ewCount) and elliott_shapes: wave 2 not past the start, wave 3 not the shortest,
+            # wave 4 out of wave 1's zone, each push makes a new extreme (unified 2026-12-04; was impulse_rules == 3, which also demanded w3 > w1)
+            if impulse_shape(*[p for _, p, _ in seg]) == "impulse" and start >= len(zz) - 9:
                 lab = [(i, p, str(n)) for n, (i, p, _) in enumerate(seg)]
                 tail = zz[start + 6:]
                 lab += [(i, p, x) for (i, p, _), x in zip(tail, "ABC")]

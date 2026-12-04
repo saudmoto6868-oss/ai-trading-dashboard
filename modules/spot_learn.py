@@ -143,11 +143,18 @@ def _welch_t(xs: list[float]) -> float | None:
     return m / math.sqrt(var / n)                      # one-sample t vs 0 (the verdict's own sign already applied)
 
 
+def _group_key(row: dict) -> str:
+    """Keep setup evidence separate by detector and timeframe; brain verdicts stay grouped by horizon/verdict."""
+    if row.get("id"):
+        return f"{row['id']}|{row.get('horizon', '')}"
+    return f"{row.get('horizon')}|{row.get('verdict')}"
+
+
 def summary(scored: list[dict]) -> dict:
-    """{'horizon|verdict': {n, hit_pct, mean_pct, t, label}} - the label is the only thing the brain may read."""
+    """Group brain verdicts by horizon/verdict and setups by detector/timeframe; labels require n >= 30 and |t| >= 3."""
     groups: dict[str, list[dict]] = {}
     for r in scored:
-        groups.setdefault(r.get("id") or f"{r['horizon']}|{r['verdict']}", []).append(r)
+        groups.setdefault(_group_key(r), []).append(r)
     res = {}
     for k, rs in sorted(groups.items()):
         rets = [float(x["ret"]) for x in rs]
@@ -171,7 +178,7 @@ def stability(scored: list[dict]) -> dict:
     Same sign and both halves with n >= 10 -> 'holds'; sign flip -> 'flips'; too few -> 'not yet'. Labels only, no weights."""
     groups: dict[str, list[dict]] = {}
     for r in scored:
-        groups.setdefault(r.get("id") or f"{r['horizon']}|{r['verdict']}", []).append(r)
+        groups.setdefault(_group_key(r), []).append(r)
     out = {}
     for k, rs in groups.items():
         rs = sorted(rs, key=lambda x: x["time"])

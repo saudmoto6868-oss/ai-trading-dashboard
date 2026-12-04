@@ -26,8 +26,7 @@ def render(plan: dict, asset: str = "—") -> str:
         return ""
     score = max(-100, min(100, int(plan.get("score") or 0)))
     action = str(plan.get("action") or "wait")
-    en, ar = ACTION_TXT.get(action, ACTION_TXT["wait"])
-    action_label = ar
+    _en, action_label = ACTION_TXT.get(action, ACTION_TXT["wait"])
     buys = list(plan.get("buys") or [])[:3]
     sells = list(plan.get("sells") or [])
     rows = {str(r.get("tf")): r for r in plan.get("rows", [])}

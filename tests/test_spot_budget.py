@@ -171,6 +171,8 @@ st.session_state["sp_tab"] = 12
 sp.render()
 """, default_timeout=180)
     at.run()
-    assert not at.exception, at.exception   # the board with a zone entry renders (it crashed before)
-    assert any("99.00 – 101.00" in str(df.value.to_string()) for df in at.dataframe)
+    assert not at.exception, at.exception   # the iframe board with a zone entry renders (it crashed before)
+    from modules import spot_signals_view
+    board_html = spot_signals_view.render([dict(row, asset=a) for a in assets[:2]], "latest scan")
+    assert "99 – 101" in board_html, board_html[:1200]
 print("spot entry zones: OK")

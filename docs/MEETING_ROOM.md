@@ -120,3 +120,5 @@
 - 2026-12-04 (Spot learning): evidence buckets now separate the same setup detector by timeframe (e.g. 1D vs 1W); this avoids combining unlike horizons. Regression test added, execution pending.
 
 - 2026-12-04 (Spot plan): budget/equity-based sizing, 30/30/40 staged buys, 1/3 + 1/3 + trailing TP, weekly invalidation, and a pre-trade pass/fail/unknown checklist are now wired into the plan view. All rules are marked not evidence; CI not yet rerun.
+
+- 2026-12-04 (Spot learning follow-up): legacy rows without a timeframe retain their ID-only stability key; setup rows with a timeframe remain separated by detector and timeframe.

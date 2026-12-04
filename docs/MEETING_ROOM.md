@@ -113,3 +113,5 @@
 - **اتعمل قبل الرفع:** الاختبارات (spot brain, lazy fetch, key view, learn, learn job, checklist, ideas, spot, setups, workspace parts sync) كلها اتشغلت وعدّت. **Mock-only:** الـ Playwright على 1440×900 و620، والـ AppTest. **مااتشغلش على داتا حية.**
 - **مافيش دفع على GitLab للكود، ومافيش دفع على `main` من هنا.**
 - 2026-12-04 (Claude): workspace_app.html size budget 1.35 MB -> 1.40 MB (now 1.359 MB). Why: chart patterns (cpFind, port of patterns.py) and Elliott / Gann trade boxes on the chart, asked by the owner. Next shrink candidate: move cpFind / schoolCall to a lazy part.
+
+- 2026-12-04 (Spot desk page 11): Brain-only execution now requires an explicit Analyze click; only requested horizons are scored, supporting tools are loaded on demand and derived results use TTL caching. Scalp is 5m–1H but unavailable until 5m candles are implemented. Current CI rerun is pending; no live data was checked.

@@ -17,10 +17,10 @@ from modules import spot_ideas as I
 from modules import spot_strategies as S
 
 CAIRO = ZoneInfo("Africa/Cairo")
-SIG_TF = {"scalp_15m": "15m", "day_4h": "4h", "swing_1d": "1d", "monthly_1w": "1w"}
-CTX_TF = {"scalp_15m": "1h", "day_4h": "1d", "swing_1d": "1w", "monthly_1w": None}
-NEEDED = ("15m", "1h", "4h", "1d", "1w")
-LIMITS = {"15m": 300, "1h": 300, "4h": 300, "1d": 300, "1w": 200}
+SIG_TF = {"scalp_5m": "5m", "scalp_15m": "15m", "day_4h": "4h", "swing_1d": "1d", "monthly_1w": "1w"}
+CTX_TF = {"scalp_5m": "15m", "scalp_15m": "1h", "day_4h": "1d", "swing_1d": "1w", "monthly_1w": None}
+NEEDED = ("5m", "15m", "1h", "4h", "1d", "1w")
+LIMITS = {"5m": 300, "15m": 300, "1h": 300, "4h": 300, "1d": 300, "1w": 200}
 
 
 def _T(en, ar):
@@ -232,7 +232,7 @@ def render() -> None:
                 st.rerun()
 
 
-_AR = {"scalp_15m": "سكالب 15م (1h)", "day_4h": "يومي 4س (1ي)", "swing_1d": "سوينج 1ي (1أ)", "monthly_1w": "شهري 1أ"}
+_AR = {"scalp_5m": "سكالب 5م (15m)", "scalp_15m": "سكالب 15م (1h)", "day_4h": "يومي 4س (1ي)", "swing_1d": "سوينج 1ي (1أ)", "monthly_1w": "شهري 1أ"}
 
 
 def REG_AR(sid: str) -> str:

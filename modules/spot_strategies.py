@@ -37,10 +37,10 @@ def _ctx_up(df_ctx: pd.DataFrame) -> bool:
     return bool(c["close"].iloc[-1] > e20.iloc[-1])
 
 
-# ---- scalp (15m signal, 1h context): pullback to EMA21 in an uptrend, close back above it
-def scalp_15m(df15: pd.DataFrame, df1h: pd.DataFrame) -> dict | None:
-    s = _closed(df15)
-    if len(s) < 30 or not _ctx_up(df1h):
+# ---- scalp: pullback to EMA21 in an uptrend, close back above it (signal TF + context TF)
+def _scalp(df_sig: pd.DataFrame, df_ctx: pd.DataFrame, sid: str, tf_label: str, ctx_label: str) -> dict | None:
+    s = _closed(df_sig)
+    if len(s) < 30 or not _ctx_up(df_ctx):
         return None
     c = s["close"]
     e9, e21 = I.ema(c, 9), I.ema(c, 21)
@@ -50,8 +50,16 @@ def scalp_15m(df15: pd.DataFrame, df1h: pd.DataFrame) -> dict | None:
         return None
     swing_low = float(s["low"].iloc[-6:].min())          # includes the signal bar: the pullback low is the swing
     stop = swing_low - 0.25 * float(atr[-1])
-    return _setup("scalp_15m", "سكالب: ارتداد على EMA21 فوق اتجاه 1 ساعة", float(c.iloc[-1]), stop, 1.5, 2.5, 8,
-                  "1H فوق EMA20، و15m لمس EMA21 وقفل فوقه، RSI ≥ 45")
+    return _setup(sid, f"سكالب {tf_label}: ارتداد على EMA21 فوق اتجاه {ctx_label}", float(c.iloc[-1]), stop, 1.5, 2.5, 8,
+                  f"{ctx_label} فوق EMA20، و{tf_label} لمس EMA21 وقفل فوقه، RSI ≥ 45")
+
+
+def scalp_15m(df15: pd.DataFrame, df1h: pd.DataFrame) -> dict | None:
+    return _scalp(df15, df1h, "scalp_15m", "15m", "1H")
+
+
+def scalp_5m(df5: pd.DataFrame, df15: pd.DataFrame) -> dict | None:
+    return _scalp(df5, df15, "scalp_5m", "5m", "15m")
 
 
 # ---- day (4h signal, 1d context): pullback to EMA20 in an uptrend
@@ -100,6 +108,7 @@ def monthly_1w(df1w: pd.DataFrame) -> dict | None:
 
 
 REGISTRY = {
+    "scalp_5m": {"fn": scalp_5m, "tfs": "5m (15m context)", "horizon_ar": "سكالب 5م→15م"},
     "scalp_15m": {"fn": scalp_15m, "tfs": "15m (1h context)", "horizon_ar": "سكالب 15م→1س"},
     "day_4h": {"fn": day_4h, "tfs": "4h (1d context)", "horizon_ar": "يومي 4س→1ي"},
     "swing_1d": {"fn": swing_1d, "tfs": "1d (1w context)", "horizon_ar": "سوينج 1ي→1أ"},
@@ -109,6 +118,8 @@ REGISTRY = {
 
 def evaluate(sid: str, frames: dict) -> dict | None:
     """frames: {'15m': df, '1h': df, '4h': df, '1d': df, '1w': df}. Missing frames -> None (never guessed)."""
+    if sid == "scalp_5m":
+        return scalp_5m(frames.get("5m"), frames.get("15m")) if frames.get("5m") is not None and frames.get("15m") is not None else None
     if sid == "scalp_15m":
         return scalp_15m(frames.get("15m"), frames.get("1h")) if frames.get("15m") is not None and frames.get("1h") is not None else None
     if sid == "day_4h":

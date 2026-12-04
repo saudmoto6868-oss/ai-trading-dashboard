@@ -63,6 +63,8 @@ def run(sid: str, sig: pd.DataFrame, ctx: dict, preset: str = "binance_base", sl
 def _map_frames(sid: str, frames: dict) -> dict:
     """Map the generic frames to the names each strategy expects (signal TF + its context TF)."""
     sig = frames.get("sig_tf")
+    if sid == "scalp_5m":
+        return {"5m": sig, "15m": frames.get("15m")}
     if sid == "scalp_15m":
         return {"15m": sig, "1h": frames.get("1h")}
     if sid == "day_4h":

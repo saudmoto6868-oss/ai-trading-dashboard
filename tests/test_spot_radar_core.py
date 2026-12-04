@@ -104,7 +104,18 @@ def main():
     assert B.evidence(40, -3.4) == "evidence"
     assert B._stats([])["label"] == "not evidence"
     n += 1
+    test_scalp_5m()
     print(f"test_spot_radar_core: {n} groups passed")
+
+
+def test_scalp_5m():
+    from modules import spot_strategies as SS
+    assert "scalp_5m" in SS.REGISTRY
+    assert SS.evaluate("scalp_5m", {}) is None                      # missing frames: never guessed
+    assert SS.evaluate("scalp_5m", {"5m": bars_from_closes([100.0] * 80, step_hours=1), "15m": None}) is None
+    flat = bars_from_closes([100.0] * 80, step_hours=1)
+    assert SS.evaluate("scalp_5m", {"5m": flat, "15m": bars_from_closes([100.0 + i for i in range(80)], step_hours=1)}) is None
+    print("scalp_5m: ok")
 
 
 if __name__ == "__main__":

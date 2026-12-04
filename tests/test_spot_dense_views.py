@@ -29,7 +29,7 @@ brain["setups"] = [
 ]
 html = BV.render_key(brain)
 assert "scalar entry" in html and "zone entry" in html
-assert "100.5" in html and "100.0–101.0" in html, "scalar and zone horizon/setup entries should both format"
+assert "100.5" in html and "100.00–101.00" in html, "scalar and zone horizon/setup entries should both format"
 assert '.horizon-stack' in html and '.chart-area' in html and '.kpis' in html, "responsive key-view layout classes should be present"
 
 signals = SV.render([

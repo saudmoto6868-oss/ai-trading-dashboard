@@ -189,7 +189,7 @@ ALL_HZ = ("day", "week", "month", "year")
 # Which network inputs each horizon's verdict reads (see think()). Only these are fetched, and only when asked for.
 # Cache lifetimes (seconds): news moves fast, order flow is live-ish, COT is weekly data. Setups are not cached (they depend on the bundle).
 NEWS_TTL, FLOW_TTL, COT_TTL = 900, 300, 3600
-HZ_NEEDS = {"day": {"flow", "news", "setups"}, "week": {"news", "ideas", "setups"}, "month": {"cot", "setups"}, "year": {"setups"}}
+HZ_NEEDS = {"day": {"flow", "news", "setups"}, "week": {"news", "ideas", "setups"}, "month": {"cot", "setups"}, "year": {"cot", "setups"}}
 
 
 def _bundle_key(b: dict) -> tuple:

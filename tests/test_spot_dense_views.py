@@ -20,13 +20,16 @@ with contextlib.redirect_stdout(io.StringIO()):
     spec.loader.exec_module(fixture)
 
 brain = dict(fixture.br)
+brain["horizons"] = {k: dict(v) for k, v in fixture.br["horizons"].items()}
+brain["horizons"]["day"]["entry"] = 100.5
+brain["horizons"]["week"]["entry"] = (100.0, 101.0)
 brain["setups"] = [
     {"tf": "1d", "name": "scalar entry", "entry": 100.5, "stop": 99.0, "target": 103.0, "side": "buy", "ev_label": "مش دليل"},
     {"tf": "1w", "name": "zone entry", "entry": (100.0, 101.0), "stop": 98.0, "target": 105.0, "side": "buy", "ev_label": "مش دليل"},
 ]
 html = BV.render_key(brain)
 assert "scalar entry" in html and "zone entry" in html
-assert "100.5" in html and "100.0–101.0" in html, "scalar and zone entries should both format"
+assert "100.5" in html and "100.0–101.0" in html, "scalar and zone horizon/setup entries should both format"
 
 signals = SV.render([
     {"asset": "BTCUSDT", "school": "Gann", "name": "zone", "side": "buy", "tf": "1d",

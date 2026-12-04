@@ -14,7 +14,7 @@ Read this file instead of the old chat. Update a row when it is done. Main is at
 | 1 | DONE 2026-12-04: Elliott and Gann school trades drawn on the chart (`paintSchoolTrade`, parity test `test_school_calls_js_parity`) | | |
 | 2 | DONE 2026-12-04: chart patterns drawn on the chart (`cpFind` + `paintChartPat`, menu "Chart patterns", parity test `test_chart_patterns_js_parity`) | | |
 | 3 | Chart patterns missing everywhere: flag / pennant, cup and handle, rounding bottom, double top / bottom as a drawn shape | `patterns.py` + JS | no |
-| 4 | A daily "chart patterns" school call (own row in the review) | `school_calls.py` | no |
+| 4 | DONE 2026-12-04: daily "patterns" school call (`school_calls.pattern_call`) | | |
 | 5 | One Elliott impulse rule set: today chart (`ewCount`), `signals.elliott_bull`, `spot_ind._elliott_core` differ a little | 3 files | no |
 | 6 | Elliott degree names (Minor / Intermediate / Primary) on the nested count | `21_drawing_tools.js` | no |
 | 7 | Lab run on Shark, Three Drives, new Elliott shapes, school calls (n >= 100 each) | `strategy_lab` | **yes (cost)** |

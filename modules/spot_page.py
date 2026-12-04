@@ -192,6 +192,7 @@ def _plan_card(p: dict, lad: list, k: float, cur: str) -> str:
             f'{box(T("TAKE PROFIT · NOT EVIDENCE", "جني الربح · مش دليل"), tps or "—")}'
             f'{box(T("INVALIDATION", "الإلغاء"), inv)}</div>')
 
+
 def _show_plan(asset: str, hist_sym: str, d: dict, live_px: float | None, fx: float | None, egp: bool):
     from modules.spot_plan import ACTION_TXT
     from modules import spot_checklist as K

@@ -115,3 +115,9 @@
 - **اختبارات:** 15 مجموعة على بيانات وهمية، والـ AppTest بيعدّي. **مش متجربة على داتا حية.** الـ 5m موجود في الإعدادات بس مفيش استراتيجية بتستخدمه لسه.
 - 2026-12-04 (Claude): workspace_app.html size budget 1.40 MB -> 1.45 MB. Why: owner asked for the Elliott scenarios table (primary / alternate / complex), every Elliott shape in the history on the chart, and × to close the tables (21c EWSCEN block).
 - 2026-12-04 (Claude): workspace_app.html size budget 1.45 MB -> 1.50 MB. Why: owner asked for a blinking pattern-alert light in the chart corner that lists every school hit (Elliott, Gann, Harmonic, chart patterns, candles) and turns its indicator on (`modules/ws/21h_pat_alert.js`, ~6 KB). Current size 1,450,743 bytes.
+## 2026-12-04 — تسليم نواة Order Flow المستقلة
+- المالك وجّه بالاستكمال والدمج على GitLab على الفرع `feature/own-orderflow-core`.
+- أُضيفت طبقة Python مستقلة في `modules/own_orderflow.py` واختبارات synthetic في `tests/test_own_orderflow.py`؛ لم يتم تعديل Workspace أو Footprint أو توصيل المخرجات بإشارات التداول.
+- Commit: `988c0b40`; MR !91: https://gitlab.com/6868-group/ai-trading-dashboard/-/merge_requests/91
+- التحقق: 12/12 حالة في تشغيل مؤقت معزول. GitLab CI pipeline 3151500793 لم يشغّل jobs بسبب `ci_quota_exceeded`؛ لا يُسجل كنجاح CI.
+- غير مختبر: OKX حي، المتصفح/الواجهة، الأداء على بيانات فعلية، والـstrategy lab. لا توجد نتيجة ربحية مثبتة.

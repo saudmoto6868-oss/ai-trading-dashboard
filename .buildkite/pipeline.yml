@@ -1,0 +1,9 @@
+steps:
+  - label: ":test_tube: 6868 hosted hard gates"
+    command: |
+      sudo apt-get update -qq
+      sudo apt-get install -y -qq --no-install-recommends nodejs python3-venv
+      node --version
+      python3 --version
+      bash scripts/ci/run_hosted_gates.sh
+    timeout_in_minutes: 20

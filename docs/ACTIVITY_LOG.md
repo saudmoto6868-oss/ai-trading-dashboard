@@ -19,6 +19,10 @@
 
 | 2026-10-22 19:08 | ChatGPT | متابعة مراجعة Claude وإزالة المسارات القديمة غير المستخدمة | PR #67، modules/workspace_app.html، tests/test_orderflow_render_policy.py | modules/workspace_app.html؛ tests/test_orderflow_render_policy.py | — | تعليق Claude في PR #67؛ commits ceb3b5b و19b4db9 | Claude أكد نجاح CI وأشار إلى أن paintDom/paintBub لا توجد لهما استدعاءات وأن اختبار المتصفح غير متاح؛ تحقق الكود أن paintCol يرسم heat map وbubbles داخل العمود | إزالة دوال الرسم القديمة التي كانت مخصصة للرسم فوق الشموع؛ إضافة فحوصات ثابتة لمسار paintCol والـ heat/bubbles؛ يلزم CI جديد واختبار متصفح/OKX يدوي؛ لا merge/deploy |
 
+| الوقت (UTC) | الذكاء / الحساب | الفعل | قرأ | غيّر | نسخ | بعت | استقبل | النتيجة |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-04 | Claude (جلسة سعود) | تحديث حالة H3 بعد الدمج: إضافة البند 30 في PROJECT_STATUS وسجل النشاط | PROJECT_STATUS.md (جدول الأولويات)، docs/ACTIVITY_LOG.md، ملفات H3 على main عبر GitLab | PROJECT_STATUS.md، docs/ACTIVITY_LOG.md | — | branch docs/h3-status-2026-12-04 + MR | — | تم التحديث كتوثيق فقط؛ الاختبارات الكاملة وCI لم تُشغَّل، والتحقق على شموع حقيقية لم يُعمل بعد |
+
 ## سجل البداية (مُرحّل من الجلسة وسجل Git، 2026-10-19)
 
 | الوقت (UTC) | الذكاء / الحساب | الفعل | قرأ | غيّر | نسخ | بعت | استقبل | النتيجة |
@@ -61,3 +65,10 @@
 | 2026-11-17 | Claude Code (سعود) | سرعة: negative cache + circuit breaker في market_cache، إصلاح Yahoo ConnectionError، fetch_frames بدون sleep لمصدر موقوف. نقل خانة الأسواق لـ market_map_view وإضافة تبويب Markets في TIA. اختبارات: test_market_cache_breaker.py، test_tia_markets_app.py | modules/market_cache.py, modules/yahoo_feed.py, modules/market_map_view.py, modules/tia_page.py, modules/tia_workspace.py, main.py |
 | 2026-11-20 | Claude Code (سعود) | زرار × على جدول 2.6 (يقفل Info tab ويتحفظ) + اختبار متصفح mock | modules/ws/21_drawing_tools.js، workspace_app.html | tests/browser/two_six_close_button_mock.js | PR #242 (merged) | mock-tested only |
 | 2026-11-20 | Claude Code (سعود) | جورنال 2.6 (كل setup صف فيه: ليه اتاخد/اترفض، المراجعة، أفضل فرصة حية، المتابعة) + زرار الحفظ جوه المعمل | modules/two_six_journal.py، modules/two_six_lab.py | tests/test_two_six_journal.py | — | اختبار منطق بداتا مصطنعة؛ الصفحة مش متجربة في المتصفح |
+
+| 2026-12-04 02:05 UTC | ChatGPT | تدقيق وتحسين نواة Order Flow مستقلة | CLAUDE.md, AGENTS.md, PROJECT_STATUS.md (priority table), docs/OWNER_CONVERSATION_ORDERFLOW_2026-10-23.md, docs/TIA_ORDERFLOW_PATTERNS_PLAN_2026-11-10.md, modules/own_orderflow.py, tests/test_own_orderflow.py | modules/own_orderflow.py, tests/test_own_orderflow.py | — | commit 988c0b40؛ MR !91 | GitLab CI pipeline 3151500793 فشل قبل تشغيل أي job بسبب ci_quota_exceeded؛ اختبار مؤقت معزول شغّل 12 حالة ناجحة على نسخة محلية من الكود والـfixtures | لا تعديل على Workspace أو Footprint؛ لا اختبار OKX حي أو متصفح أو lab؛ الدمج متوقف لحين تجاوز قيد CI أو إجراء تحقق مستقل من بيئة المشروع |
+
+| 2026-12-04 02:02 UTC | ChatGPT | محاولة دمج MR !91 حسب توجيه المالك | MR !91، pipeline 3151503064 | — | — | طلب merge على SHA 253cff31 | GitLab API أعاد HTTP 405 Method Not Allowed؛ MR بقي مفتوحًا والفرع لم يتغير | الدمج غير مكتمل؛ السبب التقني من واجهة GitLab، مع بقاء CI محجوبًا بـ ci_quota_exceeded |
+
+| 2026-12-04 02:08 UTC | ChatGPT | تجهيز بدائل CI سحابية مجانية ومركز مقارنة موحد | `.gitlab-ci.yml`, `AGENTS.md`, `CLAUDE.md`, `docs/PIPELINE.md`, توثيق CircleCI/Semaphore/Google Cloud Build/Buildkite/GitLab | `scripts/ci/run_hosted_gates.sh`, `.circleci/config.yml`, `.semaphore/semaphore.yml`, `.buildkite/pipeline.yml`, `cloudbuild.yaml`, `data/ci_provider_matrix.json`, `docs/CI_PROVIDER_MATRIX.md`, `docs/sessions/2026-12-04-hosted-ci-options.md` | — | فرع `feature/hosted-ci-provider-hub-2026-12-04`؛ commits `8fe89263`, `8caf4386` | بحث رسمي: CircleCI وSemaphore وGoogle Cloud Build وBuildkite؛ لا حساب خارجي تم ربطه | تمت مراجعة صياغة YAML لأربعة مزودين بـ PyYAML، وJSON بمحلل JSON، و`bash -n` للسكريبت؛ لم يتم تشغيل اختبارات المشروع أو أي hosted pipeline بعد؛ GitLab CI الحالي لم يتغير، ولا أسرار أو تغييرات Workspace/Footprint |
+

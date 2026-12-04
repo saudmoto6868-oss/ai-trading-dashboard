@@ -81,7 +81,26 @@ def _gann(st, L):
     st.caption(L("Square of nine: (sqrt(P) ± 0.25 k)², pure math, no data."))
 
 
-_TOOLS = {"Signal comparison": _signal_compare, "Wyckoff phases": _wyckoff, "Momentum ranking": _momentum, "Gann square of nine": _gann}
+def _h3_zones(st, L):
+    from modules.h3_preview import zones_from_df
+    c1, c2 = st.columns([3, 1])
+    sym = c1.text_input(L("Symbol"), "BTC-USDT", key="pv_h3_sym")
+    tf = c2.selectbox(L("Timeframe"), ["1d", "4h", "1h"], key="pv_h3_tf")
+    if st.button(L("Find zones"), key="pv_h3_go"):
+        try:
+            from modules.market_cache import get_klines
+            rows = zones_from_df(get_klines(sym.strip(), tf, 300))
+        except Exception as e:
+            st.error(f"{type(e).__name__}: {e}")
+            return
+        if not rows:
+            st.info(L("No zones on these candles."))
+        else:
+            st.dataframe(rows, hide_index=True, width="stretch")
+    st.caption(L("Research preview of the 2.6 inside/outside zones (H3). Not a signal, not validated. The trend here is the same timeframe, not the higher-timeframe rule."))
+
+
+_TOOLS = {"Signal comparison": _signal_compare, "Wyckoff phases": _wyckoff, "Momentum ranking": _momentum, "Gann square of nine": _gann, "2.6 zones (H3)": _h3_zones}
 
 
 def render(st, L=lambda s: s) -> None:

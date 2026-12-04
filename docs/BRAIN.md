@@ -33,3 +33,7 @@ Memory is the Actions cache (like `.tg_sent.json`): a cache eviction loses the h
 - **Horizons** (`modules/horizons.py`): scalp / day / swing / position, each with its own timeframe chain and exit style; grade A+ (>= 4 schools, bias agrees, R:R >= 2, not choppy) or A (>= 3 schools, R:R >= 1.5). Digest at every 4-hour mark of the New York clock (00/04/08/12/16/20), only when something qualifies. `/horizons [name]`. Logged into the brain for grading.
 - **Adaptive school weights** (`brain.school_weights`): EXPERIMENTAL multiplier 0.7-1.3 on the Top-7 school points, from graded average R, needs n >= 10 per school and shrinks small samples toward 1. Never touches the scanner or lab. `BRAIN_ADAPT=0` turns it off.
 - Not tested: live feeds, real Telegram, real data for 1W candles on every source; the horizons builder has only been run on empty/synthetic input.
+
+## Owner answer on 2.6 exits (2026-12-04)
+- Owner: "TP1 ok" (taking profit at TP1 is accepted as part of the 2.6 plan). Recorded as the owner's answer; the journal still
+  shows "TP1 then stop" as unconfirmed until a rule for that case is written down and tested on n>=30 closed trades.

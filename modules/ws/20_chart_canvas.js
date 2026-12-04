@@ -372,6 +372,8 @@ class CandleChart {
     if (this.vpOn) this.paintVp(c, py, dec, PR, PB, i0, i1);
     if (this.bvdOn) this.paintBvd(c, py, dec, i0, i1);
     if (this.ewOn) this.paintEWauto(c, py, dec);
+    if (this.ewOn) this.paintSchoolTrade(c, py, dec, "elliott");
+    if (this.gannOn) this.paintSchoolTrade(c, py, dec, "gann");
     if (this.fpOn || this.deltaOn) this.paintFp(c, py, dec, i0, i1, PB);
     this.paintJournal(c, py, dec);   // journal trades of this symbol: kept on every timeframe, closed ones dimmed (2026-10-19)
     // Large-print bubbles are rendered only inside the dedicated order-flow column.

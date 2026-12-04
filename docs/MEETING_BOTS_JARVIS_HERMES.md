@@ -188,3 +188,14 @@
 - **سبب البطء:** الـload. `load average` بين 23 و37. أكبر مستهلك `chrome-headless-shell` (حوالي 390% CPU، PID 87946 وقت القياس) وده مش متقفل بطلب المالك. وكمان Claude renderer وmobileassetd وWindowServer.
 - **restart الـgateway:** بياخد حوالي دقيقتين (config admission + agent DB admission). الطلبات بترجع 500 "internal error" لحد ما الـagent يخلص، وده طبيعي مش عطل.
 - **مفتوح:** أوبشنز وتابس Jarvis، وخيار المكالمة الصوتية، وتقسيم `server.js` (546 سطر). اختبار "تجربة" على تليجرام: المالك. قفل الـchromium: قرار المالك.
+
+### 8) مراجعة — 2026-12-04 (Claude، السيشن السحابية)
+- **Deploy XPiX chat room** اتشغّل ووقع: `Missing secret CLOUDFLARE_API_TOKEN` (run 47238102281). يعني الـ worker لسه مش شغال. بسبب كده التالي مش شغال:
+  - أخبار كل 5 دقايق.
+  - تشغيل الرادار في معاده.
+  - الدردشة / `/room` / `/order`.
+  - النسخة السحابية من Jarvis و Hermes.
+- **الرادار على GitHub:** شغال وبينجح، بس مرة واحدة في اليوم تقريبًا من 1 لـ 3 ديسمبر (13:52، 11:21، 12:17 UTC). تقارير السيشن بتفوت. الحل الوحيد Cloudflare.
+- **تداخل:** Jarvis بقى يبعت ملخص فيديو 3 مرات في اليوم من الماك (قسم 7.4)، والرادار بيبعت تقارير السيشن. المالك يقرر: الاتنين يفضلوا ولا واحد بس.
+- **المطلوب من المالك (من الموبايل):** `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` (+ `GEMINI_API_KEY` و `GH_DISPATCH_TOKEN`) في secrets ريبو `market-radar-bot`. بعدها Claude يشغّل الـ deploy.
+- **ماتتحطش** `JARVIS_BOT_TOKEN` / `HERMES_BOT_TOKEN` طول ما هما شغالين على الماك.

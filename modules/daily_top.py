@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
+
 CALM_ER = 0.25          # efficiency ratio (20 bars of the 1H chart) below this = choppy
 ATR_PCT_Q = 0.75        # ATR % above this quantile of the universe = jumpy
 
@@ -35,7 +36,69 @@ def _smt_side(sym, direction, smt_events):
     return n
 
 
-def score_plan(p: dict, smt_events=None, watch=None, weights: dict | None = None) -> tuple[int, list]:
+def _closed_daily_frame(df, now_utc=None):
+    """Keep only UTC daily candles whose full 24-hour interval has elapsed.
+
+    market_cache returns candle OPEN times. The last row is often the live
+    daily candle, so passing it into candle/Gann calls would make a supposedly
+    daily signal change intraday. If timestamps are unavailable or invalid,
+    fail closed rather than treating an unknown candle as confirmed.
+    """
+    if df is None or len(df) == 0:
+        return None
+    import pandas as pd
+
+    if "time" in df.columns:
+        starts = pd.to_datetime(df["time"], utc=True, errors="coerce")
+    elif isinstance(df.index, pd.DatetimeIndex):
+        starts = pd.to_datetime(df.index, utc=True, errors="coerce")
+    else:
+        return None
+
+    now = pd.Timestamp.now(tz="UTC") if now_utc is None else pd.Timestamp(now_utc)
+    if now.tzinfo is None:
+        now = now.tz_localize("UTC")
+    else:
+        now = now.tz_convert("UTC")
+    closed = starts.notna() & ((starts + pd.Timedelta(days=1)) <= now)
+    out = df.loc[closed].copy()
+    return out if len(out) else None
+
+
+def school_calls_for(fetch, symbols, tf: str = "1d", now_utc=None) -> dict:
+    """{symbol: {school: call}} from closed daily candles only.
+
+    The daily bar must have a valid open timestamp and its full 24-hour
+    interval must have elapsed. Unknown timestamps are skipped to prevent
+    intraday repainting. One symbol/school failing never stops the others.
+    """
+    from modules import school_calls
+    out = {}
+    for s in symbols:
+        try:
+            df = _closed_daily_frame(fetch(s, tf), now_utc=now_utc)
+            if df is None or len(df) < 60:
+                continue
+            rows = [{"o": float(o), "h": float(h), "l": float(lo), "c": float(c)} for o, h, lo, c in
+                    zip(df["open"] if "open" in df else df["close"], df["high"], df["low"], df["close"])]
+            got = {k: v for k, v in school_calls.calls(rows[-200:]).items() if v}
+            if got:
+                out[s] = got
+        except Exception:
+            continue
+    return out
+
+
+def _calls_side(sym, direction, calls):
+    """(agreeing schools, opposing schools) of the daily school calls for this symbol and direction."""
+    mine = (calls or {}).get(sym) or {}
+    want = "long" if direction == "bullish" else "short"
+    agree = sorted(k for k, c in mine.items() if c["side"] == want)
+    against = sorted(k for k, c in mine.items() if c["side"] != want)
+    return agree, against
+
+
+def score_plan(p: dict, smt_events=None, watch=None, weights: dict | None = None, calls: dict | None = None) -> tuple[int, list]:
     cf = p["confluence"]
     pts, why = 0, []
     pts += 2 * cf["n"]
@@ -57,6 +120,13 @@ def score_plan(p: dict, smt_events=None, watch=None, weights: dict | None = None
         sch = {s for w in wc for s in w["schools"]}
         pts += len(sch)
         why.append("context: " + ", ".join(sorted(sch)))
+    agree, against = _calls_side(p["symbol"], p["direction"], calls)
+    if agree:
+        pts += len(agree)
+        why.append("daily school calls agree: " + ", ".join(agree))
+    if against:
+        pts -= len(against)
+        why.append("daily school calls AGAINST: " + ", ".join(against))
     if (p.get("session") or {}).get("kill_zone"):
         pts += 1
         why.append("inside a kill zone now")
@@ -66,14 +136,14 @@ def score_plan(p: dict, smt_events=None, watch=None, weights: dict | None = None
     return pts, why
 
 
-def rank(plans, smt_events=None, watch=None, calm=None, top: int = 7, per_symbol: int = 1, weights: dict | None = None) -> list:
+def rank(plans, smt_events=None, watch=None, calm=None, top: int = 7, per_symbol: int = 1, weights: dict | None = None, calls: dict | None = None) -> list:
     """The top list. calm = {symbol: calm_stats}. One idea per symbol by default (the best timeframe)."""
     calm = calm or {}
     atrs = [c["atr_pct"] for c in calm.values() if c]
     cut = float(np.quantile(atrs, ATR_PCT_Q)) if len(atrs) >= 4 else None
     rows = []
     for p in plans:
-        pts, why = score_plan(p, smt_events, watch, weights)
+        pts, why = score_plan(p, smt_events, watch, weights, calls)
         c = calm.get(p["symbol"])
         choppy = bool(c and (c["er"] < CALM_ER or (cut is not None and c["atr_pct"] > cut)))
         rows.append({**p, "points": pts, "why": why, "calm": c, "choppy": choppy})
@@ -105,4 +175,40 @@ def format_top(items, clock=None, ar: bool = True) -> str:
                      f"<i>{esc(' · '.join(r['why'][:3]))}</i>")
     lines.append("\n<i>نقاط التأكيد عدد أدلة متفقة مش نسبة نجاح. الهادي الأول والمتذبذب في الآخر. مش نصيحة مالية.</i>" if ar else
                  "\n<i>Confirm points count agreeing evidence, not a win rate. Calm first, choppy last. Not financial advice.</i>")
+    return "\n".join(lines)[:3900]
+
+
+SCHOOL_AR = {"elliott": "إليوت", "harmonic": "هارمونيك", "gann": "جان", "patterns": "باترنز التشارت", "candles": "الشموع اليابانية"}
+
+
+def school_items(calls: dict, now: float | None = None) -> list:
+    """The daily school calls as brain entries (one per symbol / school), so the brain logs and grades each school on its own."""
+    out = []
+    for sym, got in sorted((calls or {}).items()):
+        for school, c in sorted(got.items()):
+            out.append({"id": f"school|{sym}|{school}|{c['side']}", "symbol": sym, "tf": "1d", "direction": "bullish" if c["side"] == "long" else "bearish",
+                        "mode": "school", "entry": round(c["entry"], 6), "stop": round(c["stop"], 6), "tps": [round(c["target"], 6)],
+                        "exit": {"targets": [c["target"]]}, "schools": [school], "keys": [f"school_{school}"], "why": c.get("why", "")})
+    return out
+
+
+def format_schools(calls: dict, ar: bool = True, limit: int = 12) -> str:
+    """Every school that has a trade today (daily candles), even when it is not in the Top 7. Each school is its own call."""
+    import html
+    esc = html.escape
+    items = school_items(calls)
+    head = f"🏫 <b>{'صفقات المدارس النهاردة (يومي)' if ar else 'School trades today (daily)'}</b>"
+    if not items:
+        return head + ("\nمفيش مدرسة عندها صفقة النهاردة." if ar else "\nNo school has a trade today.")
+    lines = [head]
+    for r in items[:limit]:
+        up = r["direction"] == "bullish"
+        sc = r["schools"][0]
+        name = SCHOOL_AR.get(sc, sc) if ar else sc
+        lines.append(f"\n{'🟢' if up else '🔴'} <b>{esc(r['symbol'])}</b> · {esc(name)} · {('شراء' if up else 'بيع') if ar else ('BUY' if up else 'SELL')}\n"
+                     f"{'دخول' if ar else 'Entry'} {r['entry']:g} · {'وقف' if ar else 'Stop'} {r['stop']:g} · {'هدف' if ar else 'Target'} {r['tps'][0]:g} (1.5R)\n<i>{esc(r['why'])}</i>")
+    if len(items) > limit:
+        lines.append(f"\n+{len(items) - limit} {'كمان' if ar else 'more'}")
+    lines.append("\n<i>كل مدرسة صفقة لوحدها وبتتقيم لوحدها؛ أقل من 30 صفقة = مش دليل. مش نصيحة مالية.</i>" if ar else
+                 "\n<i>Each school is its own call, graded on its own; under 30 trades = not evidence. Not financial advice.</i>")
     return "\n".join(lines)[:3900]

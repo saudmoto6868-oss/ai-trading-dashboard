@@ -350,6 +350,23 @@ const Guide = {
       if (c._vp2){ const v = c._vp2; o.poc = +v.v.poc.toFixed(6); o.vah = +v.v.vah.toFixed(6); o.val = +v.v.val.toFixed(6); o.delta_total = Math.round(v.f.dl.reduce((a,b) => a+b, 0)*100)/100; o.delta_src = v.real ? "trades" : "estimated"; }
       if (c.lastBook && c.lastBook.bids && c.lastBook.bids[0] && c.lastBook.asks[0]) o.spread = +(c.lastBook.asks[0].p - c.lastBook.bids[0].p).toFixed(6); }
     const sp = this.panel("setup"); if (sp && !sp.min) o.setup = (sp.root.innerText || "").replace(/\s+/g, " ").slice(0, 400);   // the short Setup Card text, never raw candles
+    if (c && d){ try { o.schools = this.schoolsCtx(c); } catch (e) {} }
+    return o; },
+  schoolsCtx(c){   // what every school sees on this chart right now (short, no raw candles): Elliott scenarios, school trades, harmonic, chart patterns, candles, trend tools
+    const D = c.data, n = D.length, F = v => Number(Number(v).toPrecision(6)), o = {}; if (n < 30) return o;
+    const plan = q => q && {side:q.dir, entry:F(q.entry), stop:F(q.stop), target:F(q.tps[0]), why:q.why};
+    try { const S = c.ewScenarios(); if (S) o.elliott = {now:S.now, scenarios:S.rows.slice(0, 4).map(r => r.join(": ").slice(0, 160))}; } catch (e) {}
+    const tr = {}; ["elliott", "gann"].forEach(k => { try { const q = schoolCall(D, k); if (q) tr[k] = plan(q); } catch (e) {} });
+    try { const h = harmFind(D, 3)[0]; if (h) o.harmonic = {name:h.name, dir:h.dir, state:h.state, prz:h.prz, plan:h.plan}; } catch (e) {}
+    try { const P = cpFind(D), fresh = []; Object.keys(P).forEach(id => { const last = P[id][P[id].length-1]; if (last && last[2] >= n - 10){ const nm = CP_NAMES[id] || [id, id, null]; fresh.push(nm[0] + (nm[2] ? " (" + nm[2] + ")" : "")); } }); if (fresh.length) o.chart_patterns = fresh.slice(0, 6); } catch (e) {}
+    try { const k = cdlAt(D, n-1).map(id => CDL[id] ? CDL[id][0] + (CDL[id][2] ? " (" + CDL[id][2] + ")" : "") : id); if (k.length) o.candles_last_bar = k; } catch (e) {}
+    if (Object.keys(tr).length) o.school_trades = tr;
+    const t = {}, px = D[n-1].c;
+    if (c.ichOn && c.ichV){ const a = c.ichV.sa[n-1], b = c.ichV.sb[n-1]; if (a != null && b != null) t.ichimoku = px > Math.max(a, b) ? "price above the cloud" : px < Math.min(a, b) ? "price below the cloud" : "price inside the cloud"; }
+    if (c.supOn && c.supV && c.supV.v[n-1] != null) t.supertrend = (c.supV.up[n-1] ? "up, line " : "down, line ") + F(c.supV.v[n-1]);
+    if (c.kelOn && c.kelV && c.kelV.up[n-1] != null) t.keltner = px > c.kelV.up[n-1] ? "above the upper band" : px < c.kelV.dn[n-1] ? "below the lower band" : "inside the channel";
+    if (Object.keys(t).length) o.trend_tools = t;
+    o.note = "rules to test, not proven: under 30 graded trades = not evidence";
     return o; },
   async askAI(q){ const b = this.bridge(); if (!b || !b.ai) return false; const id = Date.now().toString(36)+Math.random().toString(36).slice(2, 6);
     this.speak(this.G("One sec, thinking…", "ثانية بفكر…"), null, true); this.man.classList.add("think");

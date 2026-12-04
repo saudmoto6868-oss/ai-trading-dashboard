@@ -70,6 +70,6 @@ g = spot_brain.think(b2, flow, ct, None, [], hold)["guard"][0]
 assert g["action"] == "exit" and "الإلغاء" in g["why"]
 txt = spot_brain.text_ar(br)
 assert "الدهب" in txt and "اللي معاك" in txt and "مفيش أي أمر بيتنفذ" in txt
-h = spot_brain_view.render(br, [{"name": "الدهب", "price": px, "wk": 1.0, "score": 20}])
+h = spot_brain_view.render(br)
 assert "العقل المدبر" in h and h.count("<svg") >= 8 and "COT" in h and "الفوت برينت" in h and 'dir="rtl"' in h
 print("test_spot_brain OK")

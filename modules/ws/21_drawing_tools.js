@@ -517,7 +517,8 @@ Object.assign(CandleChart.prototype, {
       return S26_HTF[k] && S26_HTF[k].v; }).filter(Boolean);
   },
   paintStrat(c, py){   // per-strategy setup boxes (owner 2026-12-03): each lab detector's setups on this symbol / timeframe, its own colour; box = target zone, faint red = stop zone, dotted arrow from the signal bar. Data: CFG.strat (scripts/build_strat_marks.py). Click a label to hide that strategy; the chip under the info row shows all again.
-    this._strLbl = []; const P = (CFG.strat || {})[this.sym + "|" + this.tf], S = this.st.strat || {}, D = this.data, n = D.length;
+    this._strLbl = []; const SK = this.sym + "|" + this.tf, SC = CFG.strat || {}, SKey = SC[SK] ? SK : (SC._alias || {})[SK], P = SKey ? SC[SKey] : null, S = this.st.strat || {}, D = this.data, n = D.length;
+    if (P && P.m && !P.marks) P.marks = P.m.map(a => ({key: P.k[a[0]], colour: P.c[a[0]], side: a[1] > 0 ? "LONG" : "SHORT", t: a[2], te: a[3], entry: a[4], stop: a[5], target: a[6], r: a[7]}));   // compact rows -> objects, once
     if (!P || !P.marks || !P.marks.length || !n || S.on === 0 || this.H < 240) return;
     const off = new Set(S.off || []), PR = this.PR, fs = 10, tIdx = t => { if (t < D[0].t) return -1; let lo = 0, hi = n - 1; while (lo < hi){ const mid = (lo + hi + 1) >> 1; if (D[mid].t <= t) lo = mid; else hi = mid - 1; } return lo; };
     c.save(); c.font = fs + "px sans-serif"; c.textBaseline = "alphabetic";

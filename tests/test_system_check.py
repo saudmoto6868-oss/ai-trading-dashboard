@@ -87,6 +87,26 @@ assert SC.check_scan()["ok"] is True
 PB._scan_store = old_scan
 
 # all together never raises, one row per check
-rows = SC.run(get=lambda u: Resp({"ok": True, "symbols": []}), gh_req=gh())
-assert len(rows) == 5 and all({"name", "ok", "detail"} <= set(x) for x in rows)
+# code version vs GitHub main (modules/version_check.py): merged but not running -> "Reboot"
+from modules import version_check as V  # noqa: E402
+S = "a" * 40
+v = V.check(get=lambda u: Resp({"ahead_by": 3, "commits": [{"sha": "b" * 40}]}), run_sha=S)
+assert v["ok"] is False and v["behind"] == 3 and "Reboot" in v["detail_ar"] and v["main"] == "bbbbbbb", v
+assert V.cached()["behind"] == 3
+v = V.check(get=lambda u: Resp({"ahead_by": 0, "commits": []}), run_sha=S)
+assert v["ok"] is True and v["behind"] == 0
+v = V.check(get=lambda u: Resp({}, 404), run_sha=S)
+assert v["ok"] is False and "فرع" in v["detail_ar"]
+def _boom(u):
+    raise OSError("blocked")
+assert V.check(get=_boom, run_sha=S)["ok"] is None
+assert V.check(get=lambda u: 1 / 0, run_sha="")["ok"] is None   # unknown running sha: no call, no crash
+from modules.version_check import banner  # noqa: E402
+V._CACHE.update(t=__import__("time").time(), v={"behind": 2, "detail_ar": "x"})
+assert banner() == "x"
+V._CACHE.update(v={"behind": 0, "detail_ar": "ok"})
+assert banner() == ""
+
+rows = SC.run(get=lambda u: Resp({"ok": True, "symbols": []}), gh_req=gh(), ver_get=lambda u: Resp({"ahead_by": 0}))
+assert len(rows) == 6 and all({"name", "ok", "detail"} <= set(x) for x in rows)
 print("ok system check")

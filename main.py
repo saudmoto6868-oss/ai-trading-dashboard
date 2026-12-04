@@ -84,6 +84,15 @@ from modules.auth import gate as _auth_gate
 if not _auth_gate(L):
     st.stop()
 
+# owner 2026-12-04: "everything merges but many merged indicators are not there" -> say it when the server still runs old code (background check, never waits)
+try:
+    from modules.version_check import banner as _ver_banner
+    _vb = _ver_banner()
+    if _vb:
+        st.warning("⚠ " + _vb)
+except Exception:
+    pass
+
 # ---- Research Labs (sidebar) -------------------------------------------------
 # Monte Carlo lives in Trading > Journal; only Micro · Foundations is opened from here.
 with st.sidebar.expander(L("🔬 Research Labs"), expanded=False):

@@ -6,6 +6,7 @@ Arabic what works and what to fix). Shown on the Strategy Ledger page. Each chec
   3. OKX taker buy / sell (modules/taker_flow.py): last good fetch, series held, last error.
   4. Background scan (modules/page_bg.py): when it last finished.
   5. Strategy ledger: signals, graded, waiting.
+  0. Code version: the server's commit vs GitHub main (modules/version_check.py) - merged but not running = Reboot.
 Network calls are injectable (get / gh_req) for tests. Read-only: nothing is written anywhere."""
 from __future__ import annotations
 
@@ -17,6 +18,12 @@ def _ago(ts: float) -> str:
         return "—"
     m = int((time.time() - ts) / 60)
     return "من أقل من دقيقة" if m < 1 else f"من {m} دقيقة" if m < 120 else f"من {m // 60} ساعة"
+
+
+def check_version(get=None) -> dict:
+    from modules import version_check as V
+    v = V.check(get)
+    return {"name": "نسخة الكود اللي شغالة على السيرفر", "ok": v["ok"], "detail": v["detail_ar"]}
 
 
 def check_store(gh_req=None) -> dict:
@@ -107,9 +114,9 @@ def check_ledger() -> dict:
             "detail": f"{len(sigs)} إشارة: {g} اتقيّمت، {w} مستنية." if sigs else "لسه فاضي: بيتملى من السكانر والشارت."}
 
 
-def run(get=None, gh_req=None) -> list:
+def run(get=None, gh_req=None, ver_get=None) -> list:
     out = []
-    for f in (lambda: check_store(gh_req), lambda: check_recorder(get), check_taker, check_scan, check_ledger):
+    for f in (lambda: check_version(ver_get), lambda: check_store(gh_req), lambda: check_recorder(get), check_taker, check_scan, check_ledger):
         try:
             out.append(f())
         except Exception as e:   # a check must never break the page

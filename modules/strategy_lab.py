@@ -32,8 +32,8 @@ from modules.elliott_lab import DEGREES as EW_DEGREES, elliott_signals
 ROOT = Path(__file__).resolve().parent.parent
 OUT_JSON, OUT_MD = ROOT / "data" / "strategy_lab.json", ROOT / "STRATEGY_LAB.md"
 TFS = ("1m", "15m", "1h", "4h", "1d")
-HORIZON = {"1m": 60, "15m": 64, "1h": 48, "4h": 30, "1d": 20}
-BARS = {"1m": 1200, "15m": 1500, "1h": 1500, "4h": 1200, "1d": 900}
+HORIZON = {"1m": 60, "5m": 60, "15m": 64, "1h": 48, "4h": 30, "1d": 20}   # 5m added for the Workspace boxes (default chart timeframe); the lab itself still runs TFS without it
+BARS = {"1m": 1200, "5m": 1500, "15m": 1500, "1h": 1500, "4h": 1200, "1d": 900}
 GZ_BARS = {"15m": 5000, "1h": 5000, "4h": 3000, "1d": 1500}   # longer history for the Gann zone out-of-sample test (more trades)
 STOP_ATR, RR, WIN, COOLDOWN, MIN_N = 1.5, 1.5, 400, 6, 30
 # round-trip cost per trade, in units of R (fees + spread + slippage). A rough planning number, not a broker quote:
@@ -61,8 +61,9 @@ SCHOOL = {
 SCHOOL.update({"harm_deepcrab": "Harmonic: Deep Crab", "harm_altbat": "Harmonic: Alternate Bat",
                "harm_deepcrab_tight": "Harmonic: Deep Crab", "harm_altbat_tight": "Harmonic: Alternate Bat",
                "harm_shark": "Harmonic: Shark", "harm_shark_tight": "Harmonic: Shark",
-               "harm_threedrives": "Harmonic: Three Drives", "harm_threedrives_tight": "Harmonic: Three Drives"})   # added 2026-12-03
-for _n in ("gartley", "bat", "butterfly", "crab", "cypher", "deepcrab", "altbat", "shark", "threedrives"):   # harmonic on volatility-scaled swings (added 2026-10-19)
+               "harm_threedrives": "Harmonic: Three Drives", "harm_threedrives_tight": "Harmonic: Three Drives",
+               "harm_abcd": "Harmonic: AB=CD", "harm_abcd_tight": "Harmonic: AB=CD", "harm_fiveo": "Harmonic: 5-0", "harm_fiveo_tight": "Harmonic: 5-0"})   # added 2026-12-03 / 04
+for _n in ("gartley", "bat", "butterfly", "crab", "cypher", "deepcrab", "altbat", "shark", "threedrives", "abcd", "fiveo"):   # harmonic on volatility-scaled swings (added 2026-10-19)
     SCHOOL.update({f"harm_vol_{_n}": f"Harmonic: {_n.title()} (vol swings)", f"harm_vol_{_n}_tight": f"Harmonic: {_n.title()} (vol swings)"})
 for _d in EW_DEGREES:   # Elliott keys: all three hard rules (r3) or two of three (r2), per degree
     SCHOOL.update({f"ew_r3_{_d}": "Elliott wave", f"ew_r2_{_d}": "Elliott wave"})

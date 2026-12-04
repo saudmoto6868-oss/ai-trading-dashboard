@@ -18,6 +18,7 @@ Full state + priority table: `PROJECT_STATUS.md` (read only the rows you need, n
 - Check `/usage` for plan quota and `/context` for context composition. `/cost` is useful for API-key billing sessions; do not assume it reports Claude Pro or Extra Usage charges. Never infer invoice cost from token counts alone.
 - At each milestone, write a concise checkpoint: goal, branch + SHA, files changed, decisions, tests actually run, remaining work. Then compact or clear rather than carrying irrelevant history.
 - Do not disable tests, skip verification, or stop halfway through a state-changing operation to save tokens.
+- **Never reread the whole chat to find what is left.** Read `docs/REMAINING_SCHOOLS.md` (schools / chart work) or the `PROJECT_STATUS.md` row, then work. Keep those checkpoints current after each merge.
 
 ## Working rules
 - Work the priority table in order; update its row + change log after each item; small commits.

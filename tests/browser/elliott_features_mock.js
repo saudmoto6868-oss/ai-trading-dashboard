@@ -1,4 +1,4 @@
-// MOCK-TESTED ONLY. Pass = with Elliott, Gann, Harmonic and liquidity ON, the chart paints with no page errors, and the new
+// MOCK-TESTED ONLY. Pass = with Elliott, Gann, Harmonic, chart patterns, candlestick patterns and liquidity ON, the chart paints with no page errors, and the new
 // Elliott pieces answer: count, shape label, sub-count, frame box rows (1Y..1m), X key toggles the expected-zone box.
 // Build: python3 -c "from modules.workspace import build_workspace_html as b; open('/tmp/ws.html','w',encoding='utf8').write(b(['BTC-USDT','ETH-USDT']))"
 // Run:   NODE_PATH=$(npm root -g) node tests/browser/elliott_features_mock.js /tmp/ws.html
@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
   await p.goto('file://' + process.argv[2] + '?blank=1'); await p.waitForTimeout(1200);
   await p.evaluate(() => { Ws.build(Ws.defaults()); Ws.save(); }); await p.waitForTimeout(3500);
   const out = await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart' && q.chart && q.chart.data.length).chart;
-    ch.ewOn = true; ch.gannOn = true; ch.harmOn = true; ch.liqOn = true; ch.draw();
+    ch.ewOn = true; ch.gannOn = true; ch.harmOn = true; ch.liqOn = true; ch.cpOn = true; ch.cdlOn = true; ch.cdlNeutral = true; ch.draw();
     const list = ch.ewCount(), sub = ch.ewCount(1.0);
     return { bars: ch.data.length, count: list.length, top: list[0] ? list[0].pts.length + '/' + list[0].abc.length : '-', sub: sub.length,
              shape: ch.ewShapeLabel(), forming: !!ch._ewf, zz: ch.ewZZ().length, projOn: CandleChart.projOn }; });
@@ -27,7 +27,19 @@ const { chromium } = require('playwright');
   const box = await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart' && q.chart && q.chart.data.length).chart; ch.draw();
     const st = ch._ewMtf || {}; return Object.keys(st).filter(k => st[k] && st[k].v).map(k => k.split('|')[1] + ':' + st[k].v.line); });
   console.log('frame rows', box.length, JSON.stringify(box.slice(0, 9)));
+  const tools = await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart' && q.chart && q.chart.data.length).chart, d = ch.data, n = d.length;
+    const pt = (i, p) => ({ t: d[i].t, p }); const before = ch.draws.length;
+    ['fibext', 'fibchan', 'fibtime', 'fibfan', 'gannfan', 'gann12', 'regch', 'fibarc', 'fibspiral', 'fibspeed', 'gannbox', 'pitchfork'].forEach((ty, k) => ch.draws.push({ id: 9e9 + k, type: ty,
+      pts: [pt(n - 80, d[n - 80].l), pt(n - 50, d[n - 50].h), pt(n - 30, d[n - 30].l)].slice(0, ['fibext', 'fibchan', 'pitchfork'].includes(ty) ? 3 : 2), pfm: ty === 'pitchfork' ? 'mod' : undefined, lv: ty === 'fibfan' ? [0, .5, 1] : undefined }));
+    ch.afibOn = true; ch.cpOn = true; ch.cdlOn = true; ch.ewoOn = true; ch.calcEma();
+    ch.draw(); ch.draws.slice(before).forEach(x => { ch.openEditor(x); ch.closeEditor(); }); const ok = ch.draws.slice(before).every(x => ch.hit(x, -999, -999) === null); ch.draws.splice(before); ch.draw(); const ewo = !!(ch.ewoV && ch.ewoV.some(v => v != null)) && ch.subActive().includes('ewo'); ch.afibOn = false; ch.ewoOn = false; return ok && ewo; });
+  console.log('drawing tools (fib ext / channel / time / fan, gann fan / 12, regression) painted', tools ? 'ok' : 'FAIL');
   await p.keyboard.press('x'); const off = await p.evaluate(() => CandleChart.projOn); await p.keyboard.press('x'); const on = await p.evaluate(() => CandleChart.projOn);
+  const scen = await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart' && q.chart && q.chart.data.length).chart; ch.ewOn = true; ch.draw();
+    const S = ch.ewScenarios(), H = ch.ewHistShapes(), bx = (ch._boxX || []).length; (ch._boxX || []).forEach(b => b.fn()); const closed = CandleChart.scenOn === false && CandleChart.mtfOn === false;
+    CandleChart.scenOn = true; CandleChart.mtfOn = true; ch.draw(); return { rows: S ? S.rows.length : 0, now: S ? S.now : '', hist: H.length, names: [...new Set(H.map(h => h.name))].join(','), bx, closed }; });
+  console.log('scenarios', JSON.stringify(scen));
+  if (!(scen.rows >= 2 && scen.hist >= 1 && scen.bx >= 1 && scen.closed)) errs.push('scenarios table / history shapes / x close failed');
   console.log('X toggles', off === false && on === true ? 'ok' : 'FAIL', 'errors', errs.length, errs.slice(0, 3).join(' | '));
   await b.close(); process.exit(errs.length || off !== false || on !== true ? 1 : 0);
 })();

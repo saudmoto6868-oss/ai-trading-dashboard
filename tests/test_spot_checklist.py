@@ -38,7 +38,7 @@ def main():
     # Good plan with equity and budget: every check passes (the verdict still says it is not a promise).
     c = K.checklist(plan(), equity=10000, budget=1000)
     ids = {i["id"]: i["ok"] for i in c["items"]}
-    assert ids["data"] and ids["levels"] and ids["invalidation"] and ids["chase"] and ids["rr"] and ids["size"] and ids["budget"] and ids["plan_side"], c
+    assert ids["data"] and ids["levels"] and ids["invalidation"] and ids["chase"] and ids["rr"] and ids["size"] and ids["budget"] and ids["budget_positive"] and ids["plan_side"], c
     assert c["failed"] == 0 and c["unknown"] == 0, c
     assert "ضمان" in c["verdict"]
     ok += 1
@@ -62,6 +62,11 @@ def main():
     # Budget above the allowed size fails.
     c = K.checklist(plan(), equity=10000, budget=5000)
     assert {i["id"]: i["ok"] for i in c["items"]}["budget"] is False
+    ok += 1
+
+    # Zero budget is never a pass.
+    c = K.checklist(plan(), equity=10000, budget=0)
+    assert {i["id"]: i["ok"] for i in c["items"]}["budget_positive"] is False
     ok += 1
 
     # Missing a timeframe: data check fails.

@@ -2,7 +2,7 @@
 """Write data/strat_marks/<symbol>_<tf>.json for the Workspace: every detector's setups (strategy_marks.export).
 
 Needs network (same candles as the strategy lab). Run:  python3 scripts/build_strat_marks.py [SYMBOL ...]
-Default: all lab symbols on 15m, 1h, 4h, 1d. A failing symbol/tf is skipped and reported, never written half-done.
+Default: all lab symbols on 5m, 15m, 1h, 4h, 1d. A failing symbol/tf is skipped and reported, never written half-done.
 """
 import re
 import sys
@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 from modules import strategy_lab as sl  # noqa: E402
 from modules import strategy_marks as sm  # noqa: E402
 
-TFS = ("15m", "1h", "4h", "1d")
+TFS = ("5m", "15m", "1h", "4h", "1d")   # 5m = the Workspace default chart timeframe
 
 
 def main(argv):

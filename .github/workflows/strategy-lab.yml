@@ -25,6 +25,10 @@ jobs:
       - run: pip install pandas numpy requests
       - name: Walk-forward every detector on real candles
         run: python -m modules.strategy_lab
+      - name: Strategy setup boxes for the Workspace (every detector's setups, own colour)
+        continue-on-error: true
+        timeout-minutes: 90
+        run: python scripts/build_strat_marks.py
       - name: Best-timeframe table for the Workspace (too heavy for Streamlit Cloud)
         continue-on-error: true
         timeout-minutes: 40
@@ -33,10 +37,6 @@ jobs:
         continue-on-error: true
         timeout-minutes: 80
         run: python -m modules.backtest_filters
-      - name: Strategy setup boxes for the Workspace (every detector's setups, own colour)
-        continue-on-error: true
-        timeout-minutes: 90
-        run: python scripts/build_strat_marks.py
       - name: Commit the results
         run: |
           git config user.name "strategy-lab bot"

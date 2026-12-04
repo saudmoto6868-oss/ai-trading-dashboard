@@ -1,6 +1,6 @@
 """Spot brain screen - a mosaic of small tiles like the owner's reference picture (2026-11-06): charcoal tiles, amber line
 charts, amber rings and a solid amber disc, big numbers, amber bars on the right, a row of small tiles at the bottom.
-render(brain, markets) -> HTML (components.html / Telegram image). Pure SVG + CSS."""
+render(brain) / render_key(brain) -> HTML. Pure SVG + CSS; no data access."""
 from __future__ import annotations
 
 import html as _h
@@ -93,7 +93,7 @@ def _tile(head, body, right=""):
     return f'<div class="t"><div class="h"><span>{e(head)}</span><b>{e(right)}</b></div>{body}</div>'
 
 
-def render(br: dict, markets: list | None = None) -> str:
+def render(br: dict) -> str:
     b = br["bundle"]
     R = b["reads"]
     px = br["price"]
@@ -108,16 +108,13 @@ def render(br: dict, markets: list | None = None) -> str:
                f'<div><span style="font-size:13px;letter-spacing:.2em;color:{D}">SPOT BRAIN</span> <span class="a" style="font-weight:800">· العقل المدبر للسبوت</span></div>'
                f'<div class="s">{e(br["name"])} · {e(b.get("source", ""))} · {now}</div></div>')
     out.append('<div class="m"><div class="col">')
-    # row 1: market list | numbers + disc | weekly line chart
-    mk = "".join(f'<tr><td>{e(m["name"])}</td><td dir="ltr">{f(m["price"])}</td><td dir="ltr" class="{"a" if m["wk"] >= 0 else "r"}">{m["wk"]:+.1f}%</td>'
-                 f'<td><span class="dot" style="background:{A if m["score"] > 10 else RED if m["score"] < -10 else D}"></span></td></tr>' for m in (markets or [])[:9])
+    # row 1: price + decision + plan levels from the brain bundle
     w1 = R.get("1w") or {}
     plan = b.get("plan") or {}
     wl = [(plan.get("invalidation"), "إلغاء", RED, "4 3")] + [(x, f"شراء{i + 1}", A, "2 3") for i, x in enumerate(plan.get("buys", [])[:3])] + \
          [(x, f"T{i + 1}", A2, "6 3") for i, x in enumerate(plan.get("sells", [])[:2])]
     wkchg = (float(w1["c"][-1] / w1["c"][-2] - 1) * 100) if w1.get("ok") else None
-    out.append('<div class="row" style="grid-template-columns:1fr .9fr 1.6fr">'
-               + _tile("الأسواق", f"<table>{mk}</table>" if mk else '<div class="s">—</div>', f"{len(markets or [])}")
+    out.append('<div class="row" style="grid-template-columns:.9fr 1.6fr">'
                + f'<div class="col">{_tile("السعر", f"<div class=n dir=ltr>{f(px)}</div><div class=s dir=ltr>{(wkchg or 0):+.2f}% أسبوع</div>")}'
                f'<div class="t"><div class="disc"><div style="font-size:11px">القرار</div><div style="font-size:19px">{e(best["verdict_ar"])}</div>'
                f'<div style="font-size:11px">{e(best["label"])}</div></div></div></div>'
@@ -125,59 +122,61 @@ def render(br: dict, markets: list | None = None) -> str:
     # row 2: four horizon rings with verdict + levels
     cells = []
     for k, lab in HZ:
+        if k not in hz:
+            continue
         h = hz[k]
         ent = h.get("entry")
-        lv = (f'<div class="s" dir="ltr">دخول {f(ent[0])}-{f(ent[1])} · وقف {f(h.get("stop"))} · هدف {f(h.get("target"))}' + (f' · {h["rr"]:.1f}R' if h.get("rr") else "") + "</div>") if ent else ""
+        targets = h.get("targets") or ([h["target"]] if h.get("target") is not None else [])
+        target_text = " / ".join(f"T{i + 1} {f(x)}" for i, x in enumerate(targets)) or "—"
+        lv = (f'<div class="s" dir="ltr">دخول {f(ent[0])}-{f(ent[1])} · وقف {f(h.get("stop"))} · أهداف {target_text}' + (f' · {h["rr"]:.1f}R' if h.get("rr") else "") + "</div>") if ent else ""
         rs = "".join(f'<div class="ln">• {e(x)}</div>' for x in h["reasons"][:3])
         cells.append(f'<div class="t"><div class="h"><span>{e(lab)}</span><b>{e(h["verdict_ar"])}</b></div><div style="display:flex;gap:8px;align-items:center">'
                      f'{ring(h["score"], 84, h["tf"])}<div style="min-width:0">{lv}{rs}</div></div></div>')
     out.append('<div class="row" style="grid-template-columns:1fr 1fr">' + "".join(cells) + "</div>")
-    # row 3: daily + 4H line charts | CVD | volume profile
-    d1, h4 = R.get("1d") or {}, R.get("4h") or {}
+    # row 3: charts only for the timeframes requested by the brain
     tk, tp, vp = fl.get("taker") or {}, fl.get("tape") or {}, fl.get("vp") or {}
+    chart_tiles = []
+    for key, label in HZ:
+        if key not in hz:
+            continue
+        tf = hz[key]["tf"]
+        rd = R.get(tf) or {}
+        chart_tiles.append(_tile(f"{label} · {tf}", line(list(rd.get("c", []))[-120:], 360, 150),
+                                 f'{hz[key]["score"]:+d}'))
     cvd = tk.get("cvd") if tk.get("ok") else tp.get("cvd") if tp.get("ok") else []
-    out.append('<div class="row" style="grid-template-columns:1.25fr 1.25fr 1fr 1fr">'
-               + _tile("اليومي", line(list(d1.get("c", []))[-120:], 360, 150, [((d1.get("dr") or {}).get("eq"), "EQ", A2, "2 4")]), f'{(hz["week"]["score"]):+d}')
-               + _tile("4 ساعات", line(list(h4.get("c", []))[-120:], 360, 150, [(hz["day"].get("stop"), "وقف", RED, "4 3")]), f'{(hz["day"]["score"]):+d}')
-               + _tile("CVD دلتا تراكمي", line(cvd[-300:], 260, 150, [(0.0, "0", D, "2 3")], dots=False, col=A2 if (cvd and cvd[-1] >= 0) else "#a7adb8"),
-                       "24س" if tk.get("ok") else "آخر صفقات")
-               + _tile("الفوت برينت - بروفايل 7 أيام", hbars(vp.get("profile"), vp.get("mids", []), vp.get("poc", 0), px or 0) if vp.get("ok") else f'<div class="s">{e(vp.get("why", "—"))}</div>', "POC")
-               + "</div>")
-    # row 4: schools strip
+    if fl:
+        chart_tiles.append(_tile("CVD دلتا تراكمي",
+                                 line(cvd[-300:], 260, 150, [(0.0, "0", D, "2 3")], dots=False,
+                                      col=A2 if (cvd and cvd[-1] >= 0) else "#a7adb8"),
+                                 "24س" if tk.get("ok") else "آخر صفقات"))
+        chart_tiles.append(_tile("الفوت برينت - بروفايل 7 أيام",
+                                 hbars(vp.get("profile"), vp.get("mids", []), vp.get("poc", 0), px or 0)
+                                 if vp.get("ok") else f'<div class="s">{e(vp.get("why", "—"))}</div>', "POC"))
+    out.append('<div class="row" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">'
+               + "".join(chart_tiles) + "</div>")
+    # row 4: only requested school timeframes and live setups
+    tf_horizon = {"1mo": "year", "1w": "month", "1d": "week", "4h": "day"}
     votes = []
     for tf, nm in (("1mo", "شهري"), ("1w", "أسبوعي"), ("1d", "يومي"), ("4h", "4س")):
-        r = R.get(tf) or {}
-        if not r.get("ok"):
+        if tf_horizon[tf] not in hz:
             continue
-        dots = "".join(f'<span title="{k}" class="dot" style="background:{A if v > 0 else "#a7adb8" if v < 0 else L};margin:0 2px"></span>' for k, v in r["votes"].items())
+        rd = R.get(tf) or {}
+        if not rd.get("ok"):
+            continue
+        dots = "".join(f'<span title="{k}" class="dot" style="background:{A if v > 0 else "#a7adb8" if v < 0 else L};margin:0 2px"></span>'
+                       for k, v in rd["votes"].items())
         votes.append(f"<tr><td>{nm}</td><td>{dots}</td></tr>")
-    ew = (w1.get("elliott") or {}).get("kind")
-    from modules.elliott_shapes import SHAPE_AR
-    gn = ((w1.get("gann") or {}).get("fit") or {})
+    asked_tfs = {h["tf"] for h in hz.values()}
     pats = ", ".join(sorted({i["title"] for i in br.get("ideas", [])})) or "—"
-    out.append('<div class="row" style="grid-template-columns:1fr 1fr 1fr">'
-               + _tile("المدارس · MA RSI MACD SMC ICT اليوت", f"<table>{''.join(votes)}</table>")
-               + _tile("اليوت · جان", f'<div class="ln">اليوت أسبوعي: <b class="a">{e({"impulse_up": "دافعة صاعدة", "impulse_down": "دافعة هابطة", "abc": "تصحيح ABC"}.get(ew, "—"))}</b></div>'
-                       f'<div class="ln">شكل: <b class="a">{e(SHAPE_AR.get((w1.get("elliott") or {}).get("shape"), "—"))}</b> · هارمونيك: <b class="a">{e(((w1.get("harmonic") or {}).get("name")) or "—")}</b> (وصف فقط)</div>'
-                       f'<div class="ln">جان: دورة {gn.get("tsp", "—")} أسبوع · الانعكاس بعد {gn.get("bars_to_turn", "—")}</div>'
-                       f'<div class="ln">مربع التسعة الأقرب: {" / ".join(f(v) for v in sorted((w1.get("gann") or {}).get("sq9", []), key=lambda v: abs(v - (px or 0)))[:2])}</div>')
-               + _tile("السيت أبات الشغالة دلوقتي", "".join(
+    live = [x for x in (br.get("setups") or []) if x.get("tf") in asked_tfs]
+    out.append('<div class="row" style="grid-template-columns:1fr 1fr">'
+               + _tile("المدارس المطلوبة", f"<table>{''.join(votes)}</table>" if votes else '<div class="s">لا توجد قراءة مدرسة متاحة للفترات المختارة</div>')
+               + _tile("السيت أبات المطلوبة", "".join(
                    f'<div class="ln">{"🟢" if x["side"] == "buy" else "🔴"} <b>{e(x["tf"])}</b> {e(x["name"][:58])}<div class="s">{e(x["ev_label"])}</div></div>'
-                   for x in (br.get("setups") or [])[:7]) or f'<div class="ln">{e(pats)}</div>', f'{len(br.get("setups") or [])}') + "</div>")
-    try:   # daily baseline calls: the measured record (auto, see modules/daily_forecast.py); a comparison line, not a strategy
-        from modules.daily_forecast import class_summary
-        rows = class_summary()
-        from modules.forecast_review import candidates, rows as rv_rows
-        cands = candidates(rv_rows())
-    except Exception:
-        rows, cands = [], []
-    body = "".join(f'<div class="ln"><b>{e(c)}</b> · n {s["n"]} · {e(s["win_rate"] if s["win_rate"] is not None else "—")} · <span class="s">{e(s["verdict"])}</span></div>' for c, s in rows) \
-        or '<div class="ln">لسه مفيش توقعات متقيّمة. التسجيل اليومي أوتوماتيك، والتقييم بعد 5 شموع يومية.</div>'
-    if cands:
-        body += '<div class="ln">مرشحين للدراسة (للـ lab، مش صفقات): ' + " · ".join(f'{e(r["key"])} ({r["n"]}، الحد الأدنى {r["lo"]})' for r in cands[:3]) + '</div>'
-    out.append('<div class="row" style="grid-template-columns:1fr">' + _tile("سجل التوقعات اليومي (baseline، مش استراتيجية)", body, f'{sum(s["n"] for _, s in rows)}') + "</div>")
+                   for x in live[:7]) or f'<div class="ln">{e(pats)}</div>', f"{len(live)}") + "</div>")
     out.append('</div><div class="col">')
     # right column: KPI tiles 2 cols + rings + amber bars
+    d1 = R.get("1d") or {}
     dv = fl.get("deriv") or {}
     bk = fl.get("book") or {}
     pr = fl.get("premium") or {}
@@ -228,7 +227,7 @@ KEY_CSS = f"""<style>*{{box-sizing:border-box}}html,body{{margin:0;height:100%;o
 @media(max-width:1000px){{html,body{{overflow:auto}}.kg{{height:auto;grid-template-columns:1fr 1fr}}}}</style>"""
 
 
-def render_key(br: dict, markets: list | None = None) -> str:
+def render_key(br: dict) -> str:
     """The Spot brain's key view on ONE screen (owner 2026-11-27): top strip (market, price, decision), four horizon
     cards, weekly levels chart, flow + COT, holdings guard, setups, news. Same data as render(); details stay in render()."""
     b = br["bundle"]
@@ -238,7 +237,8 @@ def render_key(br: dict, markets: list | None = None) -> str:
     fl = br.get("raw_flow") or {}
     ct = br.get("raw_cot") or {}
     asked = br.get("horizons_asked") or [k for k, _ in HZ]
-    best = max((hz[k] for k in asked), key=lambda h: h["score"])
+    asked_tfs = {hz[k]["tf"] for k in asked if k in hz}
+    best = max((hz[k] for k in asked if k in hz), key=lambda h: h["score"])
     w1 = R.get("1w") or {}
     wkchg = (float(w1["c"][-1] / w1["c"][-2] - 1) * 100) if w1.get("ok") else None
     plan = b.get("plan") or {}
@@ -258,7 +258,9 @@ def render_key(br: dict, markets: list | None = None) -> str:
             continue
         h = hz[k]
         ent = h.get("entry")
-        lv = f'دخول {f(ent[0])}-{f(ent[1])} · وقف {f(h.get("stop"))} · هدف {f(h.get("target"))}' if ent else "مفيش مستوى دخول"
+        targets = h.get("targets") or ([h["target"]] if h.get("target") is not None else [])
+        target_text = " / ".join(f"T{i + 1} {f(x)}" for i, x in enumerate(targets)) or "—"
+        lv = f'دخول {f(ent[0])}-{f(ent[1])} · وقف {f(h.get("stop"))} · أهداف {target_text}' if ent else "مفيش مستوى دخول"
         rr = f' · {h["rr"]:.1f}R' if h.get("rr") else ""
         out.append(f'<div class="kc"><div class="kt">{e(lab)}</div><div style="display:flex;justify-content:space-between;align-items:baseline">'
                    f'<b style="font-size:14px">{e(h["verdict_ar"])}</b><span class="kl" dir="ltr">{h["score"]:+d}</span></div>'
@@ -281,8 +283,9 @@ def render_key(br: dict, markets: list | None = None) -> str:
     gbars = "".join(f'<div class="kl">{e(x.get("action_ar", ""))} · <span style="color:{D}">{e(x.get("why", "")[:60])}</span></div>' for x in (br.get("guard") or [])[:3])
     out.append(f'<div class="kc"><div class="kt">اللي معاك · الحماية</div>{gbars or "<div class=kl style=color:%s>مفيش مركز للسوق ده</div>" % D}</div>')
     # setups (span 2)
+    live_setups = [x for x in (br.get("setups") or []) if x.get("tf") in asked_tfs]
     sets = "".join(f'<div class="kl">{"🟢" if x.get("side") == "buy" else "🔴"} <b>{e(x.get("tf", ""))}</b> {e(str(x.get("name", ""))[:56])} '
-                   f'<span style="color:{D}">· {e(str(x.get("ev_label", ""))[:40])}</span></div>' for x in (br.get("setups") or [])[:4])
+                   f'<span style="color:{D}">· {e(str(x.get("ev_label", ""))[:40])}</span></div>' for x in live_setups[:4])
     out.append(f'<div class="kc" style="grid-column:span 2"><div class="kt">أقوى الـ setups (قواعد، مش باك تيست)</div>{sets or "<div class=kl style=color:%s>مفيش setup دلوقتي</div>" % D}</div>')
     # news
     nws = (br.get("news") or {}).get("items", [])[:2]

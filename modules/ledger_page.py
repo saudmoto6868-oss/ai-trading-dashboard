@@ -108,6 +108,7 @@ def render():
                       _t("Stop hunt %", "صيد ستوب %"): ls.get("stop_hunt"), _t("Left 1R+ %", "ساب 1R+ %"): ls.get("left_on_table"),
                       _t("Best stop|target", "أحسن ستوب|هدف"): (r.get("best_cell") or {}).get("cell")})
     st.dataframe(pd.DataFrame(table), hide_index=True, width="stretch")
+    _ready_bpr()
     st.markdown("#### " + _t("What the ledger suggests (gradually)", "اللي الدفتر بيقترحه (بالتدريج)"))
     for k, r in rows:
         with st.expander(_src(k) + " · " + _w(_LEVEL[r["level"]]) + " · n=%d" % r["n"], expanded=r["level"] in ("evidence", "lean")):
@@ -171,3 +172,25 @@ def _card(s: dict):
         df = pd.DataFrame([[g.get("%g|%g" % (m, k)) for k in ks] for m in ms], index=[_t("stop %g×", "ستوب %g×") % m for m in ms], columns=["TP %gR" % k for k in ks])
         st.caption(_t("Same trade, other sizes (R per unit of each stop, before costs):", "نفس الصفقة بأحجام تانية (R لكل وحدة من الستوب ده، قبل التكاليف):"))
         st.dataframe(df, width="stretch")
+
+
+def _ready_bpr():
+    """BPR trades ready NOW on the scanned symbols (server, every 15 min: modules/signal_ledger.record_bpr), with their grade and why."""
+    rows = list(SL.READY_BPR.get("rows") or [])
+    st.markdown("#### " + _t("BPR trades ready now (server scan, higher timeframe included)", "صفقات BPR جاهزة دلوقتي (مسح السيرفر، مع الفريم الأكبر)"))
+    if not rows:
+        st.caption(_t("None near price right now (or the background scan has not run yet - it runs every 15 min with the Workspace scan).",
+                      "مفيش حاجة قريبة من السعر دلوقتي (أو مسح الخلفية لسه ماشتغلش - بيشتغل كل ربع ساعة مع مسح الـ Workspace)."))
+        return
+    ar = _ar()
+    st.dataframe(pd.DataFrame([{
+        _t("Symbol", "الرمز"): r["symbol"], "TF": f"{r['tf']} → {r.get('htf') or '-'}", _t("Grade", "التقييم"): r["grade"],
+        _t("Side", "الاتجاه"): ("▲ " + _t("long", "شراء")) if r["side"] > 0 else ("▼ " + _t("short", "بيع")),
+        _t("Kind", "النوع"): "IFVG-BPR" if r["kind"] == "ifvg" else "BPR",
+        _t("Entry", "الدخول"): round(r["plan"]["entry"], 6), "SL": round(r["plan"]["stop"], 6), "TP1": round(r["plan"]["tps"][0], 6), "TP2": round(r["plan"]["tps"][1], 6),
+        _t("Distance (ATR)", "المسافة (ATR)"): r["dist_atr"], _t("Why", "ليه"): " · ".join(r["why_ar"] if ar else r["why_en"])} for r in rows]),
+        hide_index=True, width="stretch")
+    st.caption(_t("A rule, not advice: grade = liquidity sweep +2, displacement +1, discount / premium +1, size +1, higher timeframe with +2 / against -2, "
+                  "inside a higher-timeframe zone +2 (A+ >= 7, A >= 5, B >= 3). Which grade really pays is measured in the ledger above (group by strategy + detail).",
+                  "قاعدة مش نصيحة: التقييم = سحب سيولة +2، اندفاع +1، خصم / بريميوم +1، مقاس +1، الفريم الأكبر معاها +2 / ضدها -2، جوه منطقة على الفريم الأكبر +2 "
+                  "(A+ من 7، A من 5، B من 3). أنهي تقييم بيكسب فعلًا بيتقاس في الدفتر فوق (اختار التجميع: الاستراتيجية + التفصيل)."))

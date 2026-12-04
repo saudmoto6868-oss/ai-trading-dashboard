@@ -589,11 +589,15 @@ def record_setups(symbols, fetch, path: Path | None = None) -> int:
     return len(sigs)
 
 
+READY_BPR: dict = {"t": 0, "rows": []}   # the newest ready BPR trades on the scanned symbols (shown on the Strategy Ledger page)
+
+
 def record_bpr(symbols, fetch, tfs=("15m", "1h", "4h"), path: Path | None = None) -> int:
-    """BPR (modules/bpr.py) formed on one of the two newest CLOSED candles -> a ledger signal (src "bpr"), plan as known at formation,
-    t0 = the next candle's open. fetch(symbol, tf) -> DataFrame. Returns how many plans were offered."""
+    """BPR (modules/bpr.py, both kinds) formed on one of the two newest CLOSED candles -> a ledger signal (src "bpr", sub "<grade> <kind>"),
+    graded with the higher timeframe (bpr.HTF_OF), plan as known at formation, t0 = the next candle's open. Also refreshes READY_BPR
+    (fresh zones near price, grade B or better). fetch(symbol, tf) -> DataFrame. Returns how many plans were offered."""
     from modules import bpr as B
-    sigs = []
+    sigs, ready = [], []
     for sym in symbols:
         for tf in tfs:
             try:
@@ -603,15 +607,31 @@ def record_bpr(symbols, fetch, tfs=("15m", "1h", "4h"), path: Path | None = None
                 continue
             if len(bars) < 30:
                 continue
-            h, l_, c = [b[2] for b in bars], [b[3] for b in bars], [b[4] for b in bars]
+            htf = B.HTF_OF.get(tf.lower())
+            try:
+                hdf = fetch(sym, htf) if htf else None
+            except Exception:
+                hdf = None
+            o, h, l_, c = B._cols(df)
+            atr = B.atr_series(h, l_, c)
+            hx = B.htf_context(*B._cols(hdf)) if hdf is not None and len(hdf) else None
             n = len(bars)
-            for z in B.find([b[1] for b in bars], h, l_, c):
-                if not (n - 3 <= z["i2"] <= n - 2):
-                    continue
-                p = B.plan_at_formation(z, h, l_, c)
-                bull = z["side"] > 0
-                sigs.append({"src": "bpr", "sub": "bull" if bull else "bear", "symbol": sym, "tf": tf, "dir": "long" if bull else "short",
-                             "entry": p["entry"], "sl": p["stop"], "tps": p["tps"], "t0": bars[z["i2"]][0] + tf_ms(tf),
-                             "why": ["BPR %s %.6g-%.6g" % ("bull" if bull else "bear", z["lo"], z["hi"])]})
+            for kind in ("fvg", "ifvg"):
+                for z in B.find(o, h, l_, c, kind=kind):
+                    if not (n - 3 <= z["i2"] <= n - 2):
+                        continue
+                    f = B.features(z, o, h, l_, c, atr=atr, htf=hx)
+                    p = B.plan_at_formation(z, h, l_, c, atr=atr)
+                    bull = z["side"] > 0
+                    sigs.append({"src": "bpr", "sub": f"{f['grade']} {kind}", "symbol": sym, "tf": tf, "dir": "long" if bull else "short",
+                                 "entry": p["entry"], "sl": p["stop"], "tps": p["tps"], "t0": bars[z["i2"]][0] + tf_ms(tf), "why": f["why_en"],
+                                 "score": f["points"], "ctx": {"grade": f["grade"], "kind": kind,
+                                                               "htf": None if not hx else ("with" if hx["bias"] == z["side"] else "against" if hx["bias"] == -z["side"] else "mixed")}})
+            try:
+                for r in B.ready(df, tf, htf_df=hdf):
+                    ready.append(dict(r, symbol=sym))
+            except Exception:
+                pass
     record_many(sigs, path)
+    READY_BPR.update(t=int(time.time() * 1000), rows=sorted(ready, key=lambda r: (B.GRADE_ORDER[r["grade"]], r["dist_atr"]))[:40])
     return len(sigs)

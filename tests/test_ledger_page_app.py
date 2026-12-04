@@ -30,6 +30,8 @@ for i in range(14):
                   why=["bos", "fvg"], ctx={"of": "with", "delta_pct": 61, "of_real": True, "htf": "against", "regime": "Trend"}))
 assert L.grade_pending(lambda sym, tf, n: df(HUNT if int(sym[1:]) % 2 else RUN), now_ms=T0 + 1000 * H) == 14
 
+L.READY_BPR.update(t=1, rows=[{"symbol": "BTC-USDT", "tf": "15m", "htf": "4h", "kind": "fvg", "side": 1, "lo": 97.0, "hi": 98.5, "grade": "A+", "points": 7,
+                                "plan": {"entry": 98.5, "stop": 96.4, "tps": [102.7, 104.0], "mode": "edge"}, "dist_atr": 0.6, "why_ar": ["سحب سيولة تحت قاع سابق قبلها"], "why_en": ["swept sell-side liquidity first"], "i2": 1}])
 APP = """
 import sys; sys.path.insert(0, %r)
 from modules.ledger_page import render
@@ -48,6 +50,7 @@ for lg in ("en", "ar"):
     if lg == "en":
         assert "Stops too tight" in md and "Server scanner" in rank.to_string() and "Kill Zone Sniper" in rank.to_string(), md[:400]
         assert "Best chance that existed" in md, md[:600]
+        assert any("A+" in d.value.to_string() and "BTC-USDT" in d.value.to_string() for d in at.dataframe), "ready BPR table"
         at.radio(key="sl_by").set_value("why").run()
         assert not at.exception and "bos" in at.dataframe[0].value.to_string()
     else:

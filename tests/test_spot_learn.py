@@ -39,7 +39,14 @@ assert L.score([buy], {"GOLD": flat}, now=T0 + timedelta(days=2)) == []         
 # 3. target hit first -> ret = target / price - 1, outcome target
 hit = bars(T0 + timedelta(days=1), [101, 105, 112], highs=[101, 105, 112], lows=[100, 104, 105])
 s = L.score([buy], {"GOLD": hit}, now=T0 + timedelta(days=4))
-assert len(s) == 1 and s[0]["outcome"] == "target" and abs(s[0]["ret"] - 0.10) < 1e-9
+assert len(s) == 1 and s[0]["outcome"] == "target" and abs(s[0]["ret"] - 0.10) < 1e-9 and s[0]["net_ret"] is None
+sc_costed = L.score([buy], {"GOLD": hit}, now=T0 + timedelta(days=4), cost_bps=30)
+assert abs(sc_costed[0]["net_ret"] - 0.097) < 1e-9 and sc_costed[0]["cost_bps"] == 30
+try:
+    L.score([buy], {"GOLD": hit}, now=T0 + timedelta(days=4), cost_bps=-1)
+    raise AssertionError("negative costs must be rejected")
+except ValueError:
+    pass
 
 # 4. stop hit first -> outcome stop, ret at the stop
 stop = bars(T0 + timedelta(days=1), [99, 94, 96], highs=[100, 99, 97], lows=[98, 94, 95])
@@ -61,14 +68,19 @@ assert s[0]["ret"] > 0.09, s[0]
 assert L.score([{**buy, "verdict": "wait"}], {"GOLD": hit}, now=T0 + timedelta(days=4)) == []
 
 # 8. summary: n < 30 is never called evidence; a strong, consistent group gets the label; noise does not
-few = [{"horizon": "day", "verdict": "buy", "ret": 0.02, "outcome": "time"}] * 5
+few = [{"horizon": "day", "verdict": "buy", "ret": 0.02, "net_ret": 0.019, "outcome": "time"}] * 5
 assert L.summary(few)["day|buy"]["label"].startswith("مش دليل")
-strong = [{"horizon": "day", "verdict": "buy", "ret": 0.02 + 0.001 * (i % 3), "outcome": "target"} for i in range(40)]
+strong = [{"horizon": "day", "verdict": "buy", "ret": 0.02 + 0.001 * (i % 3), "net_ret": 0.018 + 0.001 * (i % 3), "outcome": "target"} for i in range(40)]
 assert L.summary(strong)["day|buy"]["label"].startswith("اشتغل"), L.summary(strong)
-noise = [{"horizon": "day", "verdict": "buy", "ret": (0.03 if i % 2 else -0.03), "outcome": "time"} for i in range(40)]
+noise = [{"horizon": "day", "verdict": "buy", "ret": (0.03 if i % 2 else -0.03), "net_ret": (0.02 if i % 2 else -0.04), "outcome": "time"} for i in range(40)]
 assert L.summary(noise)["day|buy"]["label"].startswith("مفيش"), L.summary(noise)
-worse = [{"horizon": "week", "verdict": "accumulate", "ret": -0.02 - 0.001 * (i % 3), "outcome": "stop"} for i in range(40)]
+worse = [{"horizon": "week", "verdict": "accumulate", "ret": -0.02 - 0.001 * (i % 3), "net_ret": -0.022 - 0.001 * (i % 3), "outcome": "stop"} for i in range(40)]
 assert L.summary(worse)["week|accumulate"]["label"].startswith("كان أسوأ")
+# Gross-only history can never be promoted to evidence, regardless of sample size or t-stat.
+gross_only = [{"horizon": "day", "verdict": "buy", "ret": 0.02, "outcome": "target"} for _ in range(40)]
+gross_summary = L.summary(gross_only)["day|buy"]
+assert not gross_summary["costs_known"] and gross_summary["mean_net_pct"] is None
+assert gross_summary["label"].startswith("مش دليل") and "تكاليف غير محسوبة" in gross_summary["label"]
 # 9. every live setup is logged (options kept side by side), scored by its own id, never by a verdict
 br2 = {"asset": "GOLD", "price": 100.0, "horizons": {}, "setups": [
     {"id": "ew_w2", "tf": "1w", "side": "buy", "entry": (99, 101), "stop": 95, "target": 110},
@@ -79,8 +91,8 @@ srows = L.load(tmp2)
 assert {r["id"] for r in srows} == {"ew_w2", "cl_death"} and {r["verdict"] for r in srows} == {"buy", "sell"}
 sc = L.score(srows, {"GOLD": bars(T0 + timedelta(days=1), [100] * 60)}, now=T0 + timedelta(days=200))
 assert {r["id"] for r in sc} == {"ew_w2", "cl_death"}
-assert set(L.summary(sc)) == {"ew_w2", "cl_death"}
-assert L.summary(sc)["ew_w2"]["n"] == 1
+assert set(L.summary(sc)) == {"ew_w2|1w", "cl_death|1d"}
+assert L.summary(sc)["ew_w2|1w"]["n"] == 1
 
 # 10. stability: a group that keeps its sign in both halves 'holds'; a sign flip 'flips'; too few rows 'not yet'
 hold = [{"id": "x", "time": (T0 + timedelta(days=i)).isoformat(), "ret": 0.01 + 0.001 * i} for i in range(24)]
@@ -88,4 +100,12 @@ flip = [{"id": "y", "time": (T0 + timedelta(days=i)).isoformat(), "ret": (0.02 i
 few = [{"id": "z", "time": (T0 + timedelta(days=i)).isoformat(), "ret": 0.01} for i in range(5)]
 st = L.stability(hold + flip + few)
 assert st == {"x": "holds", "y": "flips", "z": "not yet"}, st
+
+# The same detector on different chart timeframes must not share an evidence bucket.
+mixed = [{"id": "same_detector", "horizon": "1d", "time": (T0 + timedelta(days=i)).isoformat(), "ret": 0.01}
+         for i in range(30)] + [{"id": "same_detector", "horizon": "1w", "time": (T0 + timedelta(days=i)).isoformat(), "ret": -0.01}
+                                for i in range(30)]
+assert set(L.summary(mixed)) == {"same_detector|1d", "same_detector|1w"}
+assert set(L.stability(mixed)) == {"same_detector|1d", "same_detector|1w"}
+
 print("test_spot_learn OK")

@@ -32,8 +32,8 @@ from modules.elliott_lab import DEGREES as EW_DEGREES, elliott_signals
 ROOT = Path(__file__).resolve().parent.parent
 OUT_JSON, OUT_MD = ROOT / "data" / "strategy_lab.json", ROOT / "STRATEGY_LAB.md"
 TFS = ("1m", "15m", "1h", "4h", "1d")
-HORIZON = {"1m": 60, "15m": 64, "1h": 48, "4h": 30, "1d": 20}
-BARS = {"1m": 1200, "15m": 1500, "1h": 1500, "4h": 1200, "1d": 900}
+HORIZON = {"1m": 60, "5m": 60, "15m": 64, "1h": 48, "4h": 30, "1d": 20}   # 5m added for the Workspace boxes (default chart timeframe); the lab itself still runs TFS without it
+BARS = {"1m": 1200, "5m": 1500, "15m": 1500, "1h": 1500, "4h": 1200, "1d": 900}
 GZ_BARS = {"15m": 5000, "1h": 5000, "4h": 3000, "1d": 1500}   # longer history for the Gann zone out-of-sample test (more trades)
 STOP_ATR, RR, WIN, COOLDOWN, MIN_N = 1.5, 1.5, 400, 6, 30
 # round-trip cost per trade, in units of R (fees + spread + slippage). A rough planning number, not a broker quote:

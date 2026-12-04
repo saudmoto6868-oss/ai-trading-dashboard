@@ -87,7 +87,7 @@ def review_due(now_utc: datetime):
     return None
 
 
-def build_top(fetch, syms, top: int = 7):
+def build_top(fetch, syms, top: int = 7, now_utc=None):
     from modules import daily_top, day_plan, intermarket
     plans = day_plan.scan(syms, fetch, mode="conf")
     watch = day_plan.scan_watch(syms, fetch)
@@ -107,7 +107,7 @@ def build_top(fetch, syms, top: int = 7):
     except Exception:
         weights = {}
     try:
-        calls = daily_top.school_calls_for(fetch, syms)
+        calls = daily_top.school_calls_for(fetch, syms, now_utc=now_utc)
     except Exception:
         calls = {}
     items = daily_top.rank(plans, smt, watch, calm, top=top, weights=weights, calls=calls)
@@ -195,7 +195,7 @@ def run(now_utc: datetime, fetch, send, sent: dict, calendar_rows=None, dry: boo
             msgs.append(f"(horizons skipped: {type(e).__name__})")
     slot = digest_slot(now_utc)
     if slot and f"top7|{slot[1]}|{slot[0]}" not in sent:
-        items, _p, _w, _s, calls = build_top(fetch, syms, int(os.environ.get("BRAIN_TOP", "7")))
+        items, _p, _w, _s, calls = build_top(fetch, syms, int(os.environ.get("BRAIN_TOP", "7")), now_utc=now_utc)
         out(f"top7|{slot[1]}|{slot[0]}", daily_top.format_top(items, day_plan.session_clock(now_utc)))
         if calls:   # every school with a trade today (Elliott / Harmonic / Gann / chart patterns / candles), even outside the Top 7
             out(f"schools|{slot[1]}|{slot[0]}", daily_top.format_schools(calls))

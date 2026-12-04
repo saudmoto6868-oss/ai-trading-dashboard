@@ -74,3 +74,13 @@ for _ in range(120):
 assert hits >= 3, hits
 assert "patterns" in sc.calls(rows)
 print("test_school_calls patterns: OK", hits, "calls")
+
+# candles school: a hammer at the 20-bar low after a fall -> long, stop under the hammer's low
+from modules import candles  # noqa: E402
+fall = [{"o": 120 - k + 0.5, "h": 120 - k + 0.8, "l": 120 - k - 0.8, "c": 120 - k - 0.5} for k in range(30)]
+fall.append({"o": 90.2, "h": 91.0, "l": 87.0, "c": 90.9})          # long lower wick, small body near the top
+assert "hammer" in candles.at([r["o"] for r in fall], [r["h"] for r in fall], [r["l"] for r in fall], [r["c"] for r in fall], len(fall) - 1)
+cc = sc.candle_call(fall)
+assert cc and cc["side"] == "long" and cc["stop"] < 87.0 and "Hammer" in cc["why"], cc
+assert sc.candle_call([{k: v for k, v in r.items() if k != "o"} for r in fall]) is None    # no open price: no call
+print("test_school_calls candles: OK")

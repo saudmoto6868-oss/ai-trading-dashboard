@@ -194,8 +194,9 @@ def _default_fetch(symbol, tf, limit):   # the server's own loader (OKX / Yahoo 
     from modules import market_cache
     df = market_cache.get_klines(symbol, tf, limit)
     rows = []
-    for t, h, l, c in zip(df["time"] if "time" in df else range(len(df)), df["high"], df["low"], df["close"]):
-        rows.append({"day": str(t)[:10], "h": float(h), "l": float(l), "c": float(c)})
+    opens = df["open"] if "open" in df else df["close"]
+    for t, o, h, l, c in zip(df["time"] if "time" in df else range(len(df)), opens, df["high"], df["low"], df["close"]):
+        rows.append({"day": str(t)[:10], "o": float(o), "h": float(h), "l": float(l), "c": float(c)})   # "o" added 2026-12-04 for the candles school
     return rows
 
 

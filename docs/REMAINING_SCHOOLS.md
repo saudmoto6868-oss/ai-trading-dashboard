@@ -21,3 +21,10 @@ Read this file instead of the old chat. Update a row when it is done. Main is at
 | 8 | Gann Square of 12 and circles | — | left out: no measurable rule |
 
 Not done on purpose: claiming any school "works" before the review shows n >= 100 and a lower bound above break-even.
+
+## Round 3 (owner 2026-12-04: "all schools, nothing left")
+| # | item | status |
+|---|---|---|
+| 9 | Candlestick patterns: 24 kinds (`modules/candles.py` + chart `cdlScan`, menu "Candlestick patterns"), daily "candles" school call | DONE 2026-12-04 |
+| 10 | Harmonic ABCD and 5-0; Elliott extended wave and truncated 5th labels | next |
+| 11 | Fibonacci drawing tools: extension (3 points), time zones, fan, channel; regression channel; Gann Square of 12 as reference levels | next |

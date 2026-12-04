@@ -377,6 +377,7 @@ class CandleChart {
     if (this.bvdOn) this.paintBvd(c, py, dec, i0, i1);
     if (this.ewOn) this.paintEWauto(c, py, dec);
     if (this.cpOn) this.paintChartPat(c, py);
+    if (this.cdlOn) this.paintCandlePat(c, py);
     if (this.ewOn) this.paintSchoolTrade(c, py, dec, "elliott");
     if (this.gannOn) this.paintSchoolTrade(c, py, dec, "gann");
     if (this.fpOn || this.deltaOn) this.paintFp(c, py, dec, i0, i1, PB);

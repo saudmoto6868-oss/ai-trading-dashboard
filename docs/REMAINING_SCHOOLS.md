@@ -11,7 +11,7 @@ Read this file instead of the old chat. Update a row when it is done. Main is at
 ## Left (in this order)
 | # | item | where | needs owner? |
 |---|---|---|---|
-| 1 | Elliott and Gann school trades drawn on the chart (same rules as `modules/school_calls.py`), like the harmonic box | `modules/ws/21*.js` | no |
+| 1 | DONE 2026-12-04: Elliott and Gann school trades drawn on the chart (`paintSchoolTrade`, parity test `test_school_calls_js_parity`) | | |
 | 2 | Chart patterns drawn on the Workspace chart: H&S / inverse, wedges, triangles, channels, multiple tops / bottoms exist in Python (`modules/patterns.py`) but are not drawn | `modules/ws/` | no |
 | 3 | Chart patterns missing everywhere: flag / pennant, cup and handle, rounding bottom, double top / bottom as a drawn shape | `patterns.py` + JS | no |
 | 4 | A daily "chart patterns" school call (own row in the review) | `school_calls.py` | no |

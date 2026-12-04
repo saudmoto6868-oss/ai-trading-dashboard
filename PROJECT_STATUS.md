@@ -168,3 +168,4 @@ New last tab "Budget plan" on the Spot page (`modules/spot_page.py` `_tab_budget
 - 2026-12-04 (Spot learning): preserved legacy ID-only stability groups when no timeframe is present; actual setup rows still separate by detector + timeframe. This keeps older synthetic fixtures and brain verdict groups compatible.
 
 - 2026-12-04 (Spot horizons): each selected timeframe now returns its own entry zone, invalidation, and up to three structural targets; the key/full views and Arabic report show the ladder. Synthetic level fixture added; runtime tests pending.
+- 2026-12-04 (Spot chart strip): replaced the old six-metric strip in `_tab_chart()` with `spot_plan_strip_view.render()`; historical close is labelled as historical, action/score, buy ladder, T1, weekly invalidation, and 1D/1W/1M coverage are shown. Added `tests/test_spot_plan_strip.py` (synthetic fixture only). No browser screenshot / CI run yet; no live prices checked.

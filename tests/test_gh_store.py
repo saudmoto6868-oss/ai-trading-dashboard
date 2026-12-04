@@ -74,6 +74,11 @@ def reset():
 
 gh = FakeGH()
 F = G.files()
+# 0) a brand-new app with no data yet still creates the branch (INDEX.md) once restore has run
+gh0 = FakeGH()
+G.restore(req=gh0.req)
+assert G.sync(req=gh0.req, now=5000) is True and b"read me first" in gh0.file("INDEX.md") and gh0.file("ledger/signals.json") is None
+reset()
 # 1) no push before restore has run once (an empty disk after a reboot must never overwrite the store)
 SL.record(dict(src="kzs", symbol="BTC-USDT", tf="1h", dir="long", entry=100, sl=98, tps=[102], t0=1_700_000_000_000))
 assert G.sync(req=gh.req, now=1000) is False and not gh.refs
@@ -133,4 +138,5 @@ rid = next(iter(remote_ids))
 m = json.loads(G.merge("ledger/signals.json", json.dumps({rid: {"status": "graded", "x": 1}}).encode(), json.dumps({rid: {"status": "pending"}}).encode()))
 assert m[rid]["status"] == "graded"
 assert G.merge("journal/lessons.json", b"{}", b"{}") is None
+assert "صلاحية كتابة" in G.hint_ar("sync: HTTPError: 403 Client Error") and "غلط" in G.hint_ar("401 Unauthorized") and G.hint_ar("") == ""
 print("ok gh store")

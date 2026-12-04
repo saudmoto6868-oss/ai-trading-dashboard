@@ -10,7 +10,7 @@ import streamlit as st
 from modules import signal_ledger as SL
 from modules.i18n import lang
 
-_SRC = {"scanner": ("Server scanner", "سكانر السيرفر"), "orderflow": ("Order flow (direction test: stop 1 ATR, target 1.5 ATR)", "الأوردر فلو (اختبار اتجاه: ستوب 1 ATR، هدف 1.5 ATR)"), "kzs": ("Kill Zone Sniper", "كيل زون سنايبر"), "2.6": ("2.6 strategy", "استراتيجية 2.6"),
+_SRC = {"bpr": ("BPR (opposite FVGs overlapping)", "BPR (فجوتين FVG عكس بعض متقاطعين)"), "scanner": ("Server scanner", "سكانر السيرفر"), "orderflow": ("Order flow (direction test: stop 1 ATR, target 1.5 ATR)", "الأوردر فلو (اختبار اتجاه: ستوب 1 ATR، هدف 1.5 ATR)"), "kzs": ("Kill Zone Sniper", "كيل زون سنايبر"), "2.6": ("2.6 strategy", "استراتيجية 2.6"),
         "gann": ("Gann zones", "زونات جان"), "harmonic": ("Harmonic patterns", "الأنماط التوافقية")}
 _LEVEL = {"collecting": ("collecting (n < 10)", "بنجمّع (أقل من 10)"), "lean": ("lean, NOT evidence (10-29)", "ميل، مش دليل (10-29)"),
           "evidence": ("evidence (n >= 30, positive after costs)", "دليل (30+، موجب بعد التكاليف)"),
@@ -54,6 +54,13 @@ def render():
         "والهدف = ستوب. تحت 30 صفقة مفيش دليل. النصيحة اقتراح للمعمل، مش بتغيّر الاستراتيجية لوحدها." % SL.COST_R))
     try:   # where the permanent copy stands (modules/gh_store.py)
         from modules import gh_store as GS
+        if GS.cfg()["token"]:   # the page itself also restores / saves (the background scan may not have run yet)
+            GS.restore()
+            if st.button(_t("Save to GitHub now", "احفظ على GitHub دلوقتي"), key="gs_now"):
+                ok = GS.sync(force=True)
+                st.success(_t("Saved.", "اتحفظ.")) if ok else st.warning(_t("Not saved: ", "ماتحفظش: ") + (GS.status().get("hint_ar") or _t("nothing to save yet", "لسه مفيش حاجة تتحفظ")))
+            else:
+                GS.sync()
         gs = GS.status()
         if not gs["configured"]:
             st.warning(_t("Permanent copy on GitHub is OFF: set DATA_STORE_TOKEN in Streamlit Secrets (see docs/DATA_STORE.md). Until then a reboot wipes this ledger.",
@@ -61,7 +68,7 @@ def render():
         else:
             st.caption(_t("Permanent copy: branch data-store · ", "النسخة الدايمة: فرع data-store · ") + (
                 _t("last saved ", "آخر حفظ ") + time.strftime("%H:%M UTC", time.gmtime(gs["last_push"])) if gs.get("last_hash") else _t("not saved yet", "لسه ماتحفظش"))
-                + (" · " + gs["err"] if gs.get("err") else ""))
+                + (" · " + (gs.get("hint_ar") if _ar() else gs["err"]) if gs.get("err") else ""))
     except Exception:
         pass
     sigs = SL.all_signals()

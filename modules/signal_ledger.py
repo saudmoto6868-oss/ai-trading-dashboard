@@ -224,7 +224,7 @@ def review(sig: dict, bars: list, tfms: int | None = None, now_ms: int | None = 
         mae = max(mae, -worst)
         if "tp1" not in hits:
             mae_pre_tp1 = max(mae_pre_tp1, -worst)
-        if best > mfe:
+        if k > 0 and best > mfe:   # the fill candle's own extreme may come BEFORE the fill (order inside a candle is unknown): not counted as a move our way
             mfe, peak_t = best, t
         if k > 0:
             for j, tp in enumerate(tps):
@@ -585,5 +585,33 @@ def record_setups(symbols, fetch, path: Path | None = None) -> int:
         sigs.append({"src": "setup:" + str(a["key"]), "sub": (a.get("names") or [""])[0], "symbol": a["symbol"], "tf": a["tf"], "dir": a["direction"],
                      "entry": a["entry"], "sl": a["stop"], "tps": a["tps"], "t0": last[k] + tf_ms(a["tf"]), "why": a.get("schools") or [],
                      "ctx": {"htf": "with" if wb else "against" if wb is False else None}})
+    record_many(sigs, path)
+    return len(sigs)
+
+
+def record_bpr(symbols, fetch, tfs=("15m", "1h", "4h"), path: Path | None = None) -> int:
+    """BPR (modules/bpr.py) formed on one of the two newest CLOSED candles -> a ledger signal (src "bpr"), plan as known at formation,
+    t0 = the next candle's open. fetch(symbol, tf) -> DataFrame. Returns how many plans were offered."""
+    from modules import bpr as B
+    sigs = []
+    for sym in symbols:
+        for tf in tfs:
+            try:
+                df = fetch(sym, tf)
+                bars = _bars_from_df(df)
+            except Exception:
+                continue
+            if len(bars) < 30:
+                continue
+            h, l_, c = [b[2] for b in bars], [b[3] for b in bars], [b[4] for b in bars]
+            n = len(bars)
+            for z in B.find([b[1] for b in bars], h, l_, c):
+                if not (n - 3 <= z["i2"] <= n - 2):
+                    continue
+                p = B.plan_at_formation(z, h, l_, c)
+                bull = z["side"] > 0
+                sigs.append({"src": "bpr", "sub": "bull" if bull else "bear", "symbol": sym, "tf": tf, "dir": "long" if bull else "short",
+                             "entry": p["entry"], "sl": p["stop"], "tps": p["tps"], "t0": bars[z["i2"]][0] + tf_ms(tf),
+                             "why": ["BPR %s %.6g-%.6g" % ("bull" if bull else "bear", z["lo"], z["hi"])]})
     record_many(sigs, path)
     return len(sigs)

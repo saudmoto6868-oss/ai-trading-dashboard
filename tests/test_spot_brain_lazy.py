@@ -35,6 +35,7 @@ calls.clear()
 r = spot_brain.run("GOLD", "metals", "الدهب", candles=tsb.get, cot=tsb.ct, horizons=("month",))
 assert calls == [], calls
 assert r["horizons_asked"] == ["month"] and r["raw_flow"] is None, r["horizons_asked"]
+assert set(r["horizons"]) == {"month"}, r["horizons"]
 ok = 1
 
 # 2) day only: needs flow + news + setups. COT must NOT be fetched.
@@ -42,6 +43,7 @@ spot_inst.fetch = boom("cot")
 calls.clear()
 r = spot_brain.run("GOLD", "metals", "الدهب", candles=tsb.get, flow=tsb.flow, news_items=[{"title": "x"}], horizons=("day",))
 assert r["horizons_asked"] == ["day"] and r["raw_cot"] is None, r
+assert set(r["horizons"]) == {"day"}, r["horizons"]
 assert "day" in r["horizons"]
 ok += 1
 

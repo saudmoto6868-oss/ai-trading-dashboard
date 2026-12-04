@@ -273,7 +273,7 @@ def _brain(asset: str, cls: str, name: str, holdings_key: str, horizons: tuple =
 
 def _tab_brain(d, px=None, met=None, cr=None, fx=None):
     """The brain runs only after an explicit user request; rendering is read-only."""
-    from modules.spot_ideas import UNIVERSE
+    from modules.spot_universe import UNIVERSE
     uni = list(UNIVERSE)
     a, b = st.columns([4, 1])
     pick = a.selectbox(T("Market", "السوق"), range(len(uni)),

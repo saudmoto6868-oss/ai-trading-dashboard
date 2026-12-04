@@ -1,0 +1,57 @@
+# GitHub -> GitLab mirror (owner 2026-12-04: "GitHub and GitLab must be exactly the same in everything").
+# GitHub is the single source of truth. Every push to main (and to data-store) is copied to the same branch on GitLab.
+# Off until the owner adds two GitHub secrets (Settings -> Secrets and variables -> Actions):
+#   GITLAB_TOKEN = GitLab personal / project access token with write_repository
+#   GITLAB_REPO  = the GitLab project path, e.g. group/ai-trading-dashboard
+# Safety: if GitLab's branch has commits GitHub does not have, they are first saved on GitLab as backup/gitlab-<branch>-<run id>,
+# then the branch is set to GitHub's. Nothing on GitLab is lost. GitLab must allow force push on a protected main
+# (GitLab -> Settings -> Repository -> Protected branches -> main -> "Allowed to force push").
+name: mirror-gitlab
+on:
+  push:
+    branches: [main, data-store]
+  workflow_dispatch:
+concurrency:
+  group: mirror-gitlab-${{ github.ref_name }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the secrets
+        id: cfg
+        env:
+          T: ${{ secrets.GITLAB_TOKEN }}
+          R: ${{ secrets.GITLAB_REPO }}
+        run: |
+          if [ -z "$T" ] || [ -z "$R" ]; then echo "GITLAB_TOKEN / GITLAB_REPO not set: mirror is off (see the top of this file)"; echo "on=0" >> "$GITHUB_OUTPUT"; else echo "on=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+        if: steps.cfg.outputs.on == '1'
+        with:
+          fetch-depth: 0
+      - name: Push to GitLab
+        if: steps.cfg.outputs.on == '1'
+        env:
+          T: ${{ secrets.GITLAB_TOKEN }}
+          R: ${{ secrets.GITLAB_REPO }}
+          B: ${{ github.ref_name }}
+        run: |
+          set -eu
+          URL="https://oauth2:${T}@gitlab.com/${R}.git"
+          git remote add gitlab "$URL"
+          if git fetch -q gitlab "$B" 2>/dev/null; then
+            if git merge-base --is-ancestor FETCH_HEAD HEAD; then
+              echo "GitLab $B is behind GitHub: fast-forward"
+            else
+              BK="backup/gitlab-${B}-${GITHUB_RUN_ID}"
+              echo "GitLab $B has commits GitHub does not have: saving them as $BK first"
+              git push -q gitlab "FETCH_HEAD:refs/heads/$BK"
+            fi
+          else
+            echo "GitLab has no $B yet: creating it"
+          fi
+          git push --force gitlab "HEAD:refs/heads/$B"
+          echo "GitLab $B = GitHub $B ($(git rev-parse --short HEAD))"

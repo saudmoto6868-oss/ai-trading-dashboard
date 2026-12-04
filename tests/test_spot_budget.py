@@ -164,7 +164,7 @@ import modules.spot_page as sp, tempfile, streamlit as st
 from modules.spot_store import LocalStore
 sp.STORE = LocalStore(tempfile.mkdtemp())
 row = {"school": "ew", "name": "EW wave 2", "side": "buy", "tf": "1d", "entry": (99.0, 101.0), "stop": 95.0, "target": 120.0, "ev_label": "-", "why": "test", "price": 100.0}
-sp._board_scan = lambda assets: ([dict(row, asset=a) for a in assets[:2]], [])
+sp._board_scan = lambda assets: ([dict(row, asset=a) for a in ("BTCUSDT", "ETHUSDT")], [])
 sp._lab_ok = lambda r: True
 st.session_state["sg_on"] = True
 st.session_state["sp_tab"] = 12

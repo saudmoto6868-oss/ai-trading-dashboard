@@ -43,7 +43,7 @@ def _f(x):
 
 
 def _levels(r: dict, px: float) -> dict:
-    """Entry zone / stop / target for one timeframe read (bullish OB / FVG / OTE below, swing high / range top above)."""
+    """Entry zone, invalidation and up to three structural targets for one timeframe read."""
     if not r or not r.get("ok"):
         return {}
     atr = r["atr"] or px * 0.02
@@ -58,11 +58,15 @@ def _levels(r: dict, px: float) -> dict:
     else:
         lo, hi = px - atr, px
     stop = lo - 0.8 * atr
-    highs = sorted(p for _, p, k in r.get("piv", []) if k == "H" and p > px * 1.005)
-    tgt = next((t for t in highs if (t - (lo + hi) / 2) >= 1.5 * ((lo + hi) / 2 - stop)), None) or (dr.get("hi") if dr and dr.get("hi", 0) > px else None)
-    e = (lo + hi) / 2
-    rr = (tgt - e) / (e - stop) if tgt and e > stop else None
-    return {"entry": (lo, hi), "stop": stop, "target": tgt, "rr": rr}
+    entry = (lo + hi) / 2
+    risk = entry - stop
+    candidates = {float(p) for _, p, kind in r.get("piv", []) if kind == "H" and p > px * 1.005}
+    if dr.get("hi") and dr["hi"] > px * 1.005:
+        candidates.add(float(dr["hi"]))
+    targets = [t for t in sorted(candidates) if risk > 0 and (t - entry) / risk >= 1.5][:3]
+    target = targets[0] if targets else None
+    rr = (target - entry) / risk if target is not None and risk > 0 else None
+    return {"entry": (lo, hi), "stop": stop, "target": target, "targets": targets, "rr": rr}
 
 
 TF_HZ = {"4h": "day", "1d": "week", "1w": "month", "1mo": "year"}

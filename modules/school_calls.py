@@ -105,7 +105,7 @@ def gann_call(rows, recent=3):
     return None
 
 
-PATTERN_ORDER = ("cp_hs", "cp_ihs", "cp_multi_top", "cp_multi_bottom", "cp_dbl_top", "cp_dbl_bottom", "cp_cup_handle",
+PATTERN_ORDER = ("cp_hs", "cp_ihs", "cp_diamond_top", "cp_diamond_bottom", "cp_island_top", "cp_island_bottom", "cp_multi_top", "cp_multi_bottom", "cp_dbl_top", "cp_dbl_bottom", "cp_cup_handle",
                  "cp_round_bottom", "cp_flag_bull", "cp_flag_bear", "cp_pennant_bull", "cp_pennant_bear", "cp_wedge_up", "cp_wedge_dn",
                  "cp_tri_asc", "cp_tri_desc", "cp_channel_up", "cp_channel_dn")
 

@@ -39,6 +39,17 @@ shapes = [shape([80, 100, 90, 100, 88], [30, 12, 12, 10]),
           shape([110, 100, 92, 90, 92, 100, 109.5, 105, 107], [5, 15, 10, 10, 15, 15, 6, 5]),
           shape([110, 100, 92, 90, 92, 100, 109.5], [5, 15, 10, 10, 15, 15]),
           shape([100, 98, 101, 99, 100, 99, 100, 99, 100, 125, 124, 121, 123, 122, 122.5], [15] * 8 + [8, 3, 3, 3, 3, 3])]
+
+
+def island(up):   # gap into a 4-bar island, then a gap out of it
+    s = shape([90, 100] if up else [110, 100], [60]); p = s[-1][2]; g = 3 if up else -3
+    return s + [[p + g + 0.5, p + g - 0.5, p + g, p + g]] * 4 + [[p + 0.5, p - 0.5, p, p]]
+
+
+shapes += [shape([100, 100], [40])[:-1] + shape([100, 103, 98, 105, 95, 107, 93, 100], [8, 10, 10, 10, 10, 10, 8]),   # megaphone
+           shape([80, 100, 95, 104, 91, 101, 96, 99.5, 94], [30, 8, 8, 10, 10, 8, 8, 6]),                            # diamond top
+           shape([120, 100, 105, 96, 109, 99, 104, 100.5, 106], [30, 8, 8, 10, 10, 8, 8, 6]),                        # diamond bottom
+           island(True), island(False)]
 cases += shapes
 out = subprocess.run(["node", "-e", js], input=json.dumps([[r[:3] for r in cs] for cs in cases]), capture_output=True, text=True, timeout=120)
 assert out.returncode == 0, out.stderr
@@ -56,5 +67,6 @@ for i, (cs, jr) in enumerate(zip(cases, jsr)):
             assert np.allclose([float(x) for x in a], b, rtol=1e-6, atol=1e-6), (i, k, a, b)
 assert not bad, bad[:3]
 assert len(found) >= 5, found
-assert {"cp_dbl_top", "cp_flag_bull", "cp_flag_bear", "cp_cup_handle", "cp_round_bottom"} <= set(found), found
+assert {"cp_dbl_top", "cp_flag_bull", "cp_flag_bear", "cp_cup_handle", "cp_round_bottom", "cp_broadening",
+        "cp_diamond_top", "cp_diamond_bottom", "cp_island_top", "cp_island_bottom"} <= set(found), found
 print("test_chart_patterns_js_parity: OK", len(cases), "cases", found)

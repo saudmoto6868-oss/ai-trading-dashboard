@@ -1013,11 +1013,11 @@ Object.assign(CandleChart.prototype, {
     for (let i = 0; i < hs.length; i++) if (Math.hypot(hs[i].x-x, hs[i].y-y) < 8) return {h:i};
     const cg = this.cgrip(d, hs); if (cg && Math.hypot(cg.x-x, cg.y-y) < 9) return {body:1};
     const seg = (x1,y1,x2,y2) => { const dx = x2-x1, dy = y2-y1, L = dx*dx+dy*dy || 1, u = Math.max(0, Math.min(1, ((x-x1)*dx+(y-y1)*dy)/L)); return Math.hypot(x1+u*dx-x, y1+u*dy-y) < 6; };
-    if (["fibext","fibchan","fibtime","fibfan","gannfan","gann12","regch"].includes(d.type)) return hs.some((h, i) => i && seg(hs[i-1].x, hs[i-1].y, h.x, h.y)) ? {body:1} : null;
+    if (["fibext","fibchan","fibtime","fibfan","gannfan","gann12","regch","fibarc","fibspiral","fibspeed","gannbox"].includes(d.type)) return hs.some((h, i) => i && seg(hs[i-1].x, hs[i-1].y, h.x, h.y)) ? {body:1} : null;
     if (d.type === "cross") return (Math.abs(hs[0].x - x) < 6 || Math.abs(hs[0].y - y) < 6) ? {body:1} : null;
     if (d.type === "ellipse"){ const cx = (hs[0].x+hs[1].x)/2, cy = (hs[0].y+hs[1].y)/2, rx = Math.abs(hs[0].x-hs[1].x)/2 + 4, ry = Math.abs(hs[0].y-hs[1].y)/2 + 4; return (((x-cx)/rx)**2 + ((y-cy)/ry)**2 <= 1) ? {body:1} : null; }
     if (d.type === "triangle") return (this.inPoly(hs, x, y) || hs.some((h, i) => seg(h.x, h.y, hs[(i+1) % hs.length].x, hs[(i+1) % hs.length].y))) ? {body:1} : null;
-    if (d.type === "pitchfork"){ if (hs.length < 3) return seg(hs[0].x,hs[0].y,hs[1].x,hs[1].y) ? {body:1} : null; return (this.pfLines(hs).some(l => seg(l[0],l[1],l[2],l[3])) || seg(hs[1].x,hs[1].y,hs[2].x,hs[2].y)) ? {body:1} : null; }
+    if (d.type === "pitchfork"){ if (hs.length < 3) return seg(hs[0].x,hs[0].y,hs[1].x,hs[1].y) ? {body:1} : null; return (this.pfLines(hs, d.pfm).some(l => seg(l[0],l[1],l[2],l[3])) || seg(hs[1].x,hs[1].y,hs[2].x,hs[2].y)) ? {body:1} : null; }
     if (d.type === "callout"){ const w = d._w || 60, h = d._h || 20; return ((x >= hs[1].x-2 && x <= hs[1].x+w && Math.abs(y-hs[1].y) < h/2+3) || seg(hs[0].x,hs[0].y,hs[1].x,hs[1].y)) ? {body:1} : null; }
     if (d.type === "plabel"){ const w = d._w || 50; return (x >= hs[0].x-2 && x <= hs[0].x+w+9 && Math.abs(y-hs[0].y) < 10) ? {body:1} : null; }
     if (d.type === "arrup" || d.type === "arrdn" || d.type === "flag") return Math.hypot(hs[0].x-x, hs[0].y + (d.type === "arrup" ? 11 : d.type === "arrdn" ? -11 : -13) - y) < 15 ? {body:1} : null;
@@ -1047,8 +1047,8 @@ Object.assign(CandleChart.prototype, {
     return {x:hs.reduce((a,h) => a + h.x, 0)/hs.length, y:hs.reduce((a,h) => a + h.y, 0)/hs.length};
   },
   inPoly(hs, x, y){ let r = false; for (let i = 0, j = hs.length-1; i < hs.length; j = i++){ if ((hs[i].y > y) !== (hs[j].y > y) && x < (hs[j].x-hs[i].x)*(y-hs[i].y)/(hs[j].y-hs[i].y) + hs[i].x) r = !r; } return r; },
-  pfLines(hs){   // Andrews pitchfork: median line from the pivot through the middle of B-C, and two parallels through B and C, all extended
-    const A = hs[0], B = hs[1], C = hs[2], M = {x:(B.x + C.x)/2, y:(B.y + C.y)/2}, vx = M.x - A.x, vy = M.y - A.y; if (!vx && !vy) return [];
+  pfLines(hs, m){   // Andrews pitchfork: median line from the pivot through the middle of B-C, and two parallels through B and C, all extended. m = "schiff" (pivot moved half way to B in price) / "mod" (modified Schiff: half way in price and time)
+    const A0 = hs[0], B = hs[1], C = hs[2], A = m === "schiff" ? {x:A0.x, y:(A0.y + B.y)/2} : m === "mod" ? {x:(A0.x + B.x)/2, y:(A0.y + B.y)/2} : A0, M = {x:(B.x + C.x)/2, y:(B.y + C.y)/2}, vx = M.x - A.x, vy = M.y - A.y; if (!vx && !vy) return [];
     return [[A, M], [B, {x:B.x + vx, y:B.y + vy}], [C, {x:C.x + vx, y:C.y + vy}]].map(([a, b]) => { const e = this.rayEnd(a.x, a.y, b.x, b.y); return [a.x, a.y, e.x, e.y]; });
   },
   chanOff(d){ const a = d.pts[0], b = d.pts[1], c = d.pts[2], dt = b.t-a.t || 1; return c.p - (a.p + (b.p-a.p)*(c.t-a.t)/dt); },
@@ -1089,7 +1089,7 @@ Object.assign(CandleChart.prototype, {
     else if (t === "brush"){ const d = {id, type:t, pts:[{t:q.t, p:q.p}]}; this.draws.push(d); this.creating = d; }
     else if (t === "hline"){ const d = {id, type:t, pts:[{t:q.t, p:q.p}]}; this.draws.push(d); this.sel = d; this.saveDraws(); this.setTool("cur"); }
     else if (t === "text"){ const d = {id, type:t, txt:"", pts:[{t:q.t, p:q.p}]}; this.draws.push(d); this.sel = d; this.setTool("cur"); this.draw(); this.openEditor(d); return true; }
-    else if (t === "trend" || t === "info" || t === "extline" || t === "ellipse" || t === "triangle" || t === "pitchfork" || t === "callout" || t === "fib" || t === "fibext" || t === "fibchan" || t === "fibtime" || t === "fibfan" || t === "gannfan" || t === "gann12" || t === "regch" || t === "wave" || t === "rect" || t === "channel" || t === "ray" || t === "arrow" || t === "measure" || t === "prange" || t === "drange"){ const d = {id, type:t === "info" || t === "extline" ? "trend" : t, pts:[{t:q.t, p:q.p}, {t:q.t, p:q.p}]}; if (t === "info") d.info = true; if (t === "extline"){ d.extL = true; d.extR = true; } if (t === "callout") d.txt = ""; if (t === "fib") d.lv = (FIB_PRESETS[this.fibPreset] || FIB_PRESETS.Retracement).slice(); this.draws.push(d); this.creating = d; }
+    else if (t === "trend" || t === "info" || t === "extline" || t === "ellipse" || t === "triangle" || t === "pitchfork" || t === "callout" || t === "fib" || t === "fibext" || t === "fibchan" || t === "fibtime" || t === "fibfan" || t === "gannfan" || t === "gann12" || t === "regch" || t === "fibarc" || t === "fibspiral" || t === "fibspeed" || t === "gannbox" || t === "wave" || t === "rect" || t === "channel" || t === "ray" || t === "arrow" || t === "measure" || t === "prange" || t === "drange"){ const d = {id, type:t === "info" || t === "extline" ? "trend" : t, pts:[{t:q.t, p:q.p}, {t:q.t, p:q.p}]}; if (t === "info") d.info = true; if (t === "extline"){ d.extL = true; d.extR = true; } if (t === "callout") d.txt = ""; if (t === "fib") d.lv = (FIB_PRESETS[this.fibPreset] || FIB_PRESETS.Retracement).slice(); this.draws.push(d); this.creating = d; }
     else if (t === "long" || t === "short"){
       const a = this.avgRange()*1.5, dir = t === "long" ? 1 : -1, d = {id, type:t, t0:q.t, t1:q.t + this.secMs()*25, entry:q.p, stop:q.p - dir*a, tp:q.p + dir*a*2};
       this.draws.push(d); this.sel = d; this.saveDraws(); this.setTool("cur");
@@ -1737,7 +1737,7 @@ Object.assign(CandleChart.prototype, {
     this.editor = {d, box};
     const NAMES = {trend:Lg("Trend line","خط اتجاه"), hline:Lg("Horizontal line","خط أفقي"), vline:Lg("Vertical line","خط رأسي"), ray:Lg("Ray","شعاع"), arrow:Lg("Arrow","سهم"), rect:Lg("Rectangle","مستطيل"),
       channel:Lg("Channel","قناة"), text:Lg("Text note","ملاحظة نصية"), fib:Lg("Fibonacci","فيبوناتشي"), wave:Lg("Elliott wave","موجات إليوت"), measure:Lg("Measure","قياس"), prange:Lg("Price range","مدى سعر"),
-      drange:Lg("Date range","مدى زمن"), brush:Lg("Brush","فرشاة"), ellipse:Lg("Ellipse","قطع ناقص"), triangle:Lg("Triangle","مثلث"), pitchfork:Lg("Andrews pitchfork","شوكة أندروز"), fibext:Lg("Fib extension (3 points)","امتداد فيبوناتشي (3 نقاط)"), fibchan:Lg("Fib channel","قناة فيبوناتشي"), fibtime:Lg("Fib time zones","مناطق فيبوناتشي الزمنية"), fibfan:Lg("Fib fan","مروحة فيبوناتشي"), gannfan:Lg("Gann fan","مروحة جان"), gann12:Lg("Gann square of 12","مربع جان 12"), regch:Lg("Regression channel","قناة الانحدار"), callout:Lg("Callout","تعليق"), plabel:Lg("Price label","علامة سعر"), arrup:Lg("Arrow up","سهم لأعلى"), arrdn:Lg("Arrow down","سهم لأسفل"), flag:Lg("Flag","علم"), cross:Lg("Cross line","خط متقاطع"), long:Lg("Long position","صفقة شراء"), short:Lg("Short position","صفقة بيع")};
+      drange:Lg("Date range","مدى زمن"), brush:Lg("Brush","فرشاة"), ellipse:Lg("Ellipse","قطع ناقص"), triangle:Lg("Triangle","مثلث"), pitchfork:Lg("Andrews pitchfork","شوكة أندروز"), fibext:Lg("Fib extension (3 points)","امتداد فيبوناتشي (3 نقاط)"), fibchan:Lg("Fib channel","قناة فيبوناتشي"), fibtime:Lg("Fib time zones","مناطق فيبوناتشي الزمنية"), fibfan:Lg("Fib fan","مروحة فيبوناتشي"), gannfan:Lg("Gann fan","مروحة جان"), gann12:Lg("Gann square of 12","مربع جان 12"), regch:Lg("Regression channel","قناة الانحدار"), fibarc:Lg("Fib arcs","أقواس فيبوناتشي"), fibspiral:Lg("Fib spiral","حلزون فيبوناتشي"), fibspeed:Lg("Fib speed resistance fan","مروحة سرعة فيبوناتشي"), gannbox:Lg("Gann box","صندوق جان"), callout:Lg("Callout","تعليق"), plabel:Lg("Price label","علامة سعر"), arrup:Lg("Arrow up","سهم لأعلى"), arrdn:Lg("Arrow down","سهم لأسفل"), flag:Lg("Flag","علم"), cross:Lg("Cross line","خط متقاطع"), long:Lg("Long position","صفقة شراء"), short:Lg("Short position","صفقة بيع")};
     const head = el("div", "dph"); head.append(el("b", null, NAMES[d.type] || d.type)); const xb = el("button", null, "✕"); xb.title = Lg("close","إغلاق"); xb.onclick = () => this.closeEditor(); head.append(xb); box.append(head);
     const row = (label, ...kids) => { const r = el("div", "dpr"); r.append(el("span", null, label)); kids.forEach(k => r.append(k)); box.append(r); return r; };
     const color = (get, put, def) => { const ci = el("input"); ci.type = "color"; ci.value = get() || def; ci.oninput = () => set(() => put(ci.value)); return ci; };
@@ -1771,6 +1771,22 @@ Object.assign(CandleChart.prototype, {
         const ex = el("div"); ex.style.cssText = "display:flex;gap:4px;align-items:center;white-space:nowrap"; ex.append(l, el("span", null, Lg("left","يسار")), r, el("span", null, Lg("right","يمين")));
         ex.querySelectorAll("span").forEach(z => { z.style.minWidth = "0"; z.style.margin = "0 6px 0 0"; });
         row(Lg("Extend","تمديد"), ex);
+      }
+      const FDEF = {fib:FIB_PRESETS.Retracement, fibext:[0,.382,.618,1,1.272,1.618,2,2.618], fibchan:[0,.618,1,1.618,2.618], fibfan:[0,.382,.5,.618], fibarc:[.382,.5,.618,1], fibspeed:[.382,.5,.618], fibtime:[0,1,2,3,5,8,13,21,34,55,89]};
+      if (FDEF[d.type]){   // Fibonacci options: own levels (comma list), labels, extend left
+        const li = el("input"); li.type = "text"; li.value = (d.lv || FDEF[d.type]).join(", "); li.style.width = "150px"; li.onkeydown = e => e.stopPropagation();
+        li.onchange = () => set(() => { const v = li.value.split(/[\s,;]+/).filter(x => x !== "").map(Number).filter(x => isFinite(x)); if (v.length) d.lv = v; else delete d.lv; });
+        const rs = el("button", null, Lg("reset","افتراضي")); rs.onclick = () => { set(() => { delete d.lv; }); li.value = FDEF[d.type].join(", "); };
+        row(Lg("Levels","المستويات"), li, rs);
+        if (d.type === "fib"){
+          const lm = el("select"); [["both", Lg("level + price","النسبة + السعر")], ["price", Lg("price","السعر")], ["pct", Lg("percent","نسبة %")]].forEach(([k, t]) => { const o = el("option", null, t); o.value = k; lm.append(o); });
+          lm.value = d.lm || "both"; lm.onchange = () => set(() => { d.lm = lm.value; }); row(Lg("Label","العنوان"), lm);
+          const xl = el("input"); xl.type = "checkbox"; xl.checked = !!d.extL; xl.onchange = () => set(() => { d.extL = xl.checked; }); row(Lg("Extend left","تمديد لليسار"), xl);
+        }
+      }
+      if (d.type === "pitchfork"){
+        const pm = el("select"); [["", Lg("Andrews","أندروز")], ["schiff", Lg("Schiff","شيف")], ["mod", Lg("Modified Schiff","شيف معدّل")]].forEach(([k, t]) => { const o = el("option", null, t); o.value = k; pm.append(o); });
+        pm.value = d.pfm || ""; pm.onchange = () => set(() => { if (pm.value) d.pfm = pm.value; else delete d.pfm; }); row(Lg("Type","النوع"), pm);
       }
       if (["trend", "measure", "prange", "drange", "hline", "wave", "fib"].includes(d.type)){
         const lb = el("input"); lb.type = "checkbox"; lb.checked = !d.noLbl; lb.onchange = () => set(() => { d.noLbl = !lb.checked; });
@@ -1871,10 +1887,10 @@ Object.assign(CandleChart.prototype, {
       } else if (d.type === "triangle"){
         const tg = d.color || "#ff9800"; c.beginPath(); hs.forEach((h, i) => i ? c.lineTo(h.x,h.y) : c.moveTo(h.x,h.y)); c.closePath();
         c.fillStyle = this.fillOf(d, tg, "24", "rgba(255,152,0,.14)"); c.fill(); c.strokeStyle = tg; c.lineWidth = d.w || 1.2; c.setLineDash(this.dashOf(d)); c.stroke(); c.setLineDash([]);
-      } else if (["fibext","fibchan","fibtime","fibfan","gannfan","gann12","regch"].includes(d.type)){ this.paintFibTool(c, d, hs, dec, lab);
+      } else if (["fibext","fibchan","fibtime","fibfan","gannfan","gann12","regch","fibarc","fibspiral","fibspeed","gannbox"].includes(d.type)){ this.paintFibTool(c, d, hs, dec, lab);
       } else if (d.type === "pitchfork"){
         const pc = d.color || "#b57cff"; c.strokeStyle = pc; c.lineWidth = d.w || 1.3; c.setLineDash(this.dashOf(d)); c.beginPath();
-        if (hs.length < 3){ c.moveTo(hs[0].x,hs[0].y); c.lineTo(hs[1].x,hs[1].y); } else this.pfLines(hs).forEach(l => { c.moveTo(l[0],l[1]); c.lineTo(l[2],l[3]); });
+        if (hs.length < 3){ c.moveTo(hs[0].x,hs[0].y); c.lineTo(hs[1].x,hs[1].y); } else this.pfLines(hs, d.pfm).forEach(l => { c.moveTo(l[0],l[1]); c.lineTo(l[2],l[3]); });
         c.stroke(); if (hs.length > 2){ c.setLineDash([4,3]); c.lineWidth = 1; c.beginPath(); c.moveTo(hs[1].x,hs[1].y); c.lineTo(hs[2].x,hs[2].y); c.stroke(); } c.setLineDash([]);
       } else if (d.type === "callout"){
         const fs = d.fs || 11, lines = String(d.txt || (this.editor && this.editor.d === d ? " " : "Note")).split("\n"), cc = d.color || "#f0b90b"; c.font = fs+"px sans-serif"; c.textAlign = "left";
@@ -1897,10 +1913,10 @@ Object.assign(CandleChart.prototype, {
         hs.forEach((h,i) => { const up = i === 0 ? (hs[1] ? hs[1].y > h.y : true) : (hs[i-1].y > h.y); const lo = i % 2 === 0;
           c.fillStyle = wc; c.beginPath(); c.arc(h.x,h.y,3,0,6.3); c.fill(); lab(String(i), h.x-4, h.y + (up ? 10 : -10), wc); });
       } else if (d.type === "fib"){
-        const a = d.pts[0], b = d.pts[1], xs = Math.min(hs[0].x, hs[1].x), cols = ["#848e9c","#f6465d","#ff9800","#0ecb81","#26c6da","#4aa3ff","#a855f7","#f0b90b"];
+        const a = d.pts[0], b = d.pts[1], xs = d.extL ? 0 : Math.min(hs[0].x, hs[1].x), cols = ["#848e9c","#f6465d","#ff9800","#0ecb81","#26c6da","#4aa3ff","#a855f7","#f0b90b"];
         (d.lv || FIB_PRESETS.Retracement).forEach((L,i) => {
           const pr = b.p - (b.p-a.p)*L, y = this.yp(pr); const col = d.color || (L < 0 ? "#0ecb81" : L > 1 ? "#f6465d" : cols[i % cols.length]); c.strokeStyle = col; c.lineWidth = d.w || 1; c.beginPath(); c.moveTo(xs,y); c.lineTo(this.PR,y); c.stroke();
-          lab(L+"  "+pr.toFixed(dec), xs+3, y-8, col);
+          lab(d.lm === "price" ? pr.toFixed(dec) : d.lm === "pct" ? (L*100).toFixed(1)+"%" : L+"  "+pr.toFixed(dec), xs+3, y-8, col);
         });
         c.lineWidth = 1.5; c.strokeStyle = "rgba(234,236,239,.35)"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(hs[0].x,hs[0].y); c.lineTo(hs[1].x,hs[1].y); c.stroke(); c.setLineDash([]);
       } else if (d.type === "long" || d.type === "short"){

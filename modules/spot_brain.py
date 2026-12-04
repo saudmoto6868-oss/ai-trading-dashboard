@@ -246,7 +246,8 @@ def run(asset: str, cls: str, name: str, candles=None, holdings=None, news_items
         from modules import spot_setups
         from modules.spot_data import _cached
         setups = _cached(("sp_setups", asset, cls, cache_key,
-                          ((hash(repr(fl)) if fl is not None else None), (hash(repr(ct)) if ct is not None else None)), 300, lambda: spot_setups.scan(b, fl, ct))
+                          hash(repr(fl)) if fl is not None else None,
+                          hash(repr(ct)) if ct is not None else None), 300, lambda: spot_setups.scan(b, fl, ct))
 
     out = think(b, fl, ct, nt, ideas, holdings, setups, horizons=want)
     out.update({"name": name, "cls": cls, "bundle": b, "raw_flow": fl, "raw_cot": ct, "log": log,

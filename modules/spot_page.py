@@ -888,7 +888,8 @@ def _tab_alerts(d, px):
             save(d)
             st.success(T(f"Sent {sent}.", f"اتبعت {sent}."))
     if d["alerts"]:
-        st.dataframe(pd.DataFrame([{**a, "now": px.get(a["asset"])} for a in d["alerts"]]), hide_index=True, width="stretch")
+        from modules import spot_alerts_view
+        st.iframe(spot_alerts_view.render(d["alerts"], {k: px.get(k) for k in {a["asset"] for a in d["alerts"]}}), height=460, alt="Spot alerts")
         a, b = st.columns(2)
         sel = a.selectbox(T("Alert", "التنبيه"), [x["id"] for x in d["alerts"]], key="sp_alsel",
                           format_func=lambda i: next(f"{x['asset']} {x['kind']} {x['price']:,.4g}" for x in d["alerts"] if x["id"] == i))

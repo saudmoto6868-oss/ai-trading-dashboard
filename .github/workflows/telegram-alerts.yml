@@ -46,6 +46,14 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -m modules.tclass_cron
+      - name: Read the permanent memory (data-store branch, written by the app - modules/gh_store.py; skipped while it does not exist)
+        if: always()
+        run: |
+          mkdir -p data/ledger data/journal
+          if git fetch --depth=1 origin data-store 2>/dev/null; then
+            git show FETCH_HEAD:ledger/signals.json > data/ledger/signals.json 2>/dev/null || rm -f data/ledger/signals.json
+            git show FETCH_HEAD:journal/trades.json > data/journal/trades.json 2>/dev/null || rm -f data/journal/trades.json
+          fi
       - name: Brain (event heads-ups, setup alerts, Top 7 of the day, daily review) - modules/brain_cron.py
         if: always()
         env:

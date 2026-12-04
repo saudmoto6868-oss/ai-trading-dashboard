@@ -3,7 +3,7 @@ const { chromium } = require("playwright");
 (async () => {
   const { execSync } = require("child_process");
   const mk = th => execSync(`python3 -c "from modules.header_bar import build_header_html as b;import sys;sys.stdout.write(b('',[],[],theme='${th}',theme_vars={}))"`, { cwd: process.cwd(), env: { ...process.env, PYTHONPATH: "/tmp/stlib" }, maxBuffer: 1 << 26 }).toString();
-  const br = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium-1194/chrome-linux/chrome" }); const out = {}; let errors = 0;
+  const br = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }).catch(() => chromium.launch()); const out = {}; let errors = 0;
   for (const th of ["deerflow", "classic"]) {
     const pg = await br.newPage({ viewport: { width: 1300, height: 70 } }); pg.on("pageerror", () => errors++);
     await pg.route("**/*", r => r.request().url().startsWith("http") ? r.abort() : r.continue());

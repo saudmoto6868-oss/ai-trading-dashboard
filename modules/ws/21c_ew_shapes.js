@@ -139,9 +139,15 @@ Object.assign(CandleChart.prototype, {
     if (!w || !w.pts || w.pts.length < 2) return;
     const k = String(w.pts.length - 1);
     const t = EW_WAVE_TEXT[k]; if (!t) return;
-    this.indNote(c, n, Lg("Now: ", "دلوقتي: ") + Lg(t[0], t[1]));
+    const dg = ewDegree(this.tf), sub = ewDegree(this.tf, 1);
+    this.indNote(c, n, "[" + Lg(dg[0], dg[1]) + "] " + Lg("Now: ", "دلوقتي: ") + Lg(t[0], t[1]) + Lg(" · waves inside: ", " · الموجات جوه: ") + Lg(sub[0], sub[1]));
   }
 });
+/* Elliott degrees by chart timeframe (a common mapping, not a fixed standard): the main count gets the degree of its timeframe, the waves inside it one degree lower. */
+const EW_DEGREES = [["Subminuette","سب مينيوت"],["Minuette","مينيوت"],["Minute","مينت"],["Minor","ماينور"],["Intermediate","إنترميديت"],["Primary","برايماري"],["Cycle","سايكل"],["Supercycle","سوبر سايكل"]];
+function ewDegree(tf, lower){ const r = String(tf || ""), t = r.toLowerCase();
+  const i = r === "1M" || /^(1mo|1mth|1month)$/.test(t) ? 6 : /^1y$/.test(t) ? 7 : t === "1w" ? 5 : /^(1d|3d)$/.test(t) ? 4 : /^(2|4|6|12)h$/.test(t) ? 3 : /^1h$/.test(t) ? 2 : /^(15|30)m$/.test(t) ? 1 : /^(1|3|5)m$/.test(t) ? 0 : 3;
+  return EW_DEGREES[Math.max(0, i - (lower ? 1 : 0))]; }
 /* EWEXPL-END */
 Object.assign(CandleChart.prototype, {
   ewZZ(){   // zig-zag pivots of the main Elliott swing size, cached per data state (length, last close, timeframe)
@@ -292,7 +298,48 @@ Object.assign(CandleChart.prototype, {
     c.textAlign = "left"; c.textBaseline = "top"; c.fillStyle = "#f0b90b"; c.fillText(title, x0 + 5, y0 + 2);
     c.fillStyle = "#c9d1d9"; lines.forEach((t, i) => c.fillText(t, x0 + 5, y0 + 13 + i*lh, W - 8));
     c.restore();
-  }
+  },
+  paintChartPat(c, py){   // chart patterns (cpFind = patterns.py): lines + name + textbook bias; not a tested edge
+    const d = this.data, n = d.length; if (n < 60) return; const k = n + ":" + d[n-1].c; if (!this._cp || this._cp.k !== k) this._cp = {k, v:cpFind(d)};
+    const ids = Object.keys(this._cp.v); if (!ids.length){ this.indNote(c, 9, Lg("Chart patterns: none on this timeframe now", "شارت باترنز: مفيش نموذج على الفريم ده دلوقتي")); return; }
+    c.save(); c.beginPath(); c.rect(0, 0, this.PR, this.PB); c.clip(); c.lineWidth = 1.6; c.font = "bold 10px sans-serif"; c.textAlign = "right";
+    ids.forEach((id, q) => { const nm = CP_NAMES[id] || [id, id, null], col = nm[2] === "buy" ? "#0ecb81" : nm[2] === "sell" ? "#f6465d" : "#ffc107";
+      c.strokeStyle = col; c.globalAlpha = .85; this._cp.v[id].forEach(([i0, p0, i1, p1]) => { c.beginPath(); c.moveTo(this.x(i0), py(p0)); c.lineTo(this.x(i1), py(p1)); c.stroke(); });
+      const L = this._cp.v[id][this._cp.v[id].length - 1]; c.fillStyle = col; c.globalAlpha = 1;
+      c.fillText(Lg(nm[0], nm[1]) + (nm[2] ? " · " + (nm[2] === "buy" ? Lg("buy bias", "ميل شراء") : Lg("sell bias", "ميل بيع")) : "") + " · " + Lg("textbook, not tested", "من الكتب، مش متختبر"),
+        Math.min(this.PR - 4, this.x(L[2])), py(L[3]) - 6 - 12*q); });
+    c.restore();
+  },
+  paintSchoolTrade(c, py, dec, school){   // Elliott / Gann daily-call rule on this chart's bars (same rules as modules/school_calls.py); a rule to test, not evidence
+    const d = this.data, n = d.length; if (n < 60) return; const k = n + ":" + d[n-1].c; this._sc = this._sc || {};
+    if (!this._sc[school] || this._sc[school].k !== k) this._sc[school] = {k, v:schoolCall(d, school)};
+    const pl = this._sc[school].v; if (!pl) return;
+    const long_ = pl.dir === "long", tag = school === "elliott" ? Lg("Elliott", "إليوت") : Lg("Gann", "جان"), F = v => Number(v).toFixed(dec);
+    const x0 = Math.max(0, this.x(n-1) - (school === "elliott" ? 40 : 220)), w = Math.max(60, Math.min(170, this.PR - x0 - 4));
+    c.save(); c.beginPath(); c.rect(0, 0, this.PR, this.PB); c.clip(); c.font = "bold 9px ui-monospace,Menlo,Consolas,monospace"; c.textAlign = "left";
+    const yE = py(pl.entry), yS = py(pl.stop), yT = py(pl.tps[0]);
+    c.globalAlpha = .1; c.fillStyle = "#0ecb81"; c.fillRect(x0, Math.min(yE, yT), w, Math.abs(yT - yE)); c.fillStyle = "#f6465d"; c.fillRect(x0, Math.min(yE, yS), w, Math.abs(yS - yE)); c.globalAlpha = .9;
+    [[pl.entry, "#4aa3ff", "ENTRY "], [pl.stop, "#f6465d", "SL "], [pl.tps[0], "#0ecb81", "TP 1.5R "]].forEach(([v, cl, tx]) => { const y = py(v); c.strokeStyle = cl; c.setLineDash([3,3]); c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + w, y); c.stroke(); c.setLineDash([]); c.fillStyle = cl; c.fillText(tx + F(v), x0 + 2, y + (v === pl.entry ? 11 : -3)); });
+    c.fillStyle = long_ ? "#0ecb81" : "#f6465d"; c.fillText((long_ ? "▲ " : "▼ ") + tag + " · " + (long_ ? Lg("possible BUY", "شراء محتمل") : Lg("possible SELL", "بيع محتمل")) + " · " + Lg("rule, not evidence", "قاعدة، مش دليل"), x0 + 2, Math.min(yE, yS, yT) - 6);
+    c.fillStyle = "#cfd6dd"; c.font = "9px ui-monospace,Menlo,Consolas,monospace"; c.fillText(pl.why, x0 + 2, Math.max(yE, yS, yT) + 12);
+    c.restore();
+  },
 });
 function EWShape_AR_OR_EN(name){ const AR = {zigzag:"زيجزاج ABC", regular_flat:"فلات عادي", expanded_flat:"فلات ممتد", running_flat:"فلات جاري", impulse:"دافعة 1-5", ending_diagonal:"دياجونال نهائي", leading_diagonal:"دياجونال بادئ", contracting:"مثلث متقارب", expanding:"مثلث متسع", double_zigzag:"زيجزاج مزدوج", double_three:"ثلاثي مزدوج", double_combo:"مركب W-X-Y", triple_zigzag:"زيجزاج ثلاثي", triple_three:"ثلاثي ثلاثي", triple_combo:"ثلاثي مركب"}; return Lg(name.replace(/_/g," "), AR[name] || name); }
 /* EWMTF-END */
+
+function schoolCall(d, school){   // mirrors modules/school_calls.py: Elliott golden zone (0.618-0.786 of the last leg) / Gann 1x1 cross from the newest swing; target 1.5 R
+  const n = d.length; if (n < 60) return null; const z = harmZigzag(d, zzDev(d, 4, 0.002, 0.04), 3); if (!z.length) return null;
+  const close = d[n-1].c, mk = (side, entry, stop, why) => { const r = Math.abs(entry - stop); if (!(r > 0) || (side === "long" ? !(stop < entry) : !(stop > entry))) return null;
+    return {dir:side, entry, stop, tps:[side === "long" ? entry + 1.5*r : entry - 1.5*r], why}; };
+  if (school === "elliott"){ if (z.length < 2) return null; const a = z[z.length-2], b = z[z.length-1], leg = b.p - a.p; if (!leg) return null;
+    for (let j = b.i + 1; j < n; j++){ if (leg > 0 ? d[j].l <= a.p : d[j].h >= a.p) return null; }
+    const r = (b.p - close)/leg; if (r < .618*.97 || r > .786*1.03) return null;
+    return mk(leg > 0 ? "long" : "short", close, leg > 0 ? a.p - .02*Math.abs(leg) : a.p + .02*Math.abs(leg), Lg("golden zone ", "منطقة ذهبية ") + r.toFixed(3)); }
+  if (school === "gann"){ const m = Math.min(50, n); let s = 0; for (let k = n - m; k < n; k++) s += d[k].h - d[k].l; const u = s/m; if (!(u > 0)) return null;
+    for (const q of z.slice(-2).reverse()){ const up = q.k === "L", line = j => up ? q.p + u*(j - q.i) : q.p - u*(j - q.i);
+      for (let j = Math.max(q.i + 1, n - 3); j < n; j++){ if (j - 1 <= q.i) continue; const pv = d[j-1].c, nw = d[j].c;
+        if (up && pv < line(j-1) && nw > line(j) && close > line(n-1)) return mk("long", close, q.p, Lg("close back above the 1x1 from the low", "إغلاق فوق زاوية 1x1 من القاع"));
+        if (!up && pv > line(j-1) && nw < line(j) && close < line(n-1)) return mk("short", close, q.p, Lg("close back below the 1x1 from the high", "إغلاق تحت زاوية 1x1 من القمة")); } } }
+  return null;
+}

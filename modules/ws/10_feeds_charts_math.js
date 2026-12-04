@@ -245,6 +245,90 @@ function harmFind(d, maxN){   // newest-first list of {name, dir, state:"done"|"
   }
   return res.slice(0, maxN);
 }
+/* Chart patterns: port of modules/patterns.py (keep both in sync; tests/test_chart_patterns_js_parity.py). Channels, wedges, triangles, head & shoulders,
+   multiple tops / bottoms, trendline support / resistance. The buy / sell bias is the textbook one, NOT a tested edge. */
+const CP_W = 100, CP_TOL = .6, CP_FLAT = 2;
+const CP_NAMES = {cp_channel_up:["Channel up","قناة صاعدة","buy"], cp_channel_dn:["Channel down","قناة هابطة","sell"], cp_channel_h:["Range channel","قناة عرضية (رينج)",null],
+  cp_wedge_up:["Rising wedge","وتد صاعد","sell"], cp_wedge_dn:["Falling wedge","وتد هابط","buy"], cp_tri_asc:["Ascending triangle","مثلث صاعد","buy"],
+  cp_tri_desc:["Descending triangle","مثلث هابط","sell"], cp_tri_sym:["Symmetrical triangle","مثلث متماثل",null], cp_hs:["Head & shoulders","رأس وكتفين","sell"],
+  cp_ihs:["Inverse head & shoulders","رأس وكتفين مقلوب","buy"], cp_multi_top:["Multiple top","قمة متعددة","sell"], cp_multi_bottom:["Multiple bottom","قاع متعدد","buy"],
+  cp_tl_support:["Trendline support","دعم خط ترند","buy"], cp_tl_resist:["Trendline resistance","مقاومة خط ترند","sell"],
+  cp_dbl_top:["Double top","قمة مزدوجة","sell"], cp_dbl_bottom:["Double bottom","قاع مزدوج","buy"], cp_flag_bull:["Bull flag","علم صاعد","buy"], cp_flag_bear:["Bear flag","علم هابط","sell"],
+  cp_pennant_bull:["Bull pennant","بيننت صاعد","buy"], cp_pennant_bear:["Bear pennant","بيننت هابط","sell"], cp_cup_handle:["Cup and handle","كوب وهاندل","buy"], cp_round_bottom:["Rounding bottom","قاع دائري","buy"]};
+function cpAtr(d, n){ n = n || 14; const out = []; let s = 0, tr = [];
+  for (let i = 0; i < d.length; i++){ const b = d[i]; const t = i ? Math.max(b.h - b.l, Math.abs(b.h - d[i-1].c), Math.abs(b.l - d[i-1].c)) : b.h - b.l; tr.push(t); s += t; if (i >= n) s -= tr[i-n]; out.push(s/Math.min(i+1, n)); }
+  return out; }
+function cpFractal(d, n){ const out = [];
+  for (let i = n; i < d.length - n; i++){ let H = true, L = true;
+    for (let k = i - n; k <= i + n; k++){ if (k === i) continue; if (k < i ? d[k].h >= d[i].h : d[k].h > d[i].h) H = false; if (k < i ? d[k].l <= d[i].l : d[k].l < d[i].l) L = false; }
+    if (H) out.push([i, d[i].h, "H"]); if (L) out.push([i, d[i].l, "L"]); }
+  return out; }
+function cpZigzag(d, a){ const zz = [];
+  for (const [i, p, k] of cpFractal(d, 3)){ const L = zz[zz.length-1];
+    if (L && L[2] === k){ if ((k === "H" && p > L[1]) || (k === "L" && p < L[1])) zz[zz.length-1] = [i, p, k]; continue; }
+    if (L && Math.abs(p - L[1]) < 1.5*a[i]) continue; zz.push([i, p, k]); }
+  return zz; }
+function cpFit(pts){ if (pts.length === 2){ const k = (pts[1][1] - pts[0][1])/(pts[1][0] - pts[0][0]); return [k, pts[0][1] - k*pts[0][0]]; }
+  const m = pts.length; let sx = 0, sy = 0, sxx = 0, sxy = 0; pts.forEach(([x, y]) => { sx += x; sy += y; sxx += x*x; sxy += x*y; });
+  const k = (m*sxy - sx*sy)/(m*sxx - sx*sx); return [k, (sy - k*sx)/m]; }
+function cpLine(d, piv, kind, atr){ const n = d.length;
+  for (const m of [3, 2]){ const pts = piv.filter(q => q[2] === kind).slice(-m).map(q => [q[0], q[1]]); if (pts.length < m) continue;
+    const [k, b] = cpFit(pts); if (Math.max(...pts.map(([i, p]) => Math.abs(p - (k*i + b)))) > CP_TOL*atr) continue;
+    const i0 = pts[0][0]; let bad = false; for (let j = i0; j < n; j++){ const ln = k*j + b, bey = kind === "H" ? d[j].c - ln : ln - d[j].c; if (bey > CP_TOL*atr){ bad = true; break; } }
+    if (!bad) return [k, b, i0]; }
+  return null; }
+function cpHs(d, atr, a){ const zz = cpZigzag(d, a), seq = zz.length && zz[zz.length-1][2] === "H" ? zz.slice(-5) : zz.slice(-6, -1);
+  if (seq.length < 5 || seq.map(q => q[2]).join("") !== "HLHLH") return null;
+  const [[i1, ls], [j1, n1], [i2, hd], [j2, n2], [i3, rs]] = seq, neck = i => n1 + (n2 - n1)*(i - j1)/(j2 - j1), height = hd - neck(i2), last = d.length - 1;
+  if (!(hd - Math.max(ls, rs) >= .5*atr && Math.abs(ls - rs) <= Math.max(atr, .25*height) && height > 0 && last - i3 <= 25 && d[last].c > neck(last) - atr)) return null;
+  return [[i1, ls, i2, hd], [i2, hd, i3, rs], [j1, n1, last, neck(last)]]; }
+function cpArg(d, f, a, b, mx){ let k = a; for (let i = a + 1; i < b; i++){ const v = d[i][f]; if (mx ? v > d[k][f] : v < d[k][f]) k = i; } return k; }   // first max / min, like numpy argmax
+function cpDouble(d, zz, atr, kind){ let t = -1; for (let j = 2; j < zz.length; j++) if (zz[j][2] === kind) t = j; if (t < 0) return null;
+  const [i0, p0] = zz[t-2], [i1, p1] = zz[t-1], [i2, p2] = zz[t], last = d.length - 1, c = d[last].c, s = kind === "H" ? 1 : -1;
+  if (Math.abs(p2 - p0) > .4*atr || i2 - i0 < 10 || last - i2 > 30) return null;
+  const ext = s > 0 ? Math.max(p0, p2) : Math.min(p0, p2), height = s*(ext - p1), v = s*(p1 - c); if (!(v > 0 && v < height)) return null;
+  return [[i0, p0, i2, p2], [i1, p1, last, p1]]; }
+function cpFlag(d, atr){ const n = d.length, last = n - 1; if (n < 40) return null; const iq = cpArg(d, "h", n - 21, n - 5, true), a0 = Math.max(0, iq - 12);
+  if (iq - a0 < 2) return null; const ip = cpArg(d, "l", a0, iq, false), pole = d[iq].h - d[ip].l; if (pole < 4*atr || iq - ip < 2) return null;
+  let mh = -Infinity, ml = Infinity; const H = [], L = []; for (let j = iq + 1; j < n; j++){ mh = Math.max(mh, d[j].h); ml = Math.min(ml, d[j].l); H.push([j, d[j].h]); L.push([j, d[j].l]); }
+  if (mh > d[iq].h + .2*atr || ml < d[iq].h - .5*pole || d[last].c < d[iq].h - .5*pole) return null;
+  const [ku, bu] = cpFit(H), [kl, bl] = cpFit(L); if ((ku + kl)/2 > .05*atr) return null;
+  const g0 = (ku - kl)*(iq + 1) + bu - bl, g1 = (ku - kl)*last + bu - bl, kind = g0 > 0 && g1 < .6*g0 ? "pennant" : "flag";
+  return [kind, [[ip, d[ip].l, iq, d[iq].h], [iq + 1, ku*(iq + 1) + bu, last, ku*last + bu], [iq + 1, kl*(iq + 1) + bl, last, kl*last + bl]]]; }
+function cpCup(d, atr){ const n = d.length, last = n - 1, c = d[last].c, w0 = Math.max(0, n - 120), ib = cpArg(d, "l", w0, n, false);
+  if (ib - 10 < 0 || ib + 10 > last) return null; const il = cpArg(d, "h", Math.max(0, ib - 80), ib, true), ir = cpArg(d, "h", ib + 1, n, true);
+  if (ib - il < 10 || ir - ib < 10) return null; const depth = Math.min(d[il].h, d[ir].h) - d[ib].l, rt = (ir - ib)/(ib - il);
+  if (depth < 4*atr || Math.abs(d[il].h - d[ir].h) > .15*depth || rt < .5 || rt > 2) return null;
+  let cnt = 0; for (let j = il; j <= ir; j++) if (d[j].l <= d[ib].l + depth/3) cnt++; if (cnt < .25*(ir - il)) return null;
+  const lines = [[il, d[il].h, ir, d[ir].h], [il, d[il].h, ib, d[ib].l], [ib, d[ib].l, ir, d[ir].h]], m = last - ir;
+  if (m <= 2) return ["round_bottom", lines];
+  let ml = Infinity; for (let j = ir + 1; j < n; j++) ml = Math.min(ml, d[j].l);
+  if (m >= 3 && m <= 20 && ml >= d[ir].h - .5*depth && c <= d[ir].h + .5*atr) return ["cup_handle", lines.concat([[ir, d[ir].h, last, c]])];
+  return null; }
+function cpFind(d){   // -> {pattern id: [[i0, p0, i1, p1], ...]} in d's own bar indices (same as patterns.find)
+  const n = d.length, out = {}; if (n < 60) return out; const a = cpAtr(d), atr = a[n-1] || 1e-12;
+  const piv = cpFractal(d, 3).filter(q => q[0] >= n - CP_W), up = cpLine(d, piv, "H", atr), lo = cpLine(d, piv, "L", atr), last = n - 1, c = d[last].c;
+  const seg = (L, i0) => [i0, L[0]*i0 + L[1], last, L[0]*last + L[1]], cls = k => { const mv = k*CP_W/atr; return Math.abs(mv) < CP_FLAT ? "flat" : mv > 0 ? "up" : "down"; };
+  if (up && lo){ const i0 = Math.max(Math.min(up[2], lo[2]), n - CP_W);
+    if (last - i0 >= 15){ const g0 = (up[0] - lo[0])*i0 + up[1] - lo[1], g1 = (up[0] - lo[0])*last + up[1] - lo[1], key = cls(up[0]) + "," + cls(lo[0]); let pid = null;
+      if (g0 > 0 && g1 > 0){ const r = g1/g0;
+        if (r >= .7 && r <= 1.3) pid = {"up,up":"cp_channel_up", "down,down":"cp_channel_dn", "flat,flat":"cp_channel_h"}[key] || null;
+        else if (r < .75) pid = {"up,up":"cp_wedge_up", "down,down":"cp_wedge_dn", "flat,up":"cp_tri_asc", "down,flat":"cp_tri_desc", "down,up":"cp_tri_sym"}[key] || null; }
+      if (pid) out[pid] = [seg(up, i0), seg(lo, i0)]; } }
+  if (lo && piv.filter(q => q[2] === "L" && q[0] >= lo[2]).length >= 2){ const v = c - (lo[0]*last + lo[1]); if (v >= 0 && v <= CP_TOL*atr) out.cp_tl_support = [seg(lo, lo[2])]; }
+  if (up && piv.filter(q => q[2] === "H" && q[0] >= up[2]).length >= 2){ const v = (up[0]*last + up[1]) - c; if (v >= 0 && v <= CP_TOL*atr) out.cp_tl_resist = [seg(up, up[2])]; }
+  const zzw = cpZigzag(d, a).filter(z => z[0] >= n - CP_W);
+  for (const [kind, pid] of [["H", "cp_multi_top"], ["L", "cp_multi_bottom"]]){ const ps = zzw.filter(z => z[2] === kind);
+    if (ps.length >= 3){ const ref = ps[ps.length-1][1], same = ps.filter(z => Math.abs(z[1] - ref) <= .4*atr);
+      if (same.length >= 3 && same[same.length-1][0] - same[0][0] >= 20 && (kind === "H" ? c < ref - .3*atr : c > ref + .3*atr)){ const lvl = same.reduce((t, z) => t + z[1], 0)/same.length; out[pid] = [[same[0][0], lvl, last, lvl]]; } } }
+  const zf = cpZigzag(d, a), inv = d.map(b => ({h:-b.l, l:-b.h, c:-b.c}));
+  for (const [kind, pid, multi] of [["H", "cp_dbl_top", "cp_multi_top"], ["L", "cp_dbl_bottom", "cp_multi_bottom"]]){ const d2 = out[multi] ? null : cpDouble(d, zf, atr, kind); if (d2) out[pid] = d2; }
+  const fl = cpFlag(d, atr); if (fl) out["cp_" + fl[0] + "_bull"] = fl[1];
+  const fb = cpFlag(inv, atr); if (fb) out["cp_" + fb[0] + "_bear"] = fb[1].map(([x, p, y, q]) => [x, -p, y, -q]);
+  const cu = cpCup(d, atr); if (cu) out["cp_" + cu[0]] = cu[1];
+  const hs = cpHs(d, atr, a); if (hs) out.cp_hs = hs;
+  const ih = cpHs(inv, atr, a); if (ih) out.cp_ihs = ih.map(([x, p, y, q]) => [x, -p, y, -q]);
+  return out; }
 /* Volume profile: rows [{h,l,v}] -> POC / value area (70%) / bins. Volume of each candle is spread across the price bins it touched. */
 function vpCalc(rows, nb){
   nb = nb || 60; if (!rows.length) return null; const hasD = rows.some(r => r.d != null);

@@ -1,6 +1,6 @@
 # Spot desk refactor plan (draft, not started)
 
-Status: PLAN ONLY. No code changed for this. Waiting for the owner's OK in chat.
+Status: OWNER APPROVED 2026-12-04. Implementation in progress on `claude/spot-full-2026-12-03`; do not merge into main before final diff review and owner confirmation.
 Branch: `claude/multi-asset-bot-plan-q8fhg8` (PR #297 is a draft: do not mark ready, do not merge). No GitLab push.
 
 ## Why
@@ -35,3 +35,11 @@ Branch: `claude/multi-asset-bot-plan-q8fhg8` (PR #297 is a draft: do not mark re
 - Step 5 done: one-screen check re-run at 1440×900 and 1440×620, with 4 horizons and with 2. No scroll, no clipped card. Synthetic data only.
 - Step 4 (visuals from brain output only) and step 6 (full test pass after each step) are not done as separate items. The full detail mosaic still shows all four horizons.
 - Not tested: live data, real Streamlit chrome.
+
+## Progress (2026-12-04, owner approved)
+- Brain core: only requested horizons are scored; tool imports/fetches are horizon-gated; news/flow/COT and derived ideas/setups use TTL caches. Holdings no longer force every tool to run.
+- Page: no price or FX fetch and no brain calculation on initial page render. The user must press Analyze; refresh is explicit. Static market choices live in pure `spot_universe.py`.
+- Visuals: `render` and `render_key` now take only the brain result and omit unrequested horizon panels. Daily forecast tool imports were removed from the view.
+- Skills: scalp is 5m–1H and explicitly unavailable until 5m candles are available; day, swing, monthly, yearly remain selectable.
+- Learning review: `report_ar` is already absent; setup evidence now groups by detector ID + timeframe. Weights remain fixed.
+- Still outstanding: run the full plain-script test suite after the latest fixes; Playwright 1440×900 / 1440×620 with saved screenshots; complete the plan/checklist review; GitLab feature-branch sync; final PR diff review. No live data access.

@@ -1192,9 +1192,8 @@ def _tab_chart(d, cr) -> None:
         return
     side = st.radio(T("Side", "النوع"), ["all", "buy", "exit"], horizontal=True, key="spc_side", label_visibility="collapsed")
     rows = [r for r in rows if side == "all" or r["side"] == side]
-    st.dataframe(pd.DataFrame([{T("School", "المدرسة"): r["school"], T("Setup", "الإشارة"): r["name"], T("Use", "الاستخدام"): r["side"], "TF": r["tf"],
-                                T("Entry", "دخول"): _n(r["entry"]), T("Stop", "وقف"): _n(r["stop"]), T("Target", "هدف"): _n(r["target"]),
-                                T("Lab", "المعمل"): r["ev_label"], T("Why", "السبب"): r["why"]} for r in rows]), hide_index=True, width="stretch", height=260)
+    from modules import spot_signals_view
+    st.iframe(spot_signals_view.render([{**r, "asset": asset} for r in rows], T("Latest scan on this market (cached 15m)", "آخر مسح للسوق (تخزين 15 دقيقة)")), height=420, alt="Spot chart signals")
     buys = [r for r in rows if r["side"] == "buy" and r.get("entry")]
     if buys:
         pick = st.selectbox(T("Make alerts from", "اعمل تنبيهات من"), range(len(buys)), format_func=lambda i: f"{buys[i]['name']} · {buys[i]['tf']} · {_n(buys[i]['entry'])}", key="spc_pick")
@@ -1225,9 +1224,8 @@ def _tab_library():
     pick = st.multiselect(T("Schools", "المدارس"), schools, default=schools, key="sp_lib_sch")
     q = st.text_input(T("Search", "بحث"), key="sp_lib_q").strip().lower()
     show = [r for r in rows if r["school"] in pick and (not q or q in (r["name"] + r["id"] + r.get("why", "")).lower())]
-    st.dataframe(pd.DataFrame([{T("School", "المدرسة"): r["school"], T("Setup", "السيت أب"): r["name"], T("Side", "النوع"): r["side"], T("Source", "المصدر"): r["source"],
-                                T("Evidence", "النتيجة"): " · ".join(f"{k}: {v}" for k, v in r["evidence"].items()), T("Meaning", "معناه"): r.get("why", "")} for r in show]),
-                 hide_index=True, width="stretch", height=520)
+    from modules import spot_library_view
+    st.iframe(spot_library_view.render(show, run), height=760, alt="Spot setup library")
     st.caption(T("Adding a setup = one rule in spot_setups.py (CATALOG + spot_only); the next Monday lab measures it automatically. New ideas are reviewed by the school-review job (topic 'spot_setups').",
                  "إضافة سيت أب = قاعدة واحدة في spot_setups.py (CATALOG + spot_only)، ومعمل الاتنين اللي بعده بيقيسه لوحده. الأفكار الجديدة بتتراجع في مهمة مراجعة المدارس (موضوع spot_setups)."))
 
@@ -1300,11 +1298,10 @@ def _tab_signals(d, px) -> None:
     by = {}
     for r in show:
         by.setdefault(r["asset"], []).append(r)
-    st.markdown("**" + T(f"{len(show)} live setups on {len(by)} markets", f"{len(show)} إشارة حية على {len(by)} سوق") + "**")
+    st.markdown("**" + T(f"{len(show)} latest setups on {len(by)} markets", f"{len(show)} آخر إشارات على {len(by)} سوق") + "**")
     if show:
-        st.dataframe(pd.DataFrame([{T("Market", "السوق"): r["asset"], T("School", "المدرسة"): r["school"], T("Setup", "السيت أب"): r["name"], T("Use", "الاستخدام"): r["side"],
-                                    "TF": r["tf"], T("Entry", "دخول"): _n(r["entry"]), T("Stop", "وقف"): _n(r["stop"]), T("Target", "هدف"): _n(r["target"]),
-                                    T("Lab", "المعمل"): r["ev_label"], T("Why", "السبب"): r["why"]} for r in show]), hide_index=True, width="stretch", height=340)
+        from modules import spot_signals_view
+        st.iframe(spot_signals_view.render(show, T("Latest scan; cached up to 15 minutes", "آخر مسح؛ التخزين حتى 15 دقيقة")), height=640, alt="Spot signals")
         buys = [r for r in show if r["side"] == "buy" and r.get("entry")]
         if buys:
             a2 = st.columns([3, 1])

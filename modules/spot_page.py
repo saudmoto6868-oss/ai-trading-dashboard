@@ -164,38 +164,27 @@ def _plan_for(hist_sym: str) -> dict:
 
 
 def _plan_card(p: dict, lad: list, k: float, cur: str) -> str:
-    """Display 30/30/40 staged buys, a 1/3 + 1/3 + trailing take-profit ladder, and weekly invalidation."""
-    from modules import spot_checklist as K
+    """The trade split as one visible card: 3 staged buys (30/30/40), take-profit targets, invalidation (owner 2026-11-06:
+    'I do not see the trade split')."""
     A, D, P, L = "#f7b500", "#8d93a0", "#15171a", "#2a2d33"
-
     def box(title, inner):
         return (f'<div style="flex:1;min-width:230px;background:{P};border:1px solid {L};border-radius:8px;padding:12px">'
                 f'<div style="color:{D};font-size:12px;letter-spacing:.06em;margin-bottom:8px">{title}</div>{inner}</div>')
-
     buys = "".join(f'<div style="display:flex;justify-content:space-between;background:{A};color:#111;border-radius:5px;padding:8px 10px;margin-top:6px;font-weight:700">'
                    f'<span>{T("Buy", "شراء")} {i + 1} · {w}% · {_n(r["usd"] * k)} {cur}</span><span dir="ltr">{_n(r["price"] * k)}</span></div>'
                    for i, (r, w) in enumerate(zip(lad, (30, 30, 40))))
     avg = C.ladder_avg(lad)
     buys += f'<div style="color:{D};font-size:12px;margin-top:6px">{T("Average if all fill", "المتوسط لو الكل اتنفذ")}: <b dir="ltr">{_n(avg * k) if avg else "—"}</b> {cur}</div>'
-
-    total_units = sum((r.get("usd") or 0) / r["price"] for r in lad if r.get("price"))
-    tp_plan = K.take_profit_plan(total_units, p.get("sells") or [])
-    tps = "".join(
-        f'<div style="display:flex;justify-content:space-between;border:1px solid {A};color:{A};border-radius:5px;padding:8px 10px;margin-top:6px;font-weight:700">'
-        f'<span>{T("T1 · 1/3", "الهدف 1 · ثلث") if i == 0 else T("T2 · 1/3", "الهدف 2 · ثلث") if x.get("target") is not None else T("Remaining · trailing stop", "الباقي · وقف متحرك")}</span>'
-        f'<span dir="ltr">{_n(x["target"] * k) if x.get("target") is not None else T("under higher low", "تحت قاع أعلى")} · {_n(x["units"])}</span></div>'
-        for i, x in enumerate(tp_plan))
+    tps = "".join(f'<div style="display:flex;justify-content:space-between;border:1px solid {A};color:{A};border-radius:5px;padding:8px 10px;margin-top:6px;font-weight:700">'
+                  f'<span>T{i + 1} · <span dir="ltr">{(x / p["price"] - 1) * 100:+.1f}%</span></span><span dir="ltr">{_n(x * k)}</span></div>' for i, x in enumerate(p["sells"]))
     inv = (f'<div style="font-size:26px;font-weight:800;color:#e05a5a" dir="ltr">{_n((p["invalidation"] or 0) * k)}</div>'
-           f'<div style="color:{D};font-size:12px">{T("Weekly close below = void; stop adding. Never lower invalidation or average down below it.", "قفلة أسبوعية تحته = الخطة تتلغي ووقف الشراء. ممنوع تنزل الإلغاء أو تزود تحت المستوى.")}</div>')
-    return (f'<div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px">'
-            f'{box(T("TRADE SPLIT · 30 / 30 / 40", "تقسيم الصفقة · 30 / 30 / 40"), buys or "—")}'
-            f'{box(T("TAKE PROFIT · NOT EVIDENCE", "جني الربح · مش دليل"), tps or "—")}'
-            f'{box(T("INVALIDATION", "الإلغاء"), inv)}</div>')
+           f'<div style="color:{D};font-size:12px">{T("Weekly close below it = plan void, stop adding.", "قفلة أسبوعية تحته = الخطة تتلغي ووقف الشراء.")}</div>')
+    return (f'<div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px">{box(T("TRADE SPLIT - STAGED BUYS", "تقسيم الصفقة - الشراء على دفعات"), buys or "—")}'
+            f'{box(T("TAKE PROFIT", "جني الربح"), tps or "—")}{box(T("INVALIDATION", "الإلغاء"), inv)}</div>')
 
 
 def _show_plan(asset: str, hist_sym: str, d: dict, live_px: float | None, fx: float | None, egp: bool):
     from modules.spot_plan import ACTION_TXT
-    from modules import spot_checklist as K
     with st.spinner(T("Reading 1D / 1W / 1M with the schools ...", "بقرا اليومي والويكلي والشهري بالمدارس ...")):
         p = _plan_for(hist_sym)
     if not p.get("ok"):
@@ -204,8 +193,7 @@ def _show_plan(asset: str, hist_sym: str, d: dict, live_px: float | None, fx: fl
     k = (fx if egp and fx else 1.0)
     cur = "EGP" if egp and fx else "USD"
     a, b, c3, d4 = st.columns(4)
-    a.metric(T("Schools score", "درجة توافق المدارس"), f"{p['score']:+d}",
-             help=T("-100..100, 1M x3 / 1W x2 / 1D x1", "-100 لـ 100، الشهري ×3 والويكلي ×2 واليومي ×1"))
+    a.metric(T("Schools score", "درجة توافق المدارس"), f"{p['score']:+d}", help=T("-100..100, 1M x3 / 1W x2 / 1D x1", "-100 لـ 100، الشهري ×3 والويكلي ×2 واليومي ×1"))
     en, ar = ACTION_TXT[p["action"]]
     b.metric(T("Price (history source)", "السعر (مصدر التاريخ)"), _n(p["price"] * k))
     c3.metric(T("Invalidation (weekly close)", "الإلغاء (قفلة ويكلي)"), _n((p["invalidation"] or 0) * k))
@@ -215,55 +203,11 @@ def _show_plan(asset: str, hist_sym: str, d: dict, live_px: float | None, fx: fl
     if live_px and abs(live_px / p["price"] - 1) > 0.02:
         st.caption(T(f"History source closes at {_n(p['price'])}; live price {_n(live_px)} (perp / futures vs spot differ).",
                      f"مصدر التاريخ قافل على {_n(p['price'])} والسعر اللايف {_n(live_px)} (الفيوتشر/البيربتشوال بيختلف شوية عن السبوت)."))
-
-    budget_col, equity_col = st.columns(2)
-    budget = budget_col.number_input(T("Budget (USD)", "الميزانية (دولار)"), min_value=0.0,
-                                     value=float(d["settings"].get("budget", 1000.0)), step=100.0,
-                                     key=f"sp_bud_{asset}")
-    equity = equity_col.number_input(T("Account equity (USD)", "رأس المال (دولار)"), min_value=0.0,
-                                     value=float(d["settings"].get("equity_usd", 0.0)), step=100.0,
-                                     key=f"sp_equity_{asset}")
-
-    reference_ladder = C.ladder(p["buys"], 1.0)
-    avg_entry = C.ladder_avg(reference_ladder)
-    size = K.size_plan(equity, avg_entry, p.get("invalidation")) if equity > 0 and avg_entry else None
-    if size and size["ok"]:
-        allowed_budget = min(budget, size["total_usd"])
-        size_cols = st.columns(3)
-        size_cols[0].metric(T("Allowed position", "حجم المركز المسموح"), f"USD {allowed_budget:,.2f}")
-        size_cols[1].metric(T("Max loss at invalidation", "أقصى خسارة عند الإلغاء"), f"USD {allowed_budget * size['stop_pct']:,.2f}")
-        size_cols[2].metric(T("Stop distance", "مسافة الوقف"), f"{size['stop_pct']:.1%}")
-        st.caption(T("Rule of thumb only, NOT EVIDENCE: 1% equity risk, 25% position cap, 20% maximum stop.",
-                     "قاعدة انضباط فقط، مش دليل: مخاطرة 1% من رأس المال، سقف مركز 25%، ووقف أقصى 20%."))
-    elif equity > 0:
-        allowed_budget = 0.0
-        st.warning(size["why"] if size else T("Position size unavailable.", "حجم المركز مش متاح."))
-    else:
-        allowed_budget = budget
-        st.info(T("Enter account equity to calculate a risk-based position size. Budget ladder is provisional.",
-                 "اكتب رأس المال لحساب حجم المركز بالمخاطرة. سلم الميزانية الحالي مبدئي."))
-
-    lad = C.ladder(p["buys"], allowed_budget)
+    bc, _ = st.columns([1, 3])
+    budget = bc.number_input(T("Budget (USD)", "الميزانية (دولار)"), min_value=0.0, value=float(d["settings"].get("budget", 1000.0)),
+                             step=100.0, key=f"sp_bud_{asset}")
+    lad = C.ladder(p["buys"], budget)
     st.markdown(_plan_card(p, lad, k, cur), unsafe_allow_html=True)
-    if budget > allowed_budget:
-        st.warning(T(f"Requested budget USD {budget:,.2f} exceeds the allowed allocation USD {allowed_budget:,.2f}.",
-                     f"الميزانية المطلوبة {budget:,.2f} دولار أكبر من المسموح {allowed_budget:,.2f} دولار. قللها قبل اعتماد الخطة."))
-
-    check_plan = {**p, "price": live_px}
-    checks = K.checklist(check_plan, equity=equity or None, budget=budget)
-    with st.expander(T("Pre-trade checklist", "قائمة المراجعة قبل الشراء"), expanded=False):
-        st.caption(T("Unknown is never a pass. Any failed item blocks the plan. All rules below are NOT EVIDENCE unless separately backtested.",
-                     "المجهول مش نجاح. أي بند فاشل يمنع الدخول. كل القواعد دي مش دليل إلا لو اتعملها باك تيست منفصل."))
-        for item in checks["items"]:
-            status = "✓" if item["ok"] is True else "✕" if item["ok"] is False else "?"
-            st.markdown(f"{status} **{item['ar']}** — {item['why']}")
-        if checks["failed"]:
-            st.error(checks["verdict"])
-        elif checks["unknown"]:
-            st.warning(checks["verdict"])
-        else:
-            st.success(checks["verdict"])
-
     st.caption(T("Backtest (Mondays, 22 markets): the score alone did NOT pick better entries - use the levels, not the score, and size small.",
                  "الباك تيست (كل اتنين، 22 سوق): الدرجة لوحدها ماختارتش نقط دخول أحسن - اشتغل بالمستويات مش بالدرجة، وبكمية صغيرة."))
     vt = {1: "🟢", -1: "🔴", 0: "⚪"}
@@ -274,9 +218,7 @@ def _show_plan(asset: str, hist_sym: str, d: dict, live_px: float | None, fx: fl
                                for r in p["rows"]]), hide_index=True, width="stretch")
     st.caption(T(f"Bars: {p['bars']} · yearly bars: {p['years']}. Not backtested as a combination - a structured reading, not evidence. Spot = buy only.",
                  f"الشمعات: {p['bars']} · السنوي: {p['years']} شمعة. التركيبة دي لسه ماتعملهاش باك تيست - قراية منظمة مش دليل. السبوت شراء بس."))
-
-    if st.button(T("Add alerts from this plan (buy levels, T1, invalidation)",
-                   "اعمل تنبيهات من الخطة (مستويات الشراء، الهدف الأول، الإلغاء)"), key=f"sp_al_{asset}"):
+    if st.button(T("Add alerts from this plan (buy levels, T1, invalidation)", "اعمل تنبيهات من الخطة (مستويات الشراء، الهدف الأول، الإلغاء)"), key=f"sp_al_{asset}"):
         for i, r in enumerate(lad):
             d["alerts"].append(C.new_alert(asset, "buy", r["price"], f"#{i + 1}"))
         if p["sells"]:
@@ -285,10 +227,8 @@ def _show_plan(asset: str, hist_sym: str, d: dict, live_px: float | None, fx: fl
             d["alerts"].append(C.new_alert(asset, "stop", p["invalidation"], ""))
         if save(d):
             st.success(T("Alerts added - see the Alerts tab.", "التنبيهات اتضافت - شوف تاب التنبيهات."))
-            _notify(d, T(f"{len(lad) + 2} plan alerts armed for {asset}",
-                         f"اتسجلت تنبيهات الخطة لـ {asset}: شراء " + " / ".join(_n(r["price"]) for r in lad)
-                         + (f" · هدف {_n(p['sells'][0])}" if p["sells"] else "")
-                         + (f" · إلغاء {_n(p['invalidation'])}" if p["invalidation"] else "")))
+            _notify(d, T(f"{len(lad) + 2} plan alerts armed for {asset}", f"اتسجلت تنبيهات الخطة لـ {asset}: شراء " + " / ".join(_n(r["price"]) for r in lad)
+                         + (f" · هدف {_n(p['sells'][0])}" if p["sells"] else "") + (f" · إلغاء {_n(p['invalidation'])}" if p["invalidation"] else "")))
 
 
 # ---------------------------------------------------------------- tabs
@@ -331,69 +271,54 @@ def _brain(asset: str, cls: str, name: str, holdings_key: str, horizons: tuple =
     return spot_brain.run(asset, cls, name, holdings=_j.loads(holdings_key), horizons=horizons or None)
 
 
-def _tab_brain(d, px=None, met=None, cr=None, fx=None):
-    """The brain runs only after an explicit user request; rendering is read-only."""
-    from modules.spot_universe import UNIVERSE
-    uni = list(UNIVERSE)
+def _tab_brain(d, px, met, cr, fx):
+    """Spot brain: one market -> day / week / month / year verdicts, order flow, institutions, holdings guard (mosaic)."""
+    from modules.spot_ideas import UNIVERSE
+    uni = list(UNIVERSE) + [(r["base"], "crypto", r["base"]) for r in cr[:30] if r["base"] not in {u[0] for u in UNIVERSE}]
     a, b = st.columns([4, 1])
-    pick = a.selectbox(T("Market", "السوق"), range(len(uni)),
-                       format_func=lambda i: f"{uni[i][2]} · {uni[i][0]}", key="sp_br_pick")
+    pick = a.selectbox(T("Market", "السوق"), range(len(uni)), format_func=lambda i: f"{uni[i][2]} · {uni[i][0]}", key="sp_br_pick")
+    if b.button(T("Refresh", "تحديث"), key="sp_br_ref"):
+        _brain.clear()
     asset, cls, name = uni[pick]
+    import json as _j
+    pos = [{k: p.get(k) for k in ("asset", "qty", "avg_usd", "unreal_pct")} for p in C.positions(d["txs"], px, fx)]
     from modules import spot_skills as SK
-    labels = {k: v["ar"] for k, v in SK.SKILLS.items()}
+    labels = {k: f'{v["ar"]}' for k, v in SK.SKILLS.items()}
     picked = st.multiselect(T("Timeframe skills", "مهارات الفريمات"), list(SK.SKILLS), default=list(SK.DEFAULT),
-                            format_func=lambda k: labels[k] + ("" if SK.available(k) else " (مش متاح)"),
-                            key="sp_br_skills")
+                            format_func=lambda k: labels[k] + ("" if SK.available(k) else " (مش متاح)"), key="sp_br_skills")
     hz_asked = SK.horizons_for(picked)
     if not hz_asked:
         st.info(T("Pick at least one available timeframe skill.", "اختار مهارة فريم واحدة على الأقل."))
         return
-
-    result_key = (asset, tuple(hz_asked))
-    cached_key = st.session_state.get("sp_br_result_key")
-    cached_result = st.session_state.get("sp_br_result")
-    run_now = b.button(T("Analyze", "حلّل"), key="sp_br_run")
-    refresh = a.button(T("Refresh", "تحديث"), key="sp_br_ref")
-    if refresh:
-        _brain.clear()
-        run_now = True
-    if run_now:
-        import json as _j
+    with st.spinner(T("Thinking: schools, order flow, institutions, news ...", "بفكر: المدارس والأوردر فلو والمؤسسات والأخبار ...")):
         try:
-            # These supporting prices are requested only after the owner asks the brain to run.
-            live_px, _met, _cr = _prices()
-            live_fx, _fx_src = _fx(d)
-            pos = [{k: p.get(k) for k in ("asset", "qty", "avg_usd", "unreal_pct")}
-                   for p in C.positions(d["txs"], live_px, live_fx)]
-            with st.spinner(T("Thinking: requested tools only ...", "العقل بيحلل الأدوات المطلوبة بس ...")):
-                br = _brain(asset, cls, name, _j.dumps(pos, default=str), hz_asked)
-            st.session_state["sp_br_result"] = br
-            st.session_state["sp_br_result_key"] = result_key
-            cached_result, cached_key = br, result_key
+            br = _brain(asset, cls, name, _j.dumps(pos, default=str), hz_asked)
         except Exception as e:
             st.error(f"{type(e).__name__}: {e}")
             return
-    if cached_result is None or cached_key != result_key:
-        st.info(T("Choose the market and timeframe skills, then press Analyze. No data is fetched before that.",
-                  "اختار السوق ومهارات الفريمات واضغط حلّل. مفيش داتا بتتسحب قبل كده."))
-        return
-
+    marks = []
+    for u in UNIVERSE:
+        if u[0] in met and met[u[0]].get("prev"):
+            marks.append({"name": u[2], "price": met[u[0]]["px"], "wk": (met[u[0]]["px"] / met[u[0]]["prev"] - 1) * 100, "score": 0})
+        r = next((r for r in cr if r["base"] == u[0]), None)
+        if r:
+            marks.append({"name": u[2], "price": r["last"], "wk": r["chg24"] or 0, "score": 0})
+    for m in marks:
+        m["score"] = 20 if m["wk"] > 0.3 else -20 if m["wk"] < -0.3 else 0
     from modules import spot_brain_view
-    view = st.radio(T("View", "العرض"),
-                    [T("Key view (one screen)", "العرض الأساسي (شاشة واحدة)"),
-                     T("Full detail", "التفاصيل الكاملة")],
+    # owner 2026-11-27: the key view fits one 1440x900 screen with no page scroll; the full mosaic is one click away.
+    view = st.radio(T("View", "العرض"), [T("Key view (one screen)", "العرض الأساسي (شاشة واحدة)"), T("Full detail", "التفاصيل الكاملة")],
                     horizontal=True, key="sp_br_view", label_visibility="collapsed")
-    # The visual layer receives only the brain result; it never downloads or derives market data.
     if view == T("Full detail", "التفاصيل الكاملة"):
-        st.iframe(spot_brain_view.render(cached_result), height=1400, alt="Spot brain analysis")
+        st.iframe(spot_brain_view.render(br, marks), height=1400, alt="Spot brain analysis")
     else:
-        st.iframe(spot_brain_view.render_key(cached_result), height=620, alt="Spot brain key view")
+        st.iframe(spot_brain_view.render_key(br, marks), height=620, alt="Spot brain key view")
     with st.expander(T("How it decided (thinking log)", "فكّر إزاي (سجل التفكير)")):
-        for h in cached_result["horizons"].values():
+        for k, h in br["horizons"].items():
             st.markdown(f"**{h['label']}: {h['verdict_ar']} ({h['score']:+d})** - " + " · ".join(h["reasons"]))
-        st.markdown("\n".join(cached_result.get("log", [])))
-    st.caption(T("Rules only; each horizon is not yet independently backtested. No orders are placed.",
-                 "قواعد تحليلية فقط؛ كل مدة لسه مش متعملهاش باك تيست مستقل. مفيش أوامر بتتنفذ."))
+        st.markdown("\n".join(br.get("log", [])))
+    st.caption(T("24 h change used for the market list (weekly in the brain). Rules, not backtested per horizon yet.",
+                 "قايمة الأسواق بتغير 24 ساعة (العقل نفسه بالأسبوعي). قواعد، لسه من غير باك تيست لكل مدة."))
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
@@ -1356,11 +1281,11 @@ def render() -> None:
              T("Signals & alarms", "الإشارات والتنبيهات"), T("Spot Radar", "رادار السبوت")]
     pick = st.segmented_control(" ", list(range(len(names))), default=0, format_func=lambda i: names[i], key="sp_tab", label_visibility="collapsed")
     idx = 0 if pick is None else pick
-    # load prices only for the tabs that use them; the brain tab is render-only until the user asks for an analysis
-    fx, fx_src = _fx(d) if idx in (2, 3, 4, 7) else (None, "")
-    px, met, cr = _prices() if idx in (2, 3, 4, 5, 7, 8, 10, 12) else ({}, {}, [])
+    # load prices only for the tabs that use them (maintenance plan M5 / 2026-11-09 item)
+    fx, fx_src = _fx(d) if idx in (0, 2, 3, 4, 7) else (None, "")
+    px, met, cr = _prices() if idx in (0, 2, 3, 4, 5, 7, 8, 10, 12) else ({}, {}, [])
     if idx == 0:
-        _tab_brain(d)
+        _tab_brain(d, px, met, cr, fx)
     elif idx == 1:
         _tab_ideas()
     elif idx == 2:

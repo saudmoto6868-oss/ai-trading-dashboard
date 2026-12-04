@@ -70,4 +70,4 @@ Not recommended: martingale / averaging down below the invalidation; using lever
 ## 5. Where the code is
 - `modules/spot_checklist.py` (sizing, checklist, take-profit split) + `tests/test_spot_checklist.py` (11 groups, synthetic).
 - `modules/spot_plan.py` (levels, actions), `modules/spot_core.py` (ladder, alerts), `modules/spot_page.py` (cards).
-- Checklist and sizing are wired into `_show_plan()` in `modules/spot_page.py`: account equity + requested budget, 1% risk / 25% cap / 20% stop limit, budget-vs-risk cap, live-price checklist, and explicit pass/fail/unknown states. The TP card shows 1/3 + 1/3 + trailing units. Rules remain **not evidence**; tests are synthetic only.
+- Checklist and sizing are **not yet on the page**; wiring them in is the next step, after the layout work (section 6 of `docs/SPOT_LAYOUT.md`).

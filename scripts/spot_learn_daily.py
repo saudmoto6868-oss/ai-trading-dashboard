@@ -4,7 +4,6 @@ send an Arabic report to Telegram. GitHub Actions: .github/workflows/spot-learn.
 Env (all optional):
   SPOT_LEARN_SYMS   comma list of assets to run the brain on (default: the whole spot universe)
   SPOT_LEARN_LOG    path of the JSONL log (default data/spot/brain_log.jsonl; CI restores it from the Actions cache)
-  SPOT_LEARN_COST_BPS  assumed round-trip trading cost in basis points; unset = no evidence claims
   TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID  (same secrets as spot-ideas; never printed)
 Read-only towards markets: no orders, no weight changes. Exit code 0 even if a market fails (failures go in the report)."""
 from __future__ import annotations
@@ -41,9 +40,7 @@ def main(argv=None) -> int:
             bars[a] = J.bars_from_df(spot_data.candles(spot_data.history_symbol(a), "1d", 400))
         except Exception as e:
             failed.append(f"bars {a}: {type(e).__name__}")
-    cost_raw = os.environ.get("SPOT_LEARN_COST_BPS", "").strip()
-    cost_bps = float(cost_raw) if cost_raw else None
-    out = J.cycle(brains, path, bars, cost_bps=cost_bps)
+    out = J.cycle(brains, path, bars)
     text = out["text"]
     if failed:
         text += "\n⚠️ ما اشتغلش: " + ", ".join(failed)[:300]

@@ -32,7 +32,7 @@ def bars_from_df(df) -> list[dict]:
     return out
 
 
-def cycle(brains: list[dict], path: Path | None, bars: dict, now: datetime | None = None, cost_bps: float | None = None) -> dict:
+def cycle(brains: list[dict], path: Path | None, bars: dict, now: datetime | None = None) -> dict:
     """brains: spot_brain.run() results from this run. bars: {asset: bar list}. Returns counts, the scored rows,
     the summary and the Arabic text. Writes only the new brain/setup rows (to `path`)."""
     now = now or L._now()
@@ -40,21 +40,20 @@ def cycle(brains: list[dict], path: Path | None, bars: dict, now: datetime | Non
     wrote_v = sum(L.record(b, path=path, when=now) for b in brains)
     wrote_s = sum(L.record_setups(b, path=path, when=now) for b in brains)
     rows = L.load(path)
-    scored = L.score(rows, bars, now=now, cost_bps=cost_bps)
+    scored = L.score(rows, bars, now=now)
     res = L.summary(scored)
     stab = L.stability(scored)
     return {"now": now.replace(microsecond=0).isoformat(), "wrote_verdicts": wrote_v, "wrote_setups": wrote_s,
             "rows_total": len(rows), "scored": len(scored), "pending": max(0, len(rows) - len(scored)),
-            "summary": res, "stability": stab, "cost_bps": cost_bps, "text": report_text(res, stab, len(rows), len(scored), wrote_v, wrote_s, cost_bps)}
+            "summary": res, "stability": stab, "text": report_text(res, stab, len(rows), len(scored), wrote_v, wrote_s)}
 
 
-def report_text(res: dict, stab: dict, total: int, scored: int, wrote_v: int, wrote_s: int, cost_bps: float | None = None) -> str:
+def report_text(res: dict, stab: dict, total: int, scored: int, wrote_v: int, wrote_s: int) -> str:
     """Arabic Telegram report, capped at MAX_TG characters. Shows counts first, then labels, then stability."""
     lines = ["🧠 تقرير التعلم اليومي للمخ (Spot)",
              f"• سجلات جديدة: مخ {wrote_v} · setups {wrote_s}",
              f"• إجمالي السجل: {total} · اتقاس {scored} · لسه مستني الأفق {max(0, total - scored)}",
-             (f"• تكلفة ذهاب وعودة مفترضة: {cost_bps:g} نقطة أساس." if cost_bps is not None else "• التكلفة غير محددة؛ العوائد الخام لا تُعد دليلًا."),
-             "• قاعدة: لا تغيير تلقائي في الأوزان. أي تسمية بتحتاج n ≥ 30 و t ≥ 3 بعد التكلفة."]
+             "• قاعدة: لا تغيير تلقائي في الأوزان. أي تسمية بتحتاج n ≥ 30 و t ≥ 3."]
     if not res:
         lines.append("مفيش صفقات اتقاست لسه (لازم الأفق يخلص الأول).")
     else:
@@ -63,9 +62,7 @@ def report_text(res: dict, stab: dict, total: int, scored: int, wrote_v: int, wr
             h, verdict = (k.split("|", 1) + [""])[:2]
             st = stab.get(k, "not yet")
             st_ar = {"holds": "الفترتين متفقين", "flips": "اتقلب بين الفترتين", "not yet": "بدري"}.get(st, st)
-            basis = "صافي" if v.get("costs_known") else "خام غير معتمد"
-            mean = v.get("mean_net_pct") if v.get("costs_known") else v["mean_pct"]
-            lines.append(f"• {h} / {verdict}: {v['label']} · نجاح {basis} {v['hit_pct']:.0f}% · متوسط {basis} {mean:+.2f}% · {st_ar}")
+            lines.append(f"• {h} / {verdict}: {v['label']} · نجاح {v['hit_pct']:.0f}% · متوسط {v['mean_pct']:+.2f}% · {st_ar}")
     text = "\n".join(lines)
     if len(text) > MAX_TG:
         text = text[: MAX_TG - 20] + "\n… (اتقص)"

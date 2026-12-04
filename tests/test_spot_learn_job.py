@@ -82,25 +82,6 @@ def main():
     assert bl[0]["time"].startswith("2026-01-01T00:00:00") and bl[0]["time"].endswith("+00:00"), bl[0]
     assert bl[1]["close"] == 2.5
     ok += 1
-    # Explicit round-trip costs flow through the daily cycle and report net metrics.
-    with tempfile.TemporaryDirectory() as d:
-        far = {"GOLD": daily_bars(T0 + timedelta(days=1), [100 + (i % 7) for i in range(400)])}
-        r = J.cycle([brain()], Path(d) / "costed.jsonl", far,
-                    now=T0 + timedelta(days=400), cost_bps=25)
-        assert r["cost_bps"] == 25
-        assert r["scored"] == 3 and all(x["costs_known"] for x in r["summary"].values()), r
-        assert "تكلفة ذهاب وعودة مفترضة: 25" in r["text"]
-        assert "متوسط صافي" in r["text"] and "خام غير معتمد" not in r["text"]
-        ok += 1
-
-    # Default / missing cost is explicitly reported as gross-only and never evidence.
-    with tempfile.TemporaryDirectory() as d:
-        far = {"GOLD": daily_bars(T0 + timedelta(days=1), [100 + (i % 7) for i in range(400)])}
-        r = J.cycle([brain()], Path(d) / "uncosted.jsonl", far, now=T0 + timedelta(days=400))
-        assert all(not x["costs_known"] for x in r["summary"].values()), r
-        assert "التكلفة غير محددة" in r["text"] and "خام غير معتمد" in r["text"]
-        ok += 1
-
     print(f"test_spot_learn_job: {ok} groups passed")
 
 

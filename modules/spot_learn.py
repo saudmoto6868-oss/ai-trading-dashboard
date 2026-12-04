@@ -83,13 +83,10 @@ def _sign(verdict: str | None) -> int:
     return 0
 
 
-def score(rows: list[dict], bars: dict, now: datetime | None = None, cost_bps: float | None = None) -> list[dict]:
+def score(rows: list[dict], bars: dict, now: datetime | None = None) -> list[dict]:
     """bars: {asset: [{'time': iso, 'high': f, 'low': f, 'close': f}, ...]} oldest first.
     Returns the scored rows (horizon over). Rows with no price series, or whose horizon has not passed, are skipped."""
     now = now or _now()
-    if cost_bps is not None and (not math.isfinite(float(cost_bps)) or float(cost_bps) < 0):
-        raise ValueError("cost_bps must be a finite, non-negative round-trip cost")
-    cost_bps = None if cost_bps is None else float(cost_bps)
     out = []
     for r in rows:
         series = bars.get(r.get("asset")) or []
@@ -131,10 +128,7 @@ def score(rows: list[dict], bars: dict, now: datetime | None = None, cost_bps: f
                     outcome = "target"
                     ret = -(tgt / px - 1)
                     break
-        gross_ret = ret
-        net_ret = gross_ret - cost_bps / 10_000 if cost_bps is not None else None
-        out.append({**r, "ret": gross_ret, "gross_ret": gross_ret, "net_ret": net_ret, "cost_bps": cost_bps,
-                    "outcome": outcome, "scored_at": now.replace(microsecond=0).isoformat()})
+        out.append({**r, "ret": ret, "outcome": outcome, "scored_at": now.replace(microsecond=0).isoformat()})
     return out
 
 
@@ -149,46 +143,26 @@ def _welch_t(xs: list[float]) -> float | None:
     return m / math.sqrt(var / n)                      # one-sample t vs 0 (the verdict's own sign already applied)
 
 
-def _group_key(row: dict) -> str:
-    """Keep setup evidence separate by detector and timeframe; brain verdicts stay grouped by horizon/verdict."""
-    if row.get("id"):
-        return f"{row['id']}|{row['horizon']}" if row.get("horizon") else str(row["id"])
-    return f"{row.get('horizon')}|{row.get('verdict')}"
-
-
 def summary(scored: list[dict]) -> dict:
-    """Evidence is evaluated on net returns only; missing round-trip costs always blocks an evidence label."""
+    """{'horizon|verdict': {n, hit_pct, mean_pct, t, label}} - the label is the only thing the brain may read."""
     groups: dict[str, list[dict]] = {}
     for r in scored:
-        groups.setdefault(_group_key(r), []).append(r)
+        groups.setdefault(r.get("id") or f"{r['horizon']}|{r['verdict']}", []).append(r)
     res = {}
     for k, rs in sorted(groups.items()):
-        gross = [float(x.get("gross_ret", x["ret"])) for x in rs]
-        n = len(gross)
-        costs_known = all(x.get("net_ret") is not None for x in rs)
-        net = [float(x["net_ret"]) for x in rs] if costs_known else []
-        t = _welch_t(net) if costs_known else None
-        if not costs_known:
-            label = f"مش دليل (تكاليف غير محسوبة، n {n})"
-        elif n < MIN_N:
+        rets = [float(x["ret"]) for x in rs]
+        n = len(rets)
+        t = _welch_t(rets)
+        if n < MIN_N:
             label = f"مش دليل (n {n})"
         elif t is not None and t >= MIN_T:
-            label = f"اشتغل صافي (n {n}, t {t:+.1f})"
+            label = f"اشتغل (n {n}, t {t:+.1f})"
         elif t is not None and t <= -MIN_T:
-            label = f"كان أسوأ صافي (n {n}, t {t:+.1f})"
+            label = f"كان أسوأ (n {n}, t {t:+.1f})"
         else:
-            label = f"مفيش فرق واضح صافي (n {n})"
-        res[k] = {
-            "n": n,
-            "hit_pct": 100 * sum(1 for x in (net if costs_known else gross) if x > 0) / n,
-            "mean_pct": 100 * sum(gross) / n,
-            "mean_net_pct": 100 * sum(net) / n if costs_known else None,
-            "costs_known": costs_known,
-            "t": t,
-            "label": label,
-            "targets": sum(1 for x in rs if x.get("outcome") == "target"),
-            "stops": sum(1 for x in rs if x.get("outcome") == "stop"),
-        }
+            label = f"مفيش فرق واضح (n {n})"
+        res[k] = {"n": n, "hit_pct": 100 * sum(1 for x in rets if x > 0) / n, "mean_pct": 100 * sum(rets) / n, "t": t, "label": label,
+                  "targets": sum(1 for x in rs if x["outcome"] == "target"), "stops": sum(1 for x in rs if x["outcome"] == "stop")}
     return res
 
 
@@ -197,7 +171,7 @@ def stability(scored: list[dict]) -> dict:
     Same sign and both halves with n >= 10 -> 'holds'; sign flip -> 'flips'; too few -> 'not yet'. Labels only, no weights."""
     groups: dict[str, list[dict]] = {}
     for r in scored:
-        groups.setdefault(_group_key(r), []).append(r)
+        groups.setdefault(r.get("id") or f"{r['horizon']}|{r['verdict']}", []).append(r)
     out = {}
     for k, rs in groups.items():
         rs = sorted(rs, key=lambda x: x["time"])

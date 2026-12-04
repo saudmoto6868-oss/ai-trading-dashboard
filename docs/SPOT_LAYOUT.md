@@ -35,6 +35,4 @@ collapsed sections. Target screen: **1440 x 900**. Screenshots at deviceScaleFac
 ## Known issues / next steps
 - `st.components.v1.html` shows a deprecation warning in Streamlit 1.66 ("will be removed after 2026-06-01"). Migrating to `st.iframe` is a separate task: it changes how the view is embedded in every spot tab.
 - The metals/ledger toggle and tab bar take vertical space above the brain view. Moving the toggle into the ledger tab would give the key view more room.
-- Checklist and sizing from `modules/spot_checklist.py` are now shown in `_show_plan()` under a collapsed pre-trade checklist. The key view remains compact; the full plan lives in its own tab.
-
-- 2026-12-04: renderers now take only the brain result, filter horizon cards/charts/setups to requested skills, and omit unrelated daily-forecast imports. Current 1440×900 / 1440×620 Playwright recheck is still pending.
+- Checklist and sizing from `modules/spot_checklist.py` are not on the page yet (see `docs/SPOT_PLAN.md`, section 5).

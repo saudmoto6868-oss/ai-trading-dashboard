@@ -65,9 +65,6 @@ def checklist(p: dict, equity: float | None = None, budget: float | None = None)
             f"R/R {rr:.2f}" if rr is not None else "")
     else:
         add("rr", f"العائد للهدف الأول ≥ {MIN_RR:g} ضعف الخطر", None, "محتاج سلم + إلغاء + هدف")
-    if budget is not None:
-        add("budget_positive", "الميزانية المخصصة أكبر من صفر", budget > 0,
-            "" if budget > 0 else "حدد ميزانية قبل اعتماد الخطة")
     if avg and inv and equity:
         sz = size_plan(equity, avg, inv)
         add("size", f"الخسارة لو اتملا السلم كله ≤ {f"{RISK_PCT:.0%}"} من الرأسمال", sz["ok"] and sz["risk_usd"] <= equity * RISK_PCT + 1e-9,

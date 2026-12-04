@@ -7,9 +7,9 @@ Method (one rule for every strategy so they can be compared):
   * baseline = a random direction at the same bars with the same stop / target (break-even win rate at 1.5R is 40%);
   * one sample per key per COOLDOWN bars (a setup stays 'live' for several bars);
   * conflicts = two detectors pointing opposite ways on the same bar; confluence = how many distinct families agree.
-  * 'edge' needs n >= 30, avg R above 0 AND about 3 standard errors above the random baseline (many detectors are tested at once,
-    so a looser bar would flag one by pure luck - the random-walk self-test did exactly that at 2 sigma).
-No costs / slippage / funding: real results are worse. Small n (< 30) is printed but never ranked.
+  * a detector passes the evidence gate only with n >= 100, t > 3 versus the random baseline, and net R > 0 overall and in both chronological halves.
+Costs / slippage / funding are represented by the planning cost COST_R (default 0.10R); this is an estimate, not a broker quote.
+Small samples remain visible for diagnosis but never pass the detector evidence gate.
 Run:  python -m modules.strategy_lab [SYMBOLS...]   -> data/strategy_lab.json + STRATEGY_LAB.md
 """
 from __future__ import annotations
@@ -36,6 +36,7 @@ HORIZON = {"1m": 60, "5m": 60, "15m": 64, "1h": 48, "4h": 30, "1d": 20}   # 5m a
 BARS = {"1m": 1200, "5m": 1500, "15m": 1500, "1h": 1500, "4h": 1200, "1d": 900}
 GZ_BARS = {"15m": 5000, "1h": 5000, "4h": 3000, "1d": 1500}   # longer history for the Gann zone out-of-sample test (more trades)
 STOP_ATR, RR, WIN, COOLDOWN, MIN_N = 1.5, 1.5, 400, 6, 30
+EDGE_MIN_N = 100  # detector evidence threshold; keep MIN_N=30 for the separate VARHTF diagnostic
 # round-trip cost per trade, in units of R (fees + spread + slippage). A rough planning number, not a broker quote:
 # 0.10R = a trade whose 1R stop is ~0.2 % away pays ~0.2 % in costs. Override with LAB_COST_R. Every "net" column uses it.
 COST_R = float(os.environ.get("LAB_COST_R", "0.10"))
@@ -308,6 +309,18 @@ def stop_rows(all_events):
     return out
 
 
+def _net_avg(values):
+    """Mean R after the lab's planning cost; None for an empty chronological split."""
+    return round(float(np.mean(values)) - COST_R, 3) if len(values) else None
+
+
+def _passes_evidence_gate(n, t, net, is_net, oos_net):
+    """Require adequate sample, strong t-stat vs random, and positive net expectancy in both halves."""
+    return bool(n >= EDGE_MIN_N and t > 3 and net is not None and net > 0
+                and is_net is not None and is_net > 0
+                and oos_net is not None and oos_net > 0)
+
+
 def var_htf_rows(vht):
     """Exit variant x timeframe x trend side (with / against the 100-bar trend), every detector pooled. If the with-trend
     deficit on 1h / 1m (and against on 4h) keeps its sign under every exit, the exit is not the cause."""
@@ -370,9 +383,12 @@ def summarize(all_events, all_bars):
         ins = per_is.get((k, tf, side), []); oos_rs = per_oos.get((k, tf, side), [])
         is_stat = _stat(ins); oos_stat = _stat(oos_rs)
         se = 1.0 / np.sqrt(max(s["n"], 1))          # rough: R std ~ 1.2, so 2*se*1.2 ~ 95% band of avgR
+        net, is_net, oos_net = _net_avg(rs), _net_avg(ins), _net_avg(oos_rs)
+        gate_pass = _passes_evidence_gate(s["n"], t, net, is_net, oos_net)
         rows.append({"key": k, "school": SCHOOL.get(k, "Other"), "tf": tf, "side": side, **s, "base_win": b.get("win"), "base_avgR": b.get("avgR"),
-                     "t": t, "is_n": len(ins), "is_avgR": is_stat.get("avgR"), "oos_n": len(oos_rs), "oos_avgR": oos_stat.get("avgR"),
-                     "edge": bool(s["n"] >= MIN_N and t > 3 and (oos_stat.get("avgR") or 0) > 0 and (is_stat.get("avgR") or 0) > 0)})   # t>3: ~35 detectors tested at once
+                     "t": t, "net": net, "is_n": len(ins), "is_avgR": is_stat.get("avgR"), "is_net": is_net,
+                     "oos_n": len(oos_rs), "oos_avgR": oos_stat.get("avgR"), "oos_net": oos_net,
+                     "edge": gate_pass, "gate_pass": gate_pass})
     # conflicts: detectors pointing opposite ways on the same bar
     conf, co = defaultdict(int), defaultdict(int)
     for tf, sym, bars in all_bars:
@@ -459,11 +475,11 @@ def report(rows, conflicts, cfl, meta, gann=None, lunar=None, gzone=None, by_sym
     ch = [r for r in rows if r["key"] == "*CHAIN*"]; vr = [r for r in rows if r["school"] == "exit"]; pr = [r for r in rows if r["key"] == "*PREREG*"]; sp = [r for r in rows if r["key"] == "*STOP*"]
     rows = [r for r in rows if r["key"] not in ("*CHAIN*", "*PREREG*", "*STOP*") and r["school"] != "exit"]
     ok = [r for r in rows if r["tf"] == "all" and r["side"] == "all" and r["key"] != "*ALL*"]
-    ok.sort(key=lambda r: (r["n"] >= MIN_N, r.get("avgR", -9)), reverse=True)
+    ok.sort(key=lambda r: (r.get("gate_pass", False), r["n"] >= EDGE_MIN_N, r.get("avgR", -9)), reverse=True)
     _net = lambda a: "" if a is None else round(a - COST_R, 3)   # owner rule: judge after 0.1R costs
     L = [f"# Strategy lab - real candles ({time.strftime('%Y-%m-%d', time.gmtime(meta['built']))})", "",
          f"Symbols: {', '.join(meta['symbols'])} · timeframes: {', '.join(meta['tfs'])} · stop {STOP_ATR} ATR, target {RR}R, "
-         f"break-even win rate {round(100 / (1 + RR))}% · avg R has no costs; the net column takes {COST_R}R per trade off (planning estimate) · n < {MIN_N} = not evidence.", "",
+         f"break-even win rate {round(100 / (1 + RR))}% · avg R has no costs; the net column takes {COST_R}R per trade off (planning estimate) · detector n < {EDGE_MIN_N} = not evidence.", "",
          "## Every detector on its own (all timeframes)", "", "| rank | key | school | n | win % | avg R | net avg R | random win % | random avg R | edge |", "|---|---|---|---|---|---|---|---|---|---|"]
     for i, r in enumerate(ok, 1):
         L.append(f"| {i} | {r['key']} | {r['school']} | {r['n']} | {r.get('win')} | {r.get('avgR')} | {_net(r.get('avgR'))} | {r.get('base_win')} | {r.get('base_avgR')} | {'YES' if r['edge'] else ''} |")
@@ -488,9 +504,9 @@ def report(rows, conflicts, cfl, meta, gann=None, lunar=None, gzone=None, by_sym
         a = sch.setdefault(r["school"], [0, 0.0]); a[0] += r["n"]; a[1] += r["n"] * (r.get("avgR") or 0)
     L += ["", "## Schools of analysis (all their detectors pooled)", "", "| rank | school | n | avg R |", "|---|---|---|---|"]
     L += [f"| {i} | {k} | {v[0]} | {round(v[1] / v[0], 3)} |" for i, (k, v) in enumerate(sorted(sch.items(), key=lambda kv: -kv[1][1] / max(kv[1][0], 1)), 1)]
-    L += ["", "## Best timeframe per detector (n >= %d)" % MIN_N, "", "| key | tf | n | win % | avg R | net avg R |", "|---|---|---|---|---|---|"]
+    L += ["", "## Best timeframe per detector (n >= %d)" % EDGE_MIN_N, "", "| key | tf | n | win % | avg R | net avg R |", "|---|---|---|---|---|---|"]
     for k in sorted({r["key"] for r in rows}):
-        c = [r for r in rows if r["key"] == k and r["tf"] != "all" and r["side"] == "all" and r["n"] >= MIN_N]
+        c = [r for r in rows if r["key"] == k and r["tf"] != "all" and r["side"] == "all" and r["n"] >= EDGE_MIN_N]
         if c:
             b = max(c, key=lambda r: r["avgR"]); L.append(f"| {k} | {b['tf']} | {b['n']} | {b['win']} | {b['avgR']} | {_net(b['avgR'])} |")
     L += ["", "## Long vs short", "", "| key | long n | long avg R | short n | short avg R |", "|---|---|---|---|---|"]
@@ -510,7 +526,7 @@ def report(rows, conflicts, cfl, meta, gann=None, lunar=None, gzone=None, by_sym
               "Gate for a grade to count: n >= 100, t > 3 vs random direction, avg R > 0 in BOTH halves (first half = in-sample, second half = out-of-sample).", "",
               "| group | n | win % | avg R | random avg R | t | 1st half n | 1st half avg R | 2nd half n | 2nd half avg R | passes gate |", "|---|---|---|---|---|---|---|---|---|---|---|"]
         order = ["all signals"] + [f"grade {g}" for g in ("A+++", "A+", "A", "B", "C")] + [f"layer {k}" for k in CHAIN] + [f"no {k}" for k in CHAIN]
-        top = sorted((r for r in ch if " / " in r["side"] and r["n"] >= MIN_N), key=lambda r: -r["avgR"])[:15]
+        top = sorted((r for r in ch if " / " in r["side"] and r["n"] >= EDGE_MIN_N), key=lambda r: -r["avgR"])[:15]
         for r in [next((r for r in ch if r["side"] == o), None) for o in order] + top:
             if r:
                 L.append(f"| {r['side']} | {r['n']} | {r.get('win')} | {r.get('avgR')} | {r.get('base_avgR')} | {r['t']:+.2f} | {r['is_n']} | {r['is_avgR']} | "

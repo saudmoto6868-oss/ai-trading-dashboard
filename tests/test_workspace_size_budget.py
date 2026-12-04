@@ -11,8 +11,8 @@ Run: PYTHONPATH=. python3 tests/test_workspace_size_budget.py"""
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOTAL_BUDGET = 1_450_000      # raised 2026-12-04 again (1_399_774) for the Elliott scenarios table + history shapes; bytes; 1_290_470 on 2026-11-25; raised 2026-12-04 (1_358_908) for chart patterns + school trades on the chart (owner asked)
-PART_BUDGET = 310_000         # bytes per modules/ws part; largest was 22_panels.js at 291_792 on 2026-11-25
+TOTAL_BUDGET = 1_500_000      # raised 2026-12-04 (1_463_245) for own order flow on the chart (4 indicators + panel, owner asked); raised 2026-12-04 again (1_399_774) for the Elliott scenarios table + history shapes; bytes; 1_290_470 on 2026-11-25; raised 2026-12-04 (1_358_908) for chart patterns + school trades on the chart (owner asked)
+PART_BUDGET = 320_000         # bytes per modules/ws part; raised 2026-12-04 (22_panels.js 310_999: own order-flow menu items); largest was 22_panels.js at 291_792 on 2026-11-25
 
 page = os.path.join(ROOT, "modules", "workspace_app.html")
 size = os.path.getsize(page)

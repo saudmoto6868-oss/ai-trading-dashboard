@@ -325,9 +325,9 @@ def _tab_brain(d, px=None, met=None, cr=None, fx=None):
                     horizontal=True, key="sp_br_view", label_visibility="collapsed")
     # The visual layer receives only the brain result; it never downloads or derives market data.
     if view == T("Full detail", "التفاصيل الكاملة"):
-        st.iframe(spot_brain_view.render(cached_result, []), height=1400, alt="Spot brain analysis")
+        st.iframe(spot_brain_view.render(cached_result), height=1400, alt="Spot brain analysis")
     else:
-        st.iframe(spot_brain_view.render_key(cached_result, []), height=620, alt="Spot brain key view")
+        st.iframe(spot_brain_view.render_key(cached_result), height=620, alt="Spot brain key view")
     with st.expander(T("How it decided (thinking log)", "فكّر إزاي (سجل التفكير)")):
         for h in cached_result["horizons"].values():
             st.markdown(f"**{h['label']}: {h['verdict_ar']} ({h['score']:+d})** - " + " · ".join(h["reasons"]))

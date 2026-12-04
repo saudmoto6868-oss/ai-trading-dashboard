@@ -13,7 +13,7 @@ Read this file instead of the old chat. Update a row when it is done. Main is at
 |---|---|---|---|
 | 1 | DONE 2026-12-04: Elliott and Gann school trades drawn on the chart (`paintSchoolTrade`, parity test `test_school_calls_js_parity`) | | |
 | 2 | DONE 2026-12-04: chart patterns drawn on the chart (`cpFind` + `paintChartPat`, menu "Chart patterns", parity test `test_chart_patterns_js_parity`) | | |
-| 3 | Chart patterns missing everywhere: flag / pennant, cup and handle, rounding bottom, double top / bottom as a drawn shape | `patterns.py` + JS | no |
+| 3 | DONE 2026-12-04: double top / bottom, bull / bear flag, pennant, cup and handle, rounding bottom (`patterns._double / _flag / _cup` + JS, parity on 306 cases) | | |
 | 4 | DONE 2026-12-04: daily "patterns" school call (`school_calls.pattern_call`) | | |
 | 5 | DONE 2026-12-04: spot desk uses `elliott_shapes.impulse_shape` (same rules as the chart). `signals.elliott_bull` (wave-3 start signal) and the lab's `impulse_rules` score stay as they are on purpose (lab keys stay comparable) | | |
 | 6 | DONE 2026-12-04: degree by timeframe on the wave caption (`ewDegree`: 1D Intermediate, 4H Minor, 1H Minute...), waves inside = one degree lower | | |

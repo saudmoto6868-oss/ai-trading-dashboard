@@ -23,6 +23,23 @@ for k in range(300):
     h = np.maximum(o, c) * (1 + np.abs(rng.normal(0, 0.003, n)))
     lo = np.minimum(o, c) * (1 - np.abs(rng.normal(0, 0.003, n)))
     cases.append(np.c_[h, lo, c, o].round(6).tolist())
+
+
+def shape(path, per):   # clean synthetic shapes for the 2026-12-04 patterns (double top, flag, cup and handle, rounding bottom)
+    xs = []
+    for k in range(len(path) - 1):
+        xs += [path[k] + (path[k + 1] - path[k]) * j / per[k] for j in range(per[k])]
+    xs.append(path[-1]); c = np.array(xs); o = np.r_[c[0], c[:-1]]
+    return np.c_[np.maximum(o, c) + 0.3, np.minimum(o, c) - 0.3, c, o].round(6).tolist()
+
+
+shapes = [shape([80, 100, 90, 100, 88], [30, 12, 12, 10]),
+          shape([100, 98, 101, 99, 100, 99, 100, 99, 100, 125, 123, 121, 120], [15] * 8 + [8, 4, 4, 4]),
+          shape([100, 98, 101, 99, 100, 99, 100, 99, 100, 75, 77, 79, 80], [15] * 8 + [8, 4, 4, 4]),
+          shape([110, 100, 92, 90, 92, 100, 109.5, 105, 107], [5, 15, 10, 10, 15, 15, 6, 5]),
+          shape([110, 100, 92, 90, 92, 100, 109.5], [5, 15, 10, 10, 15, 15]),
+          shape([100, 98, 101, 99, 100, 99, 100, 99, 100, 125, 124, 121, 123, 122, 122.5], [15] * 8 + [8, 3, 3, 3, 3, 3])]
+cases += shapes
 out = subprocess.run(["node", "-e", js], input=json.dumps([[r[:3] for r in cs] for cs in cases]), capture_output=True, text=True, timeout=120)
 assert out.returncode == 0, out.stderr
 jsr = json.loads(out.stdout)
@@ -39,4 +56,5 @@ for i, (cs, jr) in enumerate(zip(cases, jsr)):
             assert np.allclose([float(x) for x in a], b, rtol=1e-6, atol=1e-6), (i, k, a, b)
 assert not bad, bad[:3]
 assert len(found) >= 5, found
+assert {"cp_dbl_top", "cp_flag_bull", "cp_flag_bear", "cp_cup_handle", "cp_round_bottom"} <= set(found), found
 print("test_chart_patterns_js_parity: OK", len(cases), "cases", found)

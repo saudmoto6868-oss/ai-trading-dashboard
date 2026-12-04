@@ -164,3 +164,5 @@ New last tab "Budget plan" on the Spot page (`modules/spot_page.py` `_tab_budget
 - 2026-12-04 (Spot page 11): visual renderers now accept only the brain result; unrequested horizon cards and chart panels are omitted, and the renderer no longer imports daily forecast tools. CI reported an earlier renderer syntax/name failure; the fixes are committed, but a post-fix CI run is still pending.
 - 2026-12-04 (Spot learning): setup evidence is now grouped by detector ID plus timeframe, preventing 1D and 1W results from being pooled. Synthetic regression added; execution pending CI.
 - 2026-12-04 (Spot plan): `_show_plan()` now wires budget + account-equity sizing, 1% risk / 25% cap / 20% max-stop rules, 30/30/40 staged buys, 1/3 + 1/3 + trailing take-profit units, weekly invalidation rules, and a pass/fail/unknown pre-trade checklist. All sizing/ladder rules are labelled not evidence; synthetic test added, CI pending.
+
+- 2026-12-04 (Spot learning): preserved legacy ID-only stability groups when no timeframe is present; actual setup rows still separate by detector + timeframe. This keeps older synthetic fixtures and brain verdict groups compatible.

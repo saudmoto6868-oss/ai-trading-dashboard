@@ -91,6 +91,11 @@ td{padding:1px 4px;white-space:nowrap}
 .logo{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#000;flex:none}
 .tb button,.tb select{white-space:nowrap;flex:none}.indpop{position:absolute;top:32px;left:6px;z-index:30;min-width:230px;max-height:80%;overflow:auto;background:var(--panel2);border:1px solid #3a424b;border-radius:6px;padding:4px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
 .hlb{font-size:9px;padding:0 3px;border-radius:3px;background:#1f3b2f;color:#7fe3b5;margin-left:3px}
+.palert{position:absolute;z-index:6;display:none;text-align:right}.palert .palb{background:#1e2329;border:1px solid #f0b90b;color:#f0b90b;border-radius:14px;padding:3px 10px;font:bold 12px sans-serif;cursor:pointer}
+.palert .palb.blink{animation:palb 1s steps(2,start) infinite}@keyframes palb{0%{background:#f0b90b;color:#111;box-shadow:0 0 10px #f0b90b}100%{background:#1e2329;color:#f0b90b}}
+.palert .palist{display:none;position:absolute;right:0;bottom:30px;width:360px;max-height:320px;overflow:auto;background:#161a1e;border:1px solid #2b3139;border-radius:8px;padding:6px;text-align:left;font:12px sans-serif;color:#eaecef;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.palert .palh{color:#8a94a3;font-size:11px;margin:2px 4px 6px}.palert .palall{width:100%;margin-bottom:6px}.palert .palr{display:flex;gap:6px;align-items:center;padding:4px;border-top:1px solid #2b3139}
+.palert .palt{flex:1}.palert .pald.up{color:#0ecb81}.palert .pald.dn{color:#f6465d}.palert .palr button.on{color:#0ecb81}
 .irow.iflash{animation:iflash 2.4s ease-out}@keyframes iflash{0%,30%,60%{background:rgba(240,185,11,.55);box-shadow:0 0 0 2px #f0b90b}15%,45%{background:rgba(240,185,11,.15)}100%{background:transparent;box-shadow:none}}
 .ihtip{background:#14181d;border:1px solid #f0b90b;border-radius:6px;padding:4px 0;color:#eaecef;font:12px/1.35 sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.6)}.ihrow{padding:5px 10px}.ihrow:hover{background:rgba(240,185,11,.08)}.ihh{color:#b7bdc6;margin-top:2px}.ihs{color:#7fb3ff;margin-top:3px;font-size:11px}.iho{color:#f0b90b;margin-top:3px;font-size:11px}
 .irow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 4px;border-radius:4px}.irow:hover{background:rgba(255,255,255,.04)}.irow label{cursor:pointer}.irow>label{flex:1}

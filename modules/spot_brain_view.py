@@ -325,7 +325,7 @@ def render_key(br: dict) -> str:
         ent = h.get("entry")
         tg = h.get("targets") or ([h["target"]] if h.get("target") is not None else [])
         tgt = " / ".join(f"T{i + 1} {f(x)}" for i, x in enumerate(tg)) or "—"
-        lv = f'دخول {f(ent[0])}-{f(ent[1])} · وقف {f(h.get("stop"))}' if ent else "مفيش مستوى دخول"
+        lv = f'دخول {_entry_text(ent)} · وقف {f(h.get("stop"))}' if ent is not None else "مفيش مستوى دخول"
         rr = f' · R:R {h["rr"]:.1f}' if h.get("rr") else ""
         cls = "pos" if h["score"] >= 15 else ("neg" if h["score"] <= -15 else "dim")
         hc.append(f'<div class="kc" style="flex:1;min-height:0"><div class="kt"><span>{e(lab)}</span><span class="{cls}" dir="ltr">{h["score"]:+d}</span></div>'

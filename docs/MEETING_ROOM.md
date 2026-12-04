@@ -1316,3 +1316,4 @@ break-even لـ3R = 25%. النتيجة كلها تحته، وكل الـfolds �
 - الإعدادات: universe 20 (حد 30)، مخاطرة 1% (خيارات + مخصص)، أقصى مخاطرة مفتوحة 5% (كل الخيارات + مخصص)، رسوم Binance/OKX + مخصص، انزلاق 0.05%.
 - البوتات: معرفة وتذكير بس. مفيش ربط ولا تنفيذ. تذكير لبوت معين في وقت معين بتوقيت القاهرة. الـ research بيتحفظ كملف بخيار.
 - **اختبارات:** 15 مجموعة على بيانات وهمية، والـ AppTest بيعدّي. **مش متجربة على داتا حية.** الـ 5m موجود في الإعدادات بس مفيش استراتيجية بتستخدمه لسه.
+- 2026-12-04 (Claude): workspace_app.html size budget 1.40 MB -> 1.45 MB. Why: owner asked for the Elliott scenarios table (primary / alternate / complex), every Elliott shape in the history on the chart, and × to close the tables (21c EWSCEN block).

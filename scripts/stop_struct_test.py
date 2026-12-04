@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # so `modules` imports when run as a script
 from modules import strategy_lab as sl
 from modules.signals import atr_series
 

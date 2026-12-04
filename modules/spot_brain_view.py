@@ -227,75 +227,146 @@ KEY_CSS = f"""<style>*{{box-sizing:border-box}}html,body{{margin:0;height:100%;o
 @media(max-width:1000px){{html,body{{overflow:auto}}.kg{{height:auto;grid-template-columns:1fr 1fr}}}}</style>"""
 
 
+KEY2_CSS = f"""<style>*{{box-sizing:border-box}}html,body{{margin:0;height:100%;overflow:hidden;background:{BG};color:{T};font-family:Inter,Segoe UI,Tahoma,Arial,sans-serif;font-size:12px}}
+.kg{{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:44px 330px 74px minmax(0,1fr);gap:8px;padding:8px;height:100vh;overflow:hidden}}
+.horizon-stack{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}}
+.kc{{background:{P};border:1px solid {L};border-radius:4px;padding:7px 9px;min-width:0;min-height:0;overflow:hidden}}
+.kt{{font-size:10px;color:{D};letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;gap:6px}}
+.kt b{{color:{A};font-weight:700}} .kl{{font-size:11.5px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.kn{{font-size:18px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums}} .kbig{{font-size:20px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums}}
+.kbar{{height:5px;background:{L};border-radius:3px;margin:4px 0 5px;overflow:hidden}} .kbar i{{display:block;height:100%;background:{A}}}
+.pos{{color:{A}}} .neg{{color:{RED}}} .dim{{color:{D}}}
+.chip{{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10.5px;font-weight:700;border:1px solid {L};color:{D};margin-inline-end:3px}}
+.chip.g{{color:{A};border-color:{A}}} .chip.r{{color:{RED};border-color:{RED}}}
+table{{width:100%;border-collapse:collapse;font-size:11px}} td,th{{padding:3px 4px;border-bottom:1px solid {L};text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0}} th{{color:{D};font-weight:600;font-size:10px}}
+.num{{direction:ltr;text-align:end;font-variant-numeric:tabular-nums}}
+details{{margin-top:3px}} summary{{cursor:pointer;color:{D};font-size:10.5px}} summary:hover{{color:{T}}}
+.scroll{{overflow:hidden;height:100%}}
+.updated{{display:inline-block;width:7px;height:7px;border-radius:50%;background:{A};margin-inline-end:5px;box-shadow:0 0 0 3px rgba(255,194,26,.18)}}
+.kfoot{{grid-column:1/-1;font-size:10px;color:{D};align-self:end}}
+@media(max-height:700px) and (min-width:1001px){{.kg{{grid-template-rows:36px 230px 56px minmax(0,1fr);gap:6px;padding:6px}}.kc{{padding:5px 7px}}.kt{{margin-bottom:2px}}.kl{{font-size:10.5px;line-height:1.2}}.kbig{{font-size:16px}}.kbar{{margin:2px 0 3px}}.kfoot{{font-size:9px}}}}@media(max-width:1000px){{html,body{{height:auto;min-height:100%;overflow:auto}}.kg{{display:flex;flex-direction:column;height:auto;min-height:100vh;overflow:visible}}.kg>*{{width:100%;flex:0 0 auto}}.kc{{overflow:visible;min-height:auto}}.chart-card{{min-height:320px}}.chart-area{{height:260px!important;min-height:260px!important;flex:0 0 260px!important}}.horizon-stack{{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}}.horizon-stack>.kc{{min-height:150px!important;flex:0 0 auto!important}}.kpis{{grid-template-columns:repeat(2,minmax(0,1fr))!important}}.setup-card{{overflow-x:auto}}.setup-card table{{min-width:620px}}}}</style>"""
+
+
+def _pct(x, nd=2):
+    return f"{x:+.{nd}f}%" if isinstance(x, (int, float)) else "—"
+
+
+def _entry_text(value):
+    """Render a numeric entry or an entry zone without assuming either shape."""
+    if isinstance(value, (tuple, list)):
+        vals = []
+        for item in value:
+            try:
+                v = float(item)
+                if math.isfinite(v):
+                    vals.append(v)
+            except (TypeError, ValueError):
+                continue
+        if not vals:
+            return "—"
+        vals.sort()
+        return f"{f(vals[0])}–{f(vals[-1])}" if len(vals) > 1 else f(vals[0])
+    try:
+        return f(float(value))
+    except (TypeError, ValueError):
+        return "—"
+
+
 def render_key(br: dict) -> str:
-    """The Spot brain's key view on ONE screen (owner 2026-11-27): top strip (market, price, decision), four horizon
-    cards, weekly levels chart, flow + COT, holdings guard, setups, news. Same data as render(); details stay in render()."""
+    """Spot brain key view, ONE screen 1440x900 (owner 2026-12-04: fuller, denser, more data and live-looking).
+    Top strip (price, week move, decision, the four horizon scores), the chart with EMA / SMC / RSI / MACD, the four horizon
+    cards with entry / stop / targets / R:R / reasons, a KPI row (funding, OI, L/S, COT, CVD, book, Mayer), setups table,
+    flow + institutions reading, strategies and bots catalog, news. Same data as render(); no network here."""
+    from modules import spot_bots_catalog, spot_dash, spot_strategies
     b = br["bundle"]
     R = b["reads"]
     px = br["price"]
     hz = br["horizons"]
     fl = br.get("raw_flow") or {}
     ct = br.get("raw_cot") or {}
+    dv = fl.get("deriv") or {}
     asked = br.get("horizons_asked") or [k for k, _ in HZ]
     asked_tfs = {hz[k]["tf"] for k in asked if k in hz}
     best = max((hz[k] for k in asked if k in hz), key=lambda h: h["score"])
     w1 = R.get("1w") or {}
-    wkchg = (float(w1["c"][-1] / w1["c"][-2] - 1) * 100) if w1.get("ok") else None
+    d1 = R.get("1d") or {}
+    wkchg = (float(w1["c"][-1] / w1["c"][-2] - 1) * 100) if w1.get("ok") and len(w1["c"]) > 1 else None
+    dychg = (float(d1["c"][-1] / d1["c"][-2] - 1) * 100) if d1.get("ok") and len(d1["c"]) > 1 else None
     plan = b.get("plan") or {}
+    stats = b.get("stats") or br.get("stats") or {}
     wl = [(plan.get("invalidation"), "إلغاء", RED, "4 3")] + [(x, f"شراء{i + 1}", A, "2 3") for i, x in enumerate(plan.get("buys", [])[:3])] + \
          [(x, f"T{i + 1}", A2, "6 3") for i, x in enumerate(plan.get("sells", [])[:2])]
-    out = [f'<html dir="rtl"><head><meta charset="utf-8">{KEY_CSS}</head><body><div class="kg">']
-    # top strip
+    try:
+        chart = spot_dash.chart(d1, "1d", True, W=980, H=300) if d1.get("ok") else ""
+    except Exception:
+        chart = ""
+    if not chart and w1.get("ok"):
+        chart = line(list(w1.get("c", []))[-104:], 980, 300, wl)
+    out = [f'<html dir="rtl"><head><meta charset="utf-8">{KEY2_CSS}</head><body><div class="kg">']
+    # 1. top strip: price, moves, decision, the four horizon scores
+    hz_chips = "".join(f'<span class="chip {"g" if hz[k]["score"] >= 15 else ("r" if hz[k]["score"] <= -15 else "")}" dir="ltr">'
+                       f'{e(lab)} {hz[k]["score"]:+d}</span>' for k, lab in HZ if k in asked and k in hz)
     out.append(f'<div class="kc" style="grid-column:1/-1;display:flex;gap:14px;align-items:center;flex-wrap:wrap">'
-               f'<span class="a" style="font-weight:800">العقل المدبر</span><span class="kl">{e(br["name"])}</span>'
-               f'<span class="kn" dir="ltr">{f(px)}</span>'
-               f'<span class="kl" dir="ltr" style="color:{A if (wkchg or 0) >= 0 else RED}">{(wkchg or 0):+.2f}% أسبوع</span>'
-               f'<span style="margin-inline-start:auto;font-size:15px;font-weight:800">القرار: {e(best["verdict_ar"])}</span>'
-               f'<span class="kl" style="color:{D}">{e(best["label"])}</span></div>')
-    # four horizon cards
+               f'<span class="updated"></span><span style="font-weight:800">العقل المدبر</span><span class="dim">{e(br["name"])}</span>'
+               f'<span class="kbig" dir="ltr">{f(px)}</span>'
+               f'<span class="kl {"pos" if (dychg or 0) >= 0 else "neg"}" dir="ltr">{_pct(dychg)} يوم</span>'
+               f'<span class="kl {"pos" if (wkchg or 0) >= 0 else "neg"}" dir="ltr">{_pct(wkchg)} أسبوع</span>'
+               f'<span class="dim" dir="ltr">{e(str(b.get("asof", ""))[:16])}</span>'
+               f'<span style="margin-inline-start:auto;font-size:14px;font-weight:800">القرار: {e(best["verdict_ar"])}</span>'
+               f'<span>{hz_chips}</span></div>')
+    # 2. chart (spans 8) + four horizon cards (span 4, stacked)
+    out.append(f'<div class="kc chart-card" style="grid-column:span 8;display:flex;flex-direction:column"><div class="kt"><span>يومي · شموع + EMA + SMC + RSI/MACD</span>'
+               f'<span dir="ltr">{e("مستويات الخطة: " + ", ".join(lab for _, lab, _, _ in wl[:3]))}</span></div>'
+               f'<div class="chart-area" style="flex:1;min-height:0;overflow:hidden">{chart or "<div class=kl>مفيش داتا</div>"}</div></div>')
+    hc = []
     for k, lab in HZ:
-        if k not in asked:
+        if k not in asked or k not in hz:
             continue
         h = hz[k]
         ent = h.get("entry")
-        targets = h.get("targets") or ([h["target"]] if h.get("target") is not None else [])
-        target_text = " / ".join(f"T{i + 1} {f(x)}" for i, x in enumerate(targets)) or "—"
-        lv = f'دخول {f(ent[0])}-{f(ent[1])} · وقف {f(h.get("stop"))} · أهداف {target_text}' if ent else "مفيش مستوى دخول"
-        rr = f' · {h["rr"]:.1f}R' if h.get("rr") else ""
-        out.append(f'<div class="kc"><div class="kt">{e(lab)}</div><div style="display:flex;justify-content:space-between;align-items:baseline">'
-                   f'<b style="font-size:14px">{e(h["verdict_ar"])}</b><span class="kl" dir="ltr">{h["score"]:+d}</span></div>'
-                   f'<div class="kbar"><i style="width:{max(0, min(100, (h["score"] + 100) / 2)):.0f}%"></i></div>'
-                   f'<div class="kl" dir="ltr" style="white-space:normal" title="{e(lv + rr)}">{e(lv + rr)}</div>'
-                   f'<div class="kl" style="color:{D}">{e(" · ".join(h["reasons"][:2]))}</div></div>')
-    # weekly levels chart (spans two columns)
-    chart = line(list(w1.get("c", []))[-104:], 700, 150, wl) if w1.get("ok") else '<div class="kl" style="color:%s">مفيش داتا أسبوعية</div>' % D
-    out.append(f'<div class="kc" style="grid-column:span 2;min-height:0"><div class="kt">الأسبوعي · مستويات الخطة</div>{chart}</div>')
-    # flow + COT
-    dv = fl.get("deriv") or {}
-    tiles = [("التمويل", f'{dv["funding"]:+.4f}%' if dv.get("funding") is not None else "—"),
-             ("OI أسبوع", f'{dv["oi_chg_7d"]:+.1f}%' if dv.get("oi_chg_7d") is not None else "—"),
-             ("لونج/شورت", f'{dv["ls_ratio"]:.2f}' if dv.get("ls_ratio") else "—"),
-             ("COT التجار", f'{ct["comm_idx"]:.0f}%' if ct.get("ok") else "—")]
-    out.append('<div class="kc"><div class="kt">فلو وفلوس ذكية</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'
-               + "".join(f'<div><div class="kt" style="margin:0">{e(a)}</div><div class="kl" dir="ltr" style="font-weight:700">{e(v)}</div></div>' for a, v in tiles)
-               + "</div></div>")
-    # holdings guard
-    gbars = "".join(f'<div class="kl">{e(x.get("action_ar", ""))} · <span style="color:{D}">{e(x.get("why", "")[:60])}</span></div>' for x in (br.get("guard") or [])[:3])
-    out.append(f'<div class="kc"><div class="kt">اللي معاك · الحماية</div>{gbars or "<div class=kl style=color:%s>مفيش مركز للسوق ده</div>" % D}</div>')
-    # setups (span 2)
-    live_setups = [x for x in (br.get("setups") or []) if x.get("tf") in asked_tfs]
-    sets = "".join(f'<div class="kl">{"🟢" if x.get("side") == "buy" else "🔴"} <b>{e(x.get("tf", ""))}</b> {e(str(x.get("name", ""))[:56])} '
-                   f'<span style="color:{D}">· {e(str(x.get("ev_label", ""))[:40])}</span></div>' for x in live_setups[:4])
-    out.append(f'<div class="kc" style="grid-column:span 2"><div class="kt">أقوى الـ setups (قواعد، مش باك تيست)</div>{sets or "<div class=kl style=color:%s>مفيش setup دلوقتي</div>" % D}</div>')
-    # news
-    nws = (br.get("news") or {}).get("items", [])[:2]
-    news = "".join(f'<div class="kl">{e(x["title"][:70])}</div>' for x in nws) or f'<div class="kl" style="color:{D}">مفيش خبر مرتبط</div>'
-    out.append(f'<div class="kc"><div class="kt">أخبار</div>{news}</div>')
-    # best entry (buy levels from the weekly plan)
-    buys = [x for x in (plan.get("buys") or [])[:3]]
-    bl = "".join(f'<div class="kl" dir="ltr">شراء{i + 1}: {f(x)}</div>' for i, x in enumerate(buys))
-    out.append(f'<div class="kc"><div class="kt">أفضل دخول (السلم)</div>{bl or "<div class=kl style=color:%s>مفيش سلم شراء</div>" % D}'
-               f'<div class="kl" dir="ltr" style="color:{RED}">إلغاء: {f(plan.get("invalidation"))}</div></div>')
-    out.append(f'<div class="kfoot">قرارات وقواعد، مش أمر تنفيذ ومش وعد بربح · التفاصيل والمدارس الكاملة في تبويب "التفاصيل" · {e(b.get("source", ""))}</div>')
+        tg = h.get("targets") or ([h["target"]] if h.get("target") is not None else [])
+        tgt = " / ".join(f"T{i + 1} {f(x)}" for i, x in enumerate(tg)) or "—"
+        lv = f'دخول {_entry_text(ent)} · وقف {f(h.get("stop"))}' if ent is not None else "مفيش مستوى دخول"
+        rr = f' · R:R {h["rr"]:.1f}' if h.get("rr") else ""
+        cls = "pos" if h["score"] >= 15 else ("neg" if h["score"] <= -15 else "dim")
+        hc.append(f'<div class="kc" style="flex:1;min-height:0"><div class="kt"><span>{e(lab)}</span><span class="{cls}" dir="ltr">{h["score"]:+d}</span></div>'
+                  f'<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:14px">{e(h["verdict_ar"])}</b></div>'
+                  f'<div class="kbar"><i style="width:{max(0, min(100, (h["score"] + 100) / 2)):.0f}%"></i></div>'
+                  f'<div class="kl" dir="ltr" title="{e(lv + rr)}">{e(lv + rr)}</div>'
+                  f'<div class="kl" dir="ltr">{e(tgt)}</div>'
+                  f'<div class="kl dim">{e(" · ".join(h["reasons"][:3]))}</div></div>')
+    out.append(f'<div class="horizon-stack" style="grid-column:span 4;min-height:0">{"".join(hc)}</div>')
+    # 3. KPI row: six data tiles
+    dvs = [("التمويل", _pct(dv.get("funding"), 4) if dv.get("funding") is not None else "—"),
+           ("OI 7 أيام", _pct(dv.get("oi_chg_7d"), 1) if dv.get("oi_chg_7d") is not None else "—"),
+           ("لونج / شورت", f'{dv["ls_ratio"]:.2f}' if dv.get("ls_ratio") else "—"),
+           ("COT التجار", f'{ct["comm_idx"]:.0f}%' if ct.get("ok") else "—"),
+           ("Mayer", f'{stats["mayer"]:.2f}' if stats.get("mayer") else "—"),
+           ("ADX يومي", f'{(d1.get("adx") or 0):.0f}' if d1.get("adx") else "—")]
+    tiles = "".join(f'<div class="kc"><div class="kt">{e(a)}</div><div class="kbig" dir="ltr">{e(v)}</div></div>' for a, v in dvs)
+    out.append(f'<div class="kpis" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">{tiles}</div>')
+    # 4. bottom row: setups table (span 5), flow + institutions (span 4), strategies + bots + news (span 3)
+    live_setups = [x for x in (br.get("setups") or []) if x.get("tf") in asked_tfs][:8]
+    rows = "".join(f'<tr><td>{"🟢" if x.get("side") == "buy" else "🔴"} {e(x.get("tf", ""))}</td><td>{e(str(x.get("name", ""))[:34])}</td>'
+                   f'<td class="num">{e(_entry_text(x.get("entry"))) if x.get("entry") is not None else "—"}</td><td class="num">{f(x.get("stop"))}</td>'
+                   f'<td class="num">{f(x.get("target"))}</td><td class="dim">{e(str(x.get("ev_label", ""))[:22])}</td></tr>' for x in live_setups)
+    setup_tbl = (f'<table><tr><th>TF</th><th>setup</th><th class="num">دخول</th><th class="num">وقف</th><th class="num">هدف</th><th>دليل</th></tr>{rows}</table>'
+                 if rows else '<div class="kl dim">مفيش setup دلوقتي</div>')
+    out.append(f'<div class="kc setup-card" style="grid-column:span 5;min-height:0"><div class="kt"><span>آخر Setups (قواعد، مش باك تيست)</span><span>{len(live_setups)}</span></div>{setup_tbl}</div>')
+    fr_lines = (br.get("flow") or {}).get("lines", [])[:5]
+    in_lines = (br.get("inst") or {}).get("lines", [])[:3]
+    flow_html = "".join(f'<div class="kl">{e(x.strip())}</div>' for x in fr_lines + in_lines) or '<div class="kl dim">مفيش فلو دلوقتي</div>'
+    out.append(f'<div class="kc" style="grid-column:span 4;min-height:0"><div class="kt"><span>فلو ومؤسسات</span></div>{flow_html}</div>')
+    cat = spot_bots_catalog.by_platform() or []
+    strats = "".join(f'<span class="chip g" dir="ltr">{e(k)}</span>' for k in spot_strategies.REGISTRY)
+    bots = "".join(f'<div class="kl"><b>{e(x.get("platform", ""))}</b> · {e(x.get("bot", ""))} <span class="dim">· {e(x.get("family", ""))} · {e(x.get("fits", "")[:46])}</span></div>' for x in cat)
+    nws = (br.get("news") or {}).get("items", [])[:4]
+    news = "".join(f'<div class="kl">• {e(x["title"][:70])}</div>' for x in nws) or '<div class="kl dim">مفيش خبر مرتبط</div>'
+    guard = "".join(f'<div class="kl">{e(x.get("action_ar", ""))} · <span class="dim">{e(x.get("why", "")[:60])}</span></div>' for x in (br.get("guard") or [])[:3])
+    out.append(f'<div class="kc" style="grid-column:span 3;min-height:0;overflow:hidden"><div class="kt"><span>استراتيجيات وبوتات</span><span>{len(spot_strategies.REGISTRY)} / {len(cat)}</span></div>'
+               f'<div style="margin-bottom:5px">{strats}</div>{bots}'
+               f'<div class="kt" style="margin-top:6px"><span>أخبار</span></div>{news}'
+               f'<div class="kt" style="margin-top:6px"><span>الحماية (اللي معاك)</span></div>{guard or "<div class=kl dim>مفيش مركز</div>"}</div>')
+    out.append(f'<div class="kfoot">قرارات وقواعد، مش أمر تنفيذ ومش وعد بربح · التفاصيل الكاملة في تبويب "التفاصيل" · {e(b.get("source", ""))}</div>')
     out.append("</div></body></html>")
     return "".join(out)

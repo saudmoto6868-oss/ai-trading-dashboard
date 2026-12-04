@@ -480,9 +480,9 @@ def report(rows, conflicts, cfl, meta, gann=None, lunar=None, gzone=None, by_sym
     L = [f"# Strategy lab - real candles ({time.strftime('%Y-%m-%d', time.gmtime(meta['built']))})", "",
          f"Symbols: {', '.join(meta['symbols'])} · timeframes: {', '.join(meta['tfs'])} · stop {STOP_ATR} ATR, target {RR}R, "
          f"break-even win rate {round(100 / (1 + RR))}% · avg R has no costs; the net column takes {COST_R}R per trade off (planning estimate) · detector n < {EDGE_MIN_N} = not evidence.", "",
-         "## Every detector on its own (all timeframes)", "", "| rank | key | school | n | win % | avg R | net avg R | random win % | random avg R | edge |", "|---|---|---|---|---|---|---|---|---|---|"]
+         "## Every detector on its own (all timeframes)", "", "| rank | key | school | n | win % | avg R | net avg R | random win % | random avg R | IS net (n) | OOS net (n) | t vs random | passes? |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for i, r in enumerate(ok, 1):
-        L.append(f"| {i} | {r['key']} | {r['school']} | {r['n']} | {r.get('win')} | {r.get('avgR')} | {_net(r.get('avgR'))} | {r.get('base_win')} | {r.get('base_avgR')} | {'YES' if r['edge'] else ''} |")
+        L.append(f"| {i} | {r['key']} | {r['school']} | {r['n']} | {r.get('win')} | {r.get('avgR')} | {r.get('net')} | {r.get('base_win')} | {r.get('base_avgR')} | {r.get('is_net')} ({r.get('is_n')}) | {r.get('oos_net')} ({r.get('oos_n')}) | {r.get('t')} | {'YES' if r.get('gate_pass') else 'NO'} |")
     if sp:
         L += ["", "## Stop study: where should the stop sit? (same entries, target fixed at %.2f ATR, results in ATR, cost %.2f ATR)" % (RR * STOP_ATR, COST_R * STOP_ATR), "",
               "| group | stop | n | target hit % | stopped % | avg ATR | net ATR | mirror avg ATR | t (net vs 0) |", "|---|---|---|---|---|---|---|---|---|"]

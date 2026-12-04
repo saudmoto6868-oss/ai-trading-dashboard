@@ -121,7 +121,37 @@ def three_drives(P0, D1, A, D2, B, D3):
     return ("bull" if s > 0 else "bear"), _score(legs)
 
 
-STOP_PAST_D = {"Butterfly", "Crab", "DeepCrab", "AltBat", "Shark", "ThreeDrives"}   # D is beyond X (or no X): the stop goes past D, not X
+# AB=CD (4 pivots A-B-C-D) and 5-0 (6 pivots 0-X-A-B-C-D), Carney's ratios. Added 2026-12-04.
+ABCD = dict(bc=(0.382, 0.886), cd=(1.13, 2.618), eq=(1.0, 1.0))
+FIVE_O = dict(ab=(1.13, 1.618), bc=(1.618, 2.24), d=(0.5, 0.5))
+
+
+def abcd(A, B, C, D):
+    """-> (dir, fit) or None. Bull = A-B falls, C bounces 0.382-0.886, C-D falls 1.13-2.618 x BC and about equal to AB."""
+    s = 1 if A > B else -1
+    if not (s * (A - C) > 0 and s * (C - B) > 0 and s * (B - D) > 0):
+        return None
+    ab, bc, cd = abs(A - B), abs(C - B), abs(C - D)
+    legs = [(bc / ab, ABCD["bc"]), (cd / bc, ABCD["cd"]), (cd / ab, ABCD["eq"])]
+    if not all(_in(v, r) for v, r in legs):
+        return None
+    return ("bull" if s > 0 else "bear"), _score(legs)
+
+
+def five_o(P0, X, A, B, C, D):
+    """-> (dir, fit) or None. Bull 5-0: B breaks past X (AB = 1.13-1.618 x XA), C runs past A (BC = 1.618-2.24 x AB),
+    D comes back 50 % of BC (buy at D)."""
+    s = 1 if A > X else -1          # bull: X low, A high, B lower than X, C higher than A, D low
+    if not (s * (P0 - X) > 0 and s * (X - B) > 0 and s * (C - A) > 0 and s * (C - D) > 0):
+        return None
+    xa, ab, bc = abs(A - X), abs(A - B), abs(C - B)
+    legs = [(ab / xa, FIVE_O["ab"]), (bc / ab, FIVE_O["bc"]), (abs(C - D) / bc, FIVE_O["d"])]
+    if not all(_in(v, r) for v, r in legs):
+        return None
+    return ("bull" if s > 0 else "bear"), _score(legs)
+
+
+STOP_PAST_D = {"Butterfly", "Crab", "DeepCrab", "AltBat", "Shark", "ThreeDrives", "ABCD", "FiveO"}   # D is beyond X (or no X): the stop goes past D, not X
 
 
 def plan(p):
@@ -169,6 +199,22 @@ def find_harmonics(df, max_age=12, dev=0.012, vol=False):
         td = three_drives(*[q[1] for q in pts])
         if td and n - 1 - pts[5][0] <= max_age:
             res.append({"name": "ThreeDrives", "dir": td[0], "pts": pts, "forming": False, "fit": round(td[1], 3)})
+            break
+    for end in (len(piv), len(piv) - 1):   # 5-0: six pivots ending at the newest pivot or the one before
+        if end < 6:
+            continue
+        pts = [(q[0], q[1]) for q in piv[end - 6:end]]
+        fo = five_o(*[q[1] for q in pts])
+        if fo and n - 1 - pts[5][0] <= max_age:
+            res.append({"name": "FiveO", "dir": fo[0], "pts": pts, "forming": False, "fit": round(fo[1], 3)})
+            break
+    for end in (len(piv), len(piv) - 1):   # AB=CD: four pivots ending at the newest pivot or the one before
+        if end < 4:
+            continue
+        pts = [(q[0], q[1]) for q in piv[end - 4:end]]
+        ad = abcd(*[q[1] for q in pts])
+        if ad and n - 1 - pts[3][0] <= max_age:
+            res.append({"name": "ABCD", "dir": ad[0], "pts": pts, "forming": False, "fit": round(ad[1], 3)})
             break
     for pts, forming in sets:
         if n - 1 - pts[4][0] > max_age:

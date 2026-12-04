@@ -149,7 +149,12 @@ const HARM_RULES = {
   "DeepCrab":{b:[.886,.886],c:[.382,.886],d:[1.618,1.618]}, "AltBat":{b:[.3,.382],c:[.382,.886],d:[1.13,1.13]},   // added 2026-12-03, last in the order (same as harmonic.py)
   "Shark":{b:[.382,.618],cb:[1.13,1.618],d:[.886,1.13],bc:[1.618,2.24]}};   // Shark (Carney): C past A, D 0.886-1.13 of XC and 1.618-2.24 x BC
 const HARM_3D = {r:[.618,.786], e:[1.272,1.618]};   // Three Drives: corrections 0.618-0.786, drives 1.272-1.618 (harmonic.three_drives)
-const HARM_STOP_PAST_D = {Butterfly:1, Crab:1, DeepCrab:1, AltBat:1, Shark:1, ThreeDrives:1};
+const HARM_STOP_PAST_D = {Butterfly:1, Crab:1, DeepCrab:1, AltBat:1, Shark:1, ThreeDrives:1, ABCD:1, FiveO:1};
+const HARM_ABCD = {bc:[.382,.886], cd:[1.13,2.618], eq:[1,1]}, HARM_5O = {ab:[1.13,1.618], bc:[1.618,2.24], d:[.5,.5]};   // harmonic.abcd / five_o
+function harmDone(name, sgn, w){   // plan for the 4- / 6-pivot patterns: entry at the last pivot, stop 0.1 x the first leg past it, targets 0.382 / 0.618 of the last leg and its start
+  const v = w.map(q => q.p), D = v[v.length-1], st = v[v.length-2], leg = Math.abs(st - D), sp = Math.abs(v[1] - v[0]) || leg, stop = D - sgn*0.1*sp, tps = [D + sgn*.382*leg, D + sgn*.618*leg, st];
+  return {name, dir:sgn > 0 ? "bull" : "bear", state:"done", pts:w.map(q => ({i:q.i, p:q.p})), prz:{lo:D, hi:D, mid:D, pad:0},
+    plan:{dir:sgn > 0 ? "long" : "short", entry:D, stop, tps, rr:Math.abs(tps[0]-D)/(Math.abs(D-stop) || 1e-9)}}; }
 const harmIn = (v, r) => v >= r[0]*(1-HARM_TOL) && v <= r[1]*(1+HARM_TOL);
 function harmCheck(X, A, B, C, D){   // mirrors modules/harmonic.py
   const xa = Math.abs(A-X), ab = Math.abs(A-B); if (xa <= 0 || ab <= 0) return null;
@@ -234,6 +239,13 @@ function harmFind(d, maxN){   // newest-first list of {name, dir, state:"done"|"
     if (ok){ const D3 = v[5], leg = Math.abs(v[4]-D3), sp = Math.abs(v[1]-v[0]), sgn = s3, stop = D3 - sgn*0.1*sp, tps = [D3 + sgn*.382*leg, D3 + sgn*.618*leg, v[4]];
       res.unshift({name:"ThreeDrives", dir:sgn > 0 ? "bull" : "bear", state:"done", pts:w6.map(q => ({i:q.i, p:q.p})), prz:{lo:D3, hi:D3, mid:D3, pad:0},
         plan:{dir:sgn > 0 ? "long" : "short", entry:D3, stop, tps, rr:Math.abs(tps[0]-D3)/(Math.abs(D3-stop) || 1e-9)}}); break; } }
+  for (let e5 = z.length; e5 >= Math.max(6, z.length - 1) && res.length < maxN; e5--){   // 5-0 (harmonic.five_o)
+    const w6 = z.slice(e5-6, e5), [P0, X5, A5, B5, C5, D5] = w6.map(q => q.p), s5 = A5 > X5 ? 1 : -1, R = HARM_5O;
+    if (s5*(P0-X5) > 0 && s5*(X5-B5) > 0 && s5*(C5-A5) > 0 && s5*(C5-D5) > 0 && harmIn(Math.abs(A5-B5)/Math.abs(A5-X5), R.ab) && harmIn(Math.abs(C5-B5)/Math.abs(A5-B5), R.bc) && harmIn(Math.abs(C5-D5)/Math.abs(C5-B5), R.d)){
+      res.push(harmDone("FiveO", s5, w6)); break; } }
+  for (let e4 = z.length; e4 >= Math.max(4, z.length - 1) && res.length < maxN; e4--){   // AB=CD (harmonic.abcd)
+    const w4 = z.slice(e4-4, e4), [A4, B4, C4, D4] = w4.map(q => q.p), s4 = A4 > B4 ? 1 : -1, R = HARM_ABCD, ab = Math.abs(A4-B4), bc = Math.abs(C4-B4), cd = Math.abs(C4-D4);
+    if (s4*(A4-C4) > 0 && s4*(C4-B4) > 0 && s4*(B4-D4) > 0 && harmIn(bc/ab, R.bc) && harmIn(cd/bc, R.cd) && harmIn(cd/ab, R.eq)){ res.push(harmDone("ABCD", s4, w4)); break; } }
   const w = z.slice(-4), X = w[0].p, A = w[1].p, B = w[2].p, C = w[3].p, sg = A > X ? 1 : -1;   // forming: X-A-B-C confirmed, price heading for D
   if (sg*(B-X) > 0 && sg*(A-B) > 0 && sg*(A-C) > 0 && sg*(C-B) > 0 && n-1 - w[3].i <= 60){
     const xa = Math.abs(A-X), ab = Math.abs(A-B), b = ab/xa, cab = Math.abs(C-B)/ab;
@@ -254,7 +266,9 @@ const CP_NAMES = {cp_channel_up:["Channel up","قناة صاعدة","buy"], cp_c
   cp_ihs:["Inverse head & shoulders","رأس وكتفين مقلوب","buy"], cp_multi_top:["Multiple top","قمة متعددة","sell"], cp_multi_bottom:["Multiple bottom","قاع متعدد","buy"],
   cp_tl_support:["Trendline support","دعم خط ترند","buy"], cp_tl_resist:["Trendline resistance","مقاومة خط ترند","sell"],
   cp_dbl_top:["Double top","قمة مزدوجة","sell"], cp_dbl_bottom:["Double bottom","قاع مزدوج","buy"], cp_flag_bull:["Bull flag","علم صاعد","buy"], cp_flag_bear:["Bear flag","علم هابط","sell"],
-  cp_pennant_bull:["Bull pennant","بيننت صاعد","buy"], cp_pennant_bear:["Bear pennant","بيننت هابط","sell"], cp_cup_handle:["Cup and handle","كوب وهاندل","buy"], cp_round_bottom:["Rounding bottom","قاع دائري","buy"]};
+  cp_pennant_bull:["Bull pennant","بيننت صاعد","buy"], cp_pennant_bear:["Bear pennant","بيننت هابط","sell"], cp_cup_handle:["Cup and handle","كوب وهاندل","buy"], cp_round_bottom:["Rounding bottom","قاع دائري","buy"],
+  cp_broadening:["Broadening (megaphone)","ميجافون (توسع)",null], cp_diamond_top:["Diamond top","قمة ماسية","sell"], cp_diamond_bottom:["Diamond bottom","قاع ماسي","buy"],
+  cp_island_top:["Island reversal top","جزيرة انعكاس قمة","sell"], cp_island_bottom:["Island reversal bottom","جزيرة انعكاس قاع","buy"]};
 function cpAtr(d, n){ n = n || 14; const out = []; let s = 0, tr = [];
   for (let i = 0; i < d.length; i++){ const b = d[i]; const t = i ? Math.max(b.h - b.l, Math.abs(b.h - d[i-1].c), Math.abs(b.l - d[i-1].c)) : b.h - b.l; tr.push(t); s += t; if (i >= n) s -= tr[i-n]; out.push(s/Math.min(i+1, n)); }
   return out; }
@@ -305,6 +319,16 @@ function cpCup(d, atr){ const n = d.length, last = n - 1, c = d[last].c, w0 = Ma
   let ml = Infinity; for (let j = ir + 1; j < n; j++) ml = Math.min(ml, d[j].l);
   if (m >= 3 && m <= 20 && ml >= d[ir].h - .5*depth && c <= d[ir].h + .5*atr) return ["cup_handle", lines.concat([[ir, d[ir].h, last, c]])];
   return null; }
+function cpDiamond(d, atr, a){ const zz = cpZigzag(d, a), seq = zz.length && zz[zz.length-1][2] === "L" ? zz.slice(-6) : zz.slice(-7, -1);   // = patterns._diamond
+  if (seq.length < 6 || seq.map(q => q[2]).join("") !== "HLHLHL") return null;
+  const [[ia, h0], [ib, l0], [ie, h1], [jf, l1], [ig, h2], [ik, l2]] = seq, last = d.length - 1, c = d[last].c;
+  if (!(h1 - Math.max(h0, h2) >= .5*atr && Math.min(l0, l2) - l1 >= .5*atr && last - ik <= 25 && l1 - (h1 - l1) < c && c < l2)) return null;
+  return [[ia, h0, ie, h1], [ie, h1, ig, h2], [ib, l0, jf, l1], [jf, l1, ik, l2]]; }
+function cpIsland(d){ const n = d.length, look = 5, width = 10;   // = patterns._island
+  for (let b = n - 1; b > Math.max(n - 1 - look, width); b--) for (let a = b - 1; a > Math.max(b - 1 - width, 0); a--){
+    let mn = Infinity, mx = -Infinity; for (let x = a; x < b; x++){ mn = Math.min(mn, d[x].l); mx = Math.max(mx, d[x].h); }
+    if (d[b].h < mn && d[a].l > d[a-1].h) return [[a, mx, b - 1, mx], [a, mn, b - 1, mn]]; }
+  return null; }
 function cpFind(d){   // -> {pattern id: [[i0, p0, i1, p1], ...]} in d's own bar indices (same as patterns.find)
   const n = d.length, out = {}; if (n < 60) return out; const a = cpAtr(d), atr = a[n-1] || 1e-12;
   const piv = cpFractal(d, 3).filter(q => q[0] >= n - CP_W), up = cpLine(d, piv, "H", atr), lo = cpLine(d, piv, "L", atr), last = n - 1, c = d[last].c;
@@ -313,6 +337,7 @@ function cpFind(d){   // -> {pattern id: [[i0, p0, i1, p1], ...]} in d's own bar
     if (last - i0 >= 15){ const g0 = (up[0] - lo[0])*i0 + up[1] - lo[1], g1 = (up[0] - lo[0])*last + up[1] - lo[1], key = cls(up[0]) + "," + cls(lo[0]); let pid = null;
       if (g0 > 0 && g1 > 0){ const r = g1/g0;
         if (r >= .7 && r <= 1.3) pid = {"up,up":"cp_channel_up", "down,down":"cp_channel_dn", "flat,flat":"cp_channel_h"}[key] || null;
+        else if (r > 1.3) pid = key === "up,down" ? "cp_broadening" : null;
         else if (r < .75) pid = {"up,up":"cp_wedge_up", "down,down":"cp_wedge_dn", "flat,up":"cp_tri_asc", "down,flat":"cp_tri_desc", "down,up":"cp_tri_sym"}[key] || null; }
       if (pid) out[pid] = [seg(up, i0), seg(lo, i0)]; } }
   if (lo && piv.filter(q => q[2] === "L" && q[0] >= lo[2]).length >= 2){ const v = c - (lo[0]*last + lo[1]); if (v >= 0 && v <= CP_TOL*atr) out.cp_tl_support = [seg(lo, lo[2])]; }
@@ -326,9 +351,76 @@ function cpFind(d){   // -> {pattern id: [[i0, p0, i1, p1], ...]} in d's own bar
   const fl = cpFlag(d, atr); if (fl) out["cp_" + fl[0] + "_bull"] = fl[1];
   const fb = cpFlag(inv, atr); if (fb) out["cp_" + fb[0] + "_bear"] = fb[1].map(([x, p, y, q]) => [x, -p, y, -q]);
   const cu = cpCup(d, atr); if (cu) out["cp_" + cu[0]] = cu[1];
+  const dm = cpDiamond(d, atr, a); if (dm) out.cp_diamond_top = dm;
+  const dmb = cpDiamond(inv, atr, a); if (dmb) out.cp_diamond_bottom = dmb.map(([x, p, y, q]) => [x, -p, y, -q]);
+  const il = cpIsland(d); if (il) out.cp_island_top = il;
+  const ilb = cpIsland(inv); if (ilb) out.cp_island_bottom = ilb.map(([x, p, y, q]) => [x, -p, y, -q]);
   const hs = cpHs(d, atr, a); if (hs) out.cp_hs = hs;
   const ih = cpHs(inv, atr, a); if (ih) out.cp_ihs = ih.map(([x, p, y, q]) => [x, -p, y, -q]);
   return out; }
+/* Candlestick patterns: port of modules/candles.py (keep in sync; tests/test_candles_js_parity.py). Textbook shapes, own thresholds; bias is the textbook one, not a tested edge. */
+const CDL = {doji:["Doji","دوجي",null,"Dj"], doji_dragonfly:["Dragonfly doji","دوجي اليعسوب","buy","DjD"], doji_gravestone:["Gravestone doji","دوجي شاهد القبر","sell","DjG"],
+  spinning_top:["Spinning top","سبينينج توب",null,"ST"], hammer:["Hammer","مطرقة","buy","Hm"], hanging_man:["Hanging man","الرجل المشنوق","sell","HM"],
+  inv_hammer:["Inverted hammer","مطرقة مقلوبة","buy","IH"], shooting_star:["Shooting star","الشهاب","sell","SS"], marubozu_bull:["Bullish marubozu","ماروبوزو صاعد","buy","Mb+"],
+  marubozu_bear:["Bearish marubozu","ماروبوزو هابط","sell","Mb-"], engulf_bull:["Bullish engulfing","ابتلاع شرائي","buy","En+"], engulf_bear:["Bearish engulfing","ابتلاع بيعي","sell","En-"],
+  harami_bull:["Bullish harami","هارامي صاعد","buy","Hr+"], harami_bear:["Bearish harami","هارامي هابط","sell","Hr-"], piercing:["Piercing line","خط الاختراق","buy","Pc"],
+  dark_cloud:["Dark cloud cover","السحابة السوداء","sell","DC"], morning_star:["Morning star","نجمة الصباح","buy","MS"], evening_star:["Evening star","نجمة المساء","sell","ES"],
+  three_soldiers:["Three white soldiers","الجنود الثلاثة البيض","buy","3W"], three_crows:["Three black crows","الغربان الثلاثة السود","sell","3B"],
+  tweezer_bottom:["Tweezer bottom","قاع الملقاط","buy","Tz+"], tweezer_top:["Tweezer top","قمة الملقاط","sell","Tz-"], inside_bar:["Inside bar","شمعة داخلية",null,"IB"], outside_bar:["Outside bar","شمعة خارجية",null,"OB"],
+  three_inside_up:["Three inside up","الثلاثة الداخلية الصاعدة","buy","3I+"], three_inside_down:["Three inside down","الثلاثة الداخلية الهابطة","sell","3I-"],
+  three_outside_up:["Three outside up","الثلاثة الخارجية الصاعدة","buy","3O+"], three_outside_down:["Three outside down","الثلاثة الخارجية الهابطة","sell","3O-"],
+  abandoned_baby_bull:["Bullish abandoned baby","الطفل المهجور الصاعد","buy","AB+"], abandoned_baby_bear:["Bearish abandoned baby","الطفل المهجور الهابط","sell","AB-"],
+  kicker_bull:["Bullish kicker","الركلة الصاعدة","buy","K+"], kicker_bear:["Bearish kicker","الركلة الهابطة","sell","K-"],
+  belt_hold_bull:["Bullish belt hold","الحزام الصاعد","buy","BH+"], belt_hold_bear:["Bearish belt hold","الحزام الهابط","sell","BH-"],
+  tasuki_up:["Upside tasuki gap","فجوة تاسوكي الصاعدة","buy","Tk+"], tasuki_down:["Downside tasuki gap","فجوة تاسوكي الهابطة","sell","Tk-"],
+  rising_three:["Rising three methods","الطرق الثلاثة الصاعدة","buy","R3"], falling_three:["Falling three methods","الطرق الثلاثة الهابطة","sell","F3"],
+  on_neck:["On-neck line","خط على الرقبة","sell","ON"], in_neck:["In-neck line","خط في الرقبة","sell","IN"]};
+function cdlAt(d, i){ if (i < 10) return [];
+  const body = k => Math.abs(d[k].c - d[k].o), rng = k => d[k].h - d[k].l, upW = k => d[k].h - Math.max(d[k].o, d[k].c), loW = k => Math.min(d[k].o, d[k].c) - d[k].l, bull = k => d[k].c > d[k].o, bear = k => d[k].c < d[k].o;
+  let ab = 0, ar = 0; for (let k = i - 10; k < i; k++){ ab += body(k); ar += rng(k); } ab /= 10; ar /= 10;
+  const tr = d[i-1].c - d[i-6].c, b = body(i), r = rng(i), u = upW(i), w = loW(i), out = []; if (r <= 0) return out;
+  if (b <= .1*r){ if (u <= .1*r && w >= .6*r) out.push("doji_dragonfly"); else if (w <= .1*r && u >= .6*r) out.push("doji_gravestone"); else out.push("doji"); }
+  else { if (w >= 2*b && u <= .5*b){ if (tr < 0) out.push("hammer"); else if (tr > 0) out.push("hanging_man"); }
+    else if (u >= 2*b && w <= .5*b){ if (tr < 0) out.push("inv_hammer"); else if (tr > 0) out.push("shooting_star"); }
+    else if (b <= .3*r && u >= b && w >= b) out.push("spinning_top");
+    if (b >= .95*r && b >= ab) out.push(bull(i) ? "marubozu_bull" : "marubozu_bear"); }
+  const j = i - 1, bj = body(j), o = d[i].o, c = d[i].c, oj = d[j].o, cj = d[j].c;
+  if (bear(j) && bull(i) && o <= cj && c >= oj && b > bj) out.push("engulf_bull"); else if (bull(j) && bear(i) && o >= cj && c <= oj && b > bj) out.push("engulf_bear");
+  if (bear(j) && bj >= ab && bull(i) && Math.max(o, c) <= oj && Math.min(o, c) >= cj && b < .6*bj) out.push("harami_bull");
+  else if (bull(j) && bj >= ab && bear(i) && Math.max(o, c) <= cj && Math.min(o, c) >= oj && b < .6*bj) out.push("harami_bear");
+  if (bear(j) && bj >= ab && bull(i) && o <= cj && (oj + cj)/2 < c && c < oj) out.push("piercing");
+  else if (bull(j) && bj >= ab && bear(i) && o >= cj && oj < c && c < (oj + cj)/2) out.push("dark_cloud");
+  if (tr < 0 && bear(j) && bull(i) && Math.abs(d[i].l - d[j].l) <= .1*ar) out.push("tweezer_bottom");
+  else if (tr > 0 && bull(j) && bear(i) && Math.abs(d[i].h - d[j].h) <= .1*ar) out.push("tweezer_top");
+  if (d[i].h < d[j].h && d[i].l > d[j].l) out.push("inside_bar");
+  else if (d[i].h > d[j].h && d[i].l < d[j].l && !out.includes("engulf_bull") && !out.includes("engulf_bear")) out.push("outside_bar");
+  const k = i - 2, bk = body(k), ok = d[k].o, ck = d[k].c;
+  if (bear(k) && bk >= ab && body(j) <= .3*bk && bull(i) && c > (ok + ck)/2) out.push("morning_star");
+  else if (bull(k) && bk >= ab && body(j) <= .3*bk && bear(i) && c < (ok + ck)/2) out.push("evening_star");
+  const tri = [k, j, i];
+  if (tri.every(x => bull(x) && body(x) >= .6*ab && upW(x) <= .3*body(x)) && ck < cj && cj < c && ok <= oj && oj <= ck && oj <= o && o <= cj) out.push("three_soldiers");
+  else if (tri.every(x => bear(x) && body(x) >= .6*ab && loW(x) <= .3*body(x)) && ck > cj && cj > c && ck <= oj && oj <= ok && cj <= o && o <= oj) out.push("three_crows");
+  const h = x => d[x].h, l = x => d[x].l;
+  if (bear(k) && bk >= ab && bull(j) && Math.max(oj, cj) <= ok && Math.min(oj, cj) >= ck && bj < .6*bk && bull(i) && c > ok) out.push("three_inside_up");
+  else if (bull(k) && bk >= ab && bear(j) && Math.max(oj, cj) <= ck && Math.min(oj, cj) >= ok && bj < .6*bk && bear(i) && c < ok) out.push("three_inside_down");
+  if (bear(k) && bull(j) && oj <= ck && cj >= ok && bj > bk && bull(i) && c > cj) out.push("three_outside_up");
+  else if (bull(k) && bear(j) && oj >= ck && cj <= ok && bj > bk && bear(i) && c < cj) out.push("three_outside_down");
+  const rj = rng(j);
+  if (bear(k) && bk >= ab && rj > 0 && bj <= .1*rj && h(j) < l(k) && h(j) < l(i) && bull(i)) out.push("abandoned_baby_bull");
+  else if (bull(k) && bk >= ab && rj > 0 && bj <= .1*rj && l(j) > h(k) && l(j) > h(i) && bear(i)) out.push("abandoned_baby_bear");
+  if (bear(j) && bj >= ab && bull(i) && b >= ab && o > oj) out.push("kicker_bull");
+  else if (bull(j) && bj >= ab && bear(i) && b >= ab && o < oj) out.push("kicker_bear");
+  if (tr < 0 && bull(i) && b >= ab && w <= .05*r) out.push("belt_hold_bull");
+  else if (tr > 0 && bear(i) && b >= ab && u <= .05*r) out.push("belt_hold_bear");
+  if (bull(k) && bull(j) && l(j) > h(k) && bear(i) && oj < o && o < cj && h(k) < c && c < l(j)) out.push("tasuki_up");
+  else if (bear(k) && bear(j) && h(j) < l(k) && bull(i) && cj < o && o < oj && h(j) < c && c < l(k)) out.push("tasuki_down");
+  const m = i - 4, bm = body(m), mid = [i-3, i-2, i-1], inM = x => body(x) <= .5*bm && h(x) <= h(m) && l(x) >= l(m);
+  if (bull(m) && bm >= ab && bull(i) && b >= ab && c > d[m].c && mid.every(inM)) out.push("rising_three");
+  else if (bear(m) && bm >= ab && bear(i) && b >= ab && c < d[m].c && mid.every(inM)) out.push("falling_three");
+  if (tr < 0 && bear(j) && bj >= ab && bull(i) && o < l(j) && Math.abs(c - l(j)) <= .05*ar) out.push("on_neck");
+  else if (tr < 0 && bear(j) && bj >= ab && bull(i) && o < cj && cj <= c && c <= cj + .1*bj) out.push("in_neck");
+  return out; }
+function cdlScan(d, last){ const n = d.length, res = []; for (let i = Math.max(10, n - (last || 150)); i < n; i++){ const ids = cdlAt(d, i); if (ids.length) res.push([i, ids]); } return res; }
 /* Volume profile: rows [{h,l,v}] -> POC / value area (70%) / bins. Volume of each candle is spread across the price bins it touched. */
 function vpCalc(rows, nb){
   nb = nb || 60; if (!rows.length) return null; const hasD = rows.some(r => r.d != null);

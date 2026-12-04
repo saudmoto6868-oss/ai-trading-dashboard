@@ -1,4 +1,4 @@
-"""Daily Spot learning cycle (modules/spot_learn_job.py): record -> score -> report. Synthetic data, no network. Plain script."""
+"Daily Spot learning cycle (modules/spot_learn_job.py): record -> score -> report. Synthetic data, no network. Plain script."
 import os
 import sys
 import tempfile
@@ -37,24 +37,23 @@ def main():
         assert "لسه مستني الأفق 3" in r1["text"]
         ok += 1
 
-        # Cycle 2 at T0+5d: 'day' (3 days) is over, 'month' (90 days) and '1D'-setup horizon (10 days) are not...
-        # the setup horizon 1d = 10 days, so it stays pending too. Only the 'day' verdict may be scored.
-        closes = [100 + i for i in range(0, 6)]        # rises 1 per day
+        # Cycle 2 at T0+5d: only the 3-day verdict horizon has matured; month and 1d setup remain pending.
+        closes = [100 + i for i in range(0, 6)]
         bars = {"GOLD": daily_bars(T0 + timedelta(days=1), closes)}
         r2 = J.cycle([], path, bars, now=T0 + timedelta(days=5))
         assert r2["rows_total"] == 3, r2
-        assert r2["scored"] == 1, r2                    # only the 'day' buy verdict
+        assert r2["scored"] == 1, r2
         k = [x for x in r2["summary"] if x.startswith("day")]
         assert k, r2["summary"]
         assert r2["summary"][k[0]]["n"] == 1
         ok += 1
 
-        # Re-running the same cycle must not double-count: scoring is recomputed from the log, not appended.
+        # Re-running the same cycle must not double-count.
         r3 = J.cycle([], path, bars, now=T0 + timedelta(days=5))
         assert r3["scored"] == 1 and r3["rows_total"] == 3, r3
         ok += 1
 
-        # Far in the future: everything matured, the report must say so and stay under the Telegram limit.
+        # Far in the future: everything matured.
         far = {"GOLD": daily_bars(T0 + timedelta(days=1), [100 + (i % 7) for i in range(400)])}
         r4 = J.cycle([], path, far, now=T0 + timedelta(days=400))
         assert r4["scored"] == 3 and r4["pending"] == 0, r4
@@ -82,23 +81,28 @@ def main():
     assert bl[0]["time"].startswith("2026-01-01T00:00:00") and bl[0]["time"].endswith("+00:00"), bl[0]
     assert bl[1]["close"] == 2.5
     ok += 1
+
     # Explicit round-trip costs flow through the daily cycle and report net metrics.
     with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "costed.jsonl"
+        J.cycle([brain()], p, {}, now=T0)
         far = {"GOLD": daily_bars(T0 + timedelta(days=1), [100 + (i % 7) for i in range(400)])}
-        r = J.cycle([brain()], Path(d) / "costed.jsonl", far,
-                    now=T0 + timedelta(days=400), cost_bps=25)
+        r = J.cycle([], p, far, now=T0 + timedelta(days=400), cost_bps=25)
         assert r["cost_bps"] == 25
         assert r["scored"] == 3 and all(x["costs_known"] for x in r["summary"].values()), r
         assert "تكلفة ذهاب وعودة مفترضة: 25" in r["text"]
         assert "متوسط صافي" in r["text"] and "خام غير معتمد" not in r["text"]
         ok += 1
 
-    # Default / missing cost is explicitly reported as gross-only and never evidence.
+    # Missing costs must still score matured rows, but never promote gross-only returns to evidence.
     with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "uncosted.jsonl"
+        J.cycle([brain()], p, {}, now=T0)
         far = {"GOLD": daily_bars(T0 + timedelta(days=1), [100 + (i % 7) for i in range(400)])}
-        r = J.cycle([brain()], Path(d) / "uncosted.jsonl", far, now=T0 + timedelta(days=400))
-        assert all(not x["costs_known"] for x in r["summary"].values()), r
+        r = J.cycle([], p, far, now=T0 + timedelta(days=400))
+        assert r["scored"] == 3 and all(not x["costs_known"] for x in r["summary"].values()), r
         assert "التكلفة غير محددة" in r["text"] and "خام غير معتمد" in r["text"]
+        assert all(x["label"].startswith("مش دليل") for x in r["summary"].values()), r["summary"]
         ok += 1
 
     print(f"test_spot_learn_job: {ok} groups passed")

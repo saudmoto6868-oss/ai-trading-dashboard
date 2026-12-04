@@ -4,6 +4,11 @@ MEETING_ALERTS_SETUP.md — T4 requirement.
 """
 from modules.signals import BULL
 from modules.scorer import aggregate, CONTEXT_FAMILIES, TRIGGER_FAMILIES
+import modules.lab_tiers as _lab_tiers
+
+# These tests check the family rules only. The weekly lab can switch detectors off (lab_tiers.off_keys, e.g. "sweep" on
+# 2026-12-04), which would change the star count here for a reason unrelated to the rule under test, so it is pinned empty.
+_lab_tiers.off_keys = lambda: frozenset()
 
 
 def _sig(family, direction, key=None):

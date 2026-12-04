@@ -35,12 +35,17 @@ PATTERNS = {   # id -> (label, textbook bias)
     "cp_flag_bull": ("Bull flag", "buy"), "cp_flag_bear": ("Bear flag", "sell"),
     "cp_pennant_bull": ("Bull pennant", "buy"), "cp_pennant_bear": ("Bear pennant", "sell"),
     "cp_cup_handle": ("Cup and handle", "buy"), "cp_round_bottom": ("Rounding bottom", "buy"),
+    "cp_broadening": ("Broadening (megaphone)", None),
+    "cp_diamond_top": ("Diamond top (broken down)", "sell"), "cp_diamond_bottom": ("Diamond bottom (broken up)", "buy"),
+    "cp_island_top": ("Island reversal top", "sell"), "cp_island_bottom": ("Island reversal bottom", "buy"),
 }
 SHORT = {"cp_channel_up": "Chan↑", "cp_channel_dn": "Chan↓", "cp_channel_h": "Range", "cp_wedge_up": "Wedge↑", "cp_wedge_dn": "Wedge↓",
          "cp_tri_asc": "Tri asc", "cp_tri_desc": "Tri desc", "cp_tri_sym": "Tri sym", "cp_hs": "H&S", "cp_ihs": "Inv H&S",
          "cp_multi_top": "Multi top", "cp_multi_bottom": "Multi bot", "cp_tl_support": "TL sup", "cp_tl_resist": "TL res",
          "cp_dbl_top": "Dbl top", "cp_dbl_bottom": "Dbl bot", "cp_flag_bull": "Flag↑", "cp_flag_bear": "Flag↓",
-         "cp_pennant_bull": "Pennant↑", "cp_pennant_bear": "Pennant↓", "cp_cup_handle": "Cup&H", "cp_round_bottom": "Round bot"}
+         "cp_pennant_bull": "Pennant↑", "cp_pennant_bear": "Pennant↓", "cp_cup_handle": "Cup&H", "cp_round_bottom": "Round bot",
+         "cp_broadening": "Megaphone", "cp_diamond_top": "Diamond↓", "cp_diamond_bottom": "Diamond↑", "cp_island_top": "Island↓",
+         "cp_island_bottom": "Island↑"}
 
 
 def _fit(pts):
@@ -167,6 +172,34 @@ def _cup(df, atr):
     return None
 
 
+def _diamond(df, atr):
+    """Diamond top on the zigzag: H L H L H L, the middle high above both outer highs and the middle low below both outer
+    lows by >= 0.5 ATR (widening, then narrowing), the newest swing <= 25 bars old, and the close below the last low but
+    not past the measured move (the diamond's height). -> 4 lines or None."""
+    zz = zigzag(df)
+    seq = zz[-6:] if zz and zz[-1][2] == "L" else zz[-7:-1]
+    if len(seq) < 6 or [k for _, _, k in seq] != ["H", "L", "H", "L", "H", "L"]:
+        return None
+    (a, h0, _), (b, l0, _), (e, h1, _), (f, l1, _), (g, h2, _), (k, l2, _) = seq
+    last = len(df) - 1; c = float(df["close"].iloc[-1])
+    if not (h1 - max(h0, h2) >= 0.5 * atr and min(l0, l2) - l1 >= 0.5 * atr and last - k <= 25 and l1 - (h1 - l1) < c < l2):
+        return None
+    return [(a, h0, e, h1), (e, h1, g, h2), (b, l0, f, l1), (f, l1, k, l2)]
+
+
+def _island(df, atr, look=5, width=10):
+    """Island top: a gap up into a group of 1-10 bars (low above the bar before), then a gap down out of it (high below every
+    low of the group), the gap-down bar within the last `look` bars. -> [top line, bottom line] of the island or None."""
+    h, lo = df["high"].to_numpy(float), df["low"].to_numpy(float)
+    n = len(h)
+    for b in range(n - 1, max(n - 1 - look, width), -1):
+        for a in range(b - 1, max(b - 1 - width, 0), -1):
+            if h[b] < lo[a:b].min() and lo[a] > h[a - 1]:
+                top, bot = float(h[a:b].max()), float(lo[a:b].min())
+                return [(a, top, b - 1, top), (a, bot, b - 1, bot)]
+    return None
+
+
 def find(df: pd.DataFrame) -> dict:
     """-> {pattern id: [(i0, p0, i1, p1), ...] lines in df's own bar indices}. Empty dict when nothing qualifies."""
     if df is None or len(df) < 60:
@@ -188,6 +221,8 @@ def find(df: pd.DataFrame) -> dict:
                 r = g1 / g0
                 if 0.7 <= r <= 1.3:
                     pid = {("up", "up"): "cp_channel_up", ("down", "down"): "cp_channel_dn", ("flat", "flat"): "cp_channel_h"}.get((su, sl))
+                elif r > 1.3:
+                    pid = "cp_broadening" if (su, sl) == ("up", "down") else None
                 elif r < 0.75:
                     pid = {("up", "up"): "cp_wedge_up", ("down", "down"): "cp_wedge_dn", ("flat", "up"): "cp_tri_asc",
                            ("down", "flat"): "cp_tri_desc", ("down", "up"): "cp_tri_sym"}.get((su, sl))
@@ -221,6 +256,18 @@ def find(df: pd.DataFrame) -> dict:
     cu = _cup(df, atr)
     if cu:
         out[f"cp_{cu[0]}"] = cu[1]
+    dm = _diamond(df, atr)
+    if dm:
+        out["cp_diamond_top"] = dm
+    dmb = _diamond(invert(df), atr)
+    if dmb:
+        out["cp_diamond_bottom"] = [(a, -p, b, -q) for a, p, b, q in dmb]
+    il = _island(df, atr)
+    if il:
+        out["cp_island_top"] = il
+    ilb = _island(invert(df), atr)
+    if ilb:
+        out["cp_island_bottom"] = [(a, -p, b, -q) for a, p, b, q in ilb]
     hs = _hs(df, atr)
     if hs:
         out["cp_hs"] = hs

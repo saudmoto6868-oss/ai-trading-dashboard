@@ -14,6 +14,8 @@ of the review holds. These are rules to test, not claims of edge: n < 30 is not 
   Mirror from the newest swing high for shorts.
 - Chart patterns (modules/patterns.find): the strongest pattern found today with a textbook bias (head & shoulders first,
   then multiple top / bottom, wedges, triangles, channels). Trade the bias; stop 0.25 ATR beyond the pattern's extreme.
+- Candles (modules/candles): a buy (sell) candlestick pattern on the newest bar whose low (high) over its last 3 bars is the
+  lowest low (highest high) of the last 20 bars. Stop 0.1 x the average range beyond that extreme. Needs the open price.
 """
 import numpy as np
 import pandas as pd
@@ -21,7 +23,7 @@ import pandas as pd
 from modules import harmonic as hm
 
 RISK_MULT = 1.5
-SCHOOLS = ("elliott", "harmonic", "gann", "patterns")
+SCHOOLS = ("elliott", "harmonic", "gann", "patterns", "candles")
 GOLDEN = (0.618, 0.786)
 TOL = 0.03
 
@@ -103,7 +105,7 @@ def gann_call(rows, recent=3):
     return None
 
 
-PATTERN_ORDER = ("cp_hs", "cp_ihs", "cp_multi_top", "cp_multi_bottom", "cp_dbl_top", "cp_dbl_bottom", "cp_cup_handle",
+PATTERN_ORDER = ("cp_hs", "cp_ihs", "cp_diamond_top", "cp_diamond_bottom", "cp_island_top", "cp_island_bottom", "cp_multi_top", "cp_multi_bottom", "cp_dbl_top", "cp_dbl_bottom", "cp_cup_handle",
                  "cp_round_bottom", "cp_flag_bull", "cp_flag_bear", "cp_pennant_bull", "cp_pennant_bear", "cp_wedge_up", "cp_wedge_dn",
                  "cp_tri_asc", "cp_tri_desc", "cp_channel_up", "cp_channel_dn")
 
@@ -130,7 +132,39 @@ def pattern_call(rows):
     return None
 
 
-CALLS = {"elliott": elliott_call, "harmonic": harmonic_call, "gann": gann_call, "patterns": pattern_call}
+def candle_call(rows):
+    from modules import candles
+    if len(rows) < 25 or any("o" not in r for r in rows[-25:]):
+        return None
+    o = [float(r.get("o", r["c"])) for r in rows]
+    h = [float(r["h"]) for r in rows]
+    lo = [float(r["l"]) for r in rows]
+    c = [float(r["c"]) for r in rows]
+    i = len(c) - 1
+    ids = candles.at(o, h, lo, c, i)
+    ar = sum(h[k] - lo[k] for k in range(i - 10, i)) / 10
+    for bias, side in (("buy", "long"), ("sell", "short")):
+        hit = [k for k in ids if candles.CANDLES[k][2] == bias]
+        if not hit:
+            continue
+        if bias == "buy":
+            ext = min(lo[i - 2:])
+            if ext > min(lo[i - 19:]):
+                continue
+            stop = ext - 0.1 * ar
+        else:
+            ext = max(h[i - 2:])
+            if ext < max(h[i - 19:]):
+                continue
+            stop = ext + 0.1 * ar
+        names = ", ".join(candles.CANDLES[k][0] for k in hit)
+        cl = _plan(side, c[i], stop, f"{names} at the 20-bar {'low' if bias == 'buy' else 'high'}")
+        if cl:
+            return cl
+    return None
+
+
+CALLS = {"elliott": elliott_call, "harmonic": harmonic_call, "gann": gann_call, "patterns": pattern_call, "candles": candle_call}
 
 
 def calls(rows):

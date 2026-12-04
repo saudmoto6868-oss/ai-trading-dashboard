@@ -154,7 +154,7 @@
     95.2
    ],
    "status": "open",
-   "result": "no fill"
+   "result": "still open"
   },
   {
    "day": "2026-11-25",
@@ -305,7 +305,7 @@
     2029.07
    ],
    "status": "open",
-   "result": "no fill"
+   "result": "still open"
   },
   {
    "day": "2026-11-30",
@@ -322,7 +322,7 @@
     2029.07
    ],
    "status": "open",
-   "result": "no fill"
+   "result": "still open"
   },
   {
    "day": "2026-12-01",
@@ -416,6 +416,40 @@
     1661.64
    ],
    "stop": 1446.04449552109,
+   "targets": [
+    1934.34,
+    1981.26,
+    2029.07
+   ],
+   "status": "open",
+   "result": "no fill"
+  },
+  {
+   "day": "2026-12-04",
+   "asset": "ETH",
+   "kind": "discount",
+   "entry": [
+    1518.32,
+    1575.3
+   ],
+   "stop": 1382.721127219956,
+   "targets": [
+    1934.34,
+    1981.26,
+    2029.07
+   ],
+   "status": "open",
+   "result": "no fill"
+  },
+  {
+   "day": "2026-12-04",
+   "asset": "ETH",
+   "kind": "divergence",
+   "entry": [
+    1602.8,
+    1575.3
+   ],
+   "stop": 1440.0813526639472,
    "targets": [
     1934.34,
     1981.26,

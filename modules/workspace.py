@@ -250,7 +250,27 @@ def _strat_cfg() -> dict:
     """{'SYMBOL|tf': payload} of the precomputed strategy setup boxes; {} when none were built yet (the chart then shows nothing)."""
     try:
         from modules import strategy_marks as _sm
-        return _sm.load_all()
+        raw = _sm.load_all()   # canonical keys only (no copies: the page embeds each payload once)
+        alias = {}
+        for key in raw:   # the chart names differ from the lab: BTC-USDT -> BTC-USDT-SWAP (OKX perp), 1h -> 1H
+            sym, tf = key.split("|", 1)
+            syms = {sym} | ({sym + "-SWAP"} if sym.endswith("-USDT") else set())
+            tfs = {tf, tf.upper(), tf[:-1] + tf[-1].upper()}
+            for sy in syms:
+                for tt in tfs:
+                    if f"{sy}|{tt}" not in raw:
+                        alias[f"{sy}|{tt}"] = key
+        out = {}
+        for key, p in raw.items():   # compact form: a key table + one short array per setup (the page is ~10x smaller)
+            keys = sorted({m["key"] for m in p.get("marks", [])})
+            kidx = {k: i for i, k in enumerate(keys)}
+            cols = [next(m["colour"] for m in p["marks"] if m["key"] == k) for k in keys]
+            rows = [[kidx[m["key"]], 1 if m["side"] == "LONG" else -1, m["t"], m["te"],
+                     float(f"{m['entry']:.6g}"), float(f"{m['stop']:.6g}"), float(f"{m['target']:.6g}"), round(m["r"], 2)]
+                    for m in p["marks"]]
+            out[key] = {"symbol": p["symbol"], "tf": p["tf"], "k": keys, "c": cols, "m": rows}
+        out["_alias"] = alias
+        return out
     except Exception:
         return {}
 

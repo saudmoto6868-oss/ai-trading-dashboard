@@ -100,11 +100,6 @@
 ## قبل ما تبدأ
 أوامر المالك · المحضر المعني · WHITEBOARD · عند الحاجة: INSTITUTIONAL_FOUNDATIONS.
 
-## [2026-12-04] [Claude Code — جلسة الـ Spot desk] رادار السبوت (أوامر المالك)
-- اتعمل تبويب "رادار السبوت" آخر تبويب في صفحة السبوت، بنفس فكرة الرادار: أفكار + متابعة + شارت بمؤشرات + مكتبة استراتيجيات + باكتيست. بيسحب الداتا عند الضغط على تحديث بس.
-- الإعدادات: universe 20 (حد 30)، مخاطرة 1% (خيارات + مخصص)، أقصى مخاطرة مفتوحة 5% (كل الخيارات + مخصص)، رسوم Binance/OKX + مخصص، انزلاق 0.05%.
-- البوتات: معرفة وتذكير بس. مفيش ربط ولا تنفيذ. تذكير لبوت معين في وقت معين بتوقيت القاهرة. الـ research بيتحفظ كملف بخيار.
-- **اختبارات:** 15 مجموعة على بيانات وهمية، والـ AppTest بيعدّي. **مش متجربة على داتا حية.** الـ 5m موجود في الإعدادات بس مفيش استراتيجية بتستخدمه لسه.
 
 ## [2026-12-03] [Claude Code — جلسة الـ Spot desk] الدمج والرفع (أمر المالك "كمل وارفع")
 - **GitHub:** PR #297 اتعمل ready واتدمج على `main` بـ merge commit `f8313abe`. الفحص كان أخضر على `37e7744` (ruff + tests). الـ diff: 20 ملف، +1201 / -17.
@@ -113,14 +108,9 @@
 - **اتعمل قبل الرفع:** الاختبارات (spot brain, lazy fetch, key view, learn, learn job, checklist, ideas, spot, setups, workspace parts sync) كلها اتشغلت وعدّت. **Mock-only:** الـ Playwright على 1440×900 و620، والـ AppTest. **مااتشغلش على داتا حية.**
 - **مافيش دفع على GitLab للكود، ومافيش دفع على `main` من هنا.**
 - 2026-12-04 (Claude): workspace_app.html size budget 1.35 MB -> 1.40 MB (now 1.359 MB). Why: chart patterns (cpFind, port of patterns.py) and Elliott / Gann trade boxes on the chart, asked by the owner. Next shrink candidate: move cpFind / schoolCall to a lazy part.
-
-- 2026-12-04 (Spot desk page 11): Brain-only execution now requires an explicit Analyze click; only requested horizons are scored, supporting tools are loaded on demand and derived results use TTL caching. Scalp is 5m–1H but unavailable until 5m candles are implemented. Current CI rerun is pending; no live data was checked.
-
-- 2026-12-04 (Spot page 11): full and key visual renderers now consume only the brain result, show only requested horizon panels, and do not import the daily-forecast tools. Post-change Playwright layout check is still outstanding.
-- 2026-12-04 (Spot learning): evidence buckets now separate the same setup detector by timeframe (e.g. 1D vs 1W); this avoids combining unlike horizons. Regression test added, execution pending.
-
-- 2026-12-04 (Spot plan): budget/equity-based sizing, 30/30/40 staged buys, 1/3 + 1/3 + trailing TP, weekly invalidation, and a pre-trade pass/fail/unknown checklist are now wired into the plan view. All rules are marked not evidence; CI not yet rerun.
-
-- 2026-12-04 (Spot learning follow-up): legacy rows without a timeframe retain their ID-only stability key; setup rows with a timeframe remain separated by detector and timeframe.
-
-- 2026-12-04 (Spot horizons): each requested skill now has its own entry, stop and up-to-three structural target ladder; key/full views and Telegram text show the same per-horizon levels.
+## [2026-12-04] [Claude Code — جلسة الـ Spot desk] رادار السبوت (أوامر المالك)
+- اتعمل تبويب "رادار السبوت" آخر تبويب في صفحة السبوت، بنفس فكرة الرادار: أفكار + متابعة + شارت بمؤشرات + مكتبة استراتيجيات + باكتيست. بيسحب الداتا عند الضغط على تحديث بس.
+- الإعدادات: universe 20 (حد 30)، مخاطرة 1% (خيارات + مخصص)، أقصى مخاطرة مفتوحة 5% (كل الخيارات + مخصص)، رسوم Binance/OKX + مخصص، انزلاق 0.05%.
+- البوتات: معرفة وتذكير بس. مفيش ربط ولا تنفيذ. تذكير لبوت معين في وقت معين بتوقيت القاهرة. الـ research بيتحفظ كملف بخيار.
+- **اختبارات:** 15 مجموعة على بيانات وهمية، والـ AppTest بيعدّي. **مش متجربة على داتا حية.** الـ 5m موجود في الإعدادات بس مفيش استراتيجية بتستخدمه لسه.
+- 2026-12-04 (Claude): workspace_app.html size budget 1.40 MB -> 1.45 MB. Why: owner asked for the Elliott scenarios table (primary / alternate / complex), every Elliott shape in the history on the chart, and × to close the tables (21c EWSCEN block).

@@ -21,3 +21,20 @@ Read this file instead of the old chat. Update a row when it is done. Main is at
 | 8 | Gann Square of 12 and circles | — | left out: no measurable rule |
 
 Not done on purpose: claiming any school "works" before the review shows n >= 100 and a lower bound above break-even.
+
+## Round 3 (owner 2026-12-04: "all schools, nothing left")
+| # | item | status |
+|---|---|---|
+| 9 | Candlestick patterns: 24 kinds (`modules/candles.py` + chart `cdlScan`, menu "Candlestick patterns"), daily "candles" school call | DONE 2026-12-04 |
+| 10 | Harmonic AB=CD and 5-0 (Python + chart); Elliott extended wave and truncated 5th notes (`impulse_notes` = `EWShape.notes`) | DONE 2026-12-04 |
+| 11 | Fibonacci drawing tools: extension (3 points), time zones, fan, channel; regression channel; Gann fan; Gann Square of 12 as reference levels (toolbar, `paintFibTool`) | DONE 2026-12-04 |
+
+## Round 4 (owner 2026-12-04: "finish everything")
+| # | item | status |
+|---|---|---|
+| 12 | 16 more candlesticks (three inside / outside, abandoned baby, kicker, belt hold, tasuki, rising / falling three, on / in neck) = 40 kinds; Python = JS parity + hand-built cases | DONE 2026-12-04 |
+| 13 | Chart patterns: broadening (megaphone), diamond top / bottom, island reversal top / bottom (patterns.py + cpFind, parity); diamond / island join the daily "patterns" call. Rectangle = `cp_channel_h`, triple top / bottom = `cp_multi_*` (already there) | DONE 2026-12-04 |
+| 14 | Fibonacci options: own levels per drawing (fib, ext, channel, fan, time, arcs, speed), label price / percent, extend left; new tools Fib arcs, Fib spiral, Fib speed resistance fan, Gann box; pitchfork types Andrews / Schiff / modified Schiff; Auto Fib + confluence zones (menu) | DONE 2026-12-04 |
+| 15 | Elliott: invalidation line + alternate reading (A-B-C) on the expected zone, wave targets (w3 1.618 / 2.618, w5 = w1 / 0.618), Elliott Wave Oscillator pane (EWO 5/35) | DONE 2026-12-04 |
+| 16 | Left out on purpose: bump-and-run, Gann hexagon / circles (no measurable rule). Lab run on all new patterns = item 7 (needs owner, costs money) | — |
+| 17 | Elliott scenarios table (key E, menu, × closes it): now / primary / alternate / complex with prices and the invalidation; when price is already past the invalidation the alternate becomes primary. Every shape in the history drawn (key H, menu): impulse, diagonals, zigzag, flats, triangles, W-X-Y, W-X-Y-X-Z. × on the frames table too (key F reopens) | DONE 2026-12-04 |

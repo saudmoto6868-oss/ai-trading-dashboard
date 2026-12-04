@@ -1296,12 +1296,11 @@ def render() -> None:
              T("Signals & alarms", "الإشارات والتنبيهات"), T("Spot Radar", "رادار السبوت")]
     pick = st.segmented_control(" ", list(range(len(names))), default=0, format_func=lambda i: names[i], key="sp_tab", label_visibility="collapsed")
     idx = 0 if pick is None else pick
-    # The brain tab is render-only until the user explicitly requests an analysis.
+    # load prices only for the tabs that use them; the brain tab is render-only until the user asks for an analysis
+    fx, fx_src = _fx(d) if idx in (2, 3, 4, 7) else (None, "")
+    px, met, cr = _prices() if idx in (2, 3, 4, 5, 7, 8, 10, 12) else ({}, {}, [])
     if idx == 0:
         _tab_brain(d)
-    else:
-        fx, fx_src = _fx(d) if idx in (2, 3, 4, 7) else (None, "")
-        px, met, cr = _prices() if idx in (2, 3, 4, 5, 7, 8, 10, 12) else ({}, {}, [])
     elif idx == 1:
         _tab_ideas()
     elif idx == 2:

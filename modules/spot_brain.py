@@ -264,7 +264,9 @@ def text_ar(br: dict) -> str:
     lines = [f"🧠 {br.get('name', br['asset'])} · {_f(br['price'])} - {br['head']}"]
     for k in br.get("horizons_asked", br["horizons"]):
         h = br["horizons"][k]
-        lv = f" · دخول {_f(h['entry'][0])}-{_f(h['entry'][1])} وقف {_f(h.get('stop'))} هدف {_f(h.get('target'))}" if h.get("entry") and h["score"] >= 15 else ""
+        targets = h.get("targets") or ([h["target"]] if h.get("target") is not None else [])
+        target_text = " / ".join(_f(x) for x in targets) or "—"
+        lv = f" · دخول {_f(h['entry'][0])}-{_f(h['entry'][1])} وقف {_f(h.get('stop'))} أهداف {target_text}" if h.get("entry") and h["score"] >= 15 else ""
         lines.append(f"• {h['label']}: {h['verdict_ar']} ({h['score']:+d}){lv}")
     for g in br.get("guard", []):
         lines.append(f"📦 اللي معاك: {g['action_ar']} - {g['why']}")

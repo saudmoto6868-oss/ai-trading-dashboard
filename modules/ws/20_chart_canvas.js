@@ -10,33 +10,60 @@ const XHS = {on:true, t:null, sym:null, src:null}; const XH_CHARTS = new Set(), 
 function xhSet(v){ XHS.on = !!v; store.set(LS+"_xh", XHS.on); XH_BTNS.forEach(b => b.classList.toggle("on", XHS.on)); if (!XHS.on) XHS.t = null; XH_CHARTS.forEach(c => c.draw()); }   // one switch for all charts / tabs
 function xhSync(src){ if (!XHS.on) return; const ii = Math.max(0, Math.min(src.data.length-1, Math.round(src.idx(src.mouse ? src.mouse.x : 0)))); const d = src.data[ii]; if (!d) return;
   XHS.t = d.t; XHS.sym = src.sym; XHS.src = src; XH_CHARTS.forEach(c => { if (c !== src && c.sym === src.sym && c.data && c.data.length) c.draw(); }); }
+// Time zones of the bottom time strip (like TradingView): row 1 + an optional row 2, each its own zone; click the clock at the bottom-right corner
+const XTZ = Object.assign({z1:"local", z2:"Africa/Cairo", two:false}, store.get(LS+"_tz", {}) || {}), XTZ_CHARTS = new Set(), XTZ_F = {};
+const XTZ_LIST = [["local","Local (this device)","التوقيت المحلي (الجهاز)"],["UTC","UTC","UTC"],["America/New_York","New York","نيويورك"],["America/Chicago","Chicago","شيكاغو"],["America/Los_Angeles","Los Angeles","لوس أنجلوس"],["America/Toronto","Toronto","تورونتو"],["America/Sao_Paulo","Sao Paulo","ساو باولو"],["Europe/London","London","لندن"],["Europe/Berlin","Frankfurt / Berlin","فرانكفورت / برلين"],["Europe/Zurich","Zurich","زيورخ"],["Europe/Istanbul","Istanbul","إسطنبول"],["Europe/Moscow","Moscow","موسكو"],["Africa/Cairo","Cairo","القاهرة"],["Asia/Riyadh","Riyadh","الرياض"],["Asia/Dubai","Dubai","دبي"],["Asia/Karachi","Karachi","كراتشي"],["Asia/Kolkata","Kolkata","كلكتا"],["Asia/Singapore","Singapore","سنغافورة"],["Asia/Hong_Kong","Hong Kong","هونج كونج"],["Asia/Shanghai","Shanghai","شنغهاي"],["Asia/Tokyo","Tokyo","طوكيو"],["Australia/Sydney","Sydney","سيدني"]];
+function xtzParts(ms, tz){ const d = new Date(ms);
+  if (tz && tz !== "local"){ let f = XTZ_F[tz]; if (f === undefined){ try { f = new Intl.DateTimeFormat("en-US", {timeZone:tz, year:"numeric", month:"numeric", day:"numeric", hour:"numeric", minute:"numeric", second:"numeric", hourCycle:"h23"}); } catch(e){ f = null; } XTZ_F[tz] = f; }
+    if (f){ const o = {}; f.formatToParts(d).forEach(q => o[q.type] = q.value); return {Y:+o.year, M:+o.month - 1, D:+o.day, h:+o.hour % 24, m:+o.minute, s:+o.second}; } }
+  return {Y:d.getFullYear(), M:d.getMonth(), D:d.getDate(), h:d.getHours(), m:d.getMinutes(), s:d.getSeconds()}; }
+function xtzOff(tz, ms){ ms = ms || Date.now(); const q = xtzParts(ms, tz), o = Math.round((Date.UTC(q.Y, q.M, q.D, q.h, q.m, q.s) - Math.floor(ms/1000)*1000)/60000), a = Math.abs(o);   // "UTC+3", "UTC-5", "UTC+5:30" (DST-aware: from the date itself)
+  return "UTC"+(o < 0 ? "-" : "+")+Math.floor(a/60)+(a % 60 ? ":"+pad2(a % 60) : ""); }
+function xtzName(tz){ const r = XTZ_LIST.find(z => z[0] === tz); return r ? Lg(r[1], r[2]) : tz; }
+function xtzSave(){ store.set(LS+"_tz", XTZ); XTZ_CHARTS.forEach(c => { if (!c.cv || !c.cv.isConnected) XTZ_CHARTS.delete(c); else c.draw(); }); }
+function xtzMenu(e){
+  document.querySelectorAll(".ctxm").forEach(m => m.remove());
+  const m = el("div","ctxm"); m.style.cssText = "position:fixed;z-index:2147483001;padding:8px;gap:6px;min-width:230px;right:"+Math.max(4, innerWidth - e.clientX - 10)+"px;bottom:"+Math.max(4, innerHeight - e.clientY + 6)+"px";
+  const sel = (key) => { const s = el("select"); s.style.cssText = "width:100%"; XTZ_LIST.forEach(z => { const o = el("option"); o.value = z[0]; o.textContent = Lg(z[1], z[2])+" ("+xtzOff(z[0])+")"; s.append(o); });
+    if (!XTZ_LIST.some(z => z[0] === XTZ[key])){ const o = el("option"); o.value = XTZ[key]; o.textContent = XTZ[key]; s.append(o); } s.value = XTZ[key]; s.onchange = () => { XTZ[key] = s.value; xtzSave(); }; return s; };
+  const lab = t => { const d = el("div"); d.style.cssText = "font-size:11px;color:#848e9c"; d.textContent = t; return d; };
+  const s1 = sel("z1"), s2 = sel("z2"), cb = el("input"); cb.type = "checkbox"; cb.checked = !!XTZ.two; s2.disabled = !XTZ.two;
+  const row = el("label"); row.style.cssText = "display:flex;gap:6px;align-items:center;font-size:12px;cursor:pointer"; row.append(cb, document.createTextNode(Lg("Two time rows (row 2 = second zone)", "سطرين توقيت (السطر التاني = توقيت تاني)")));
+  cb.onchange = () => { XTZ.two = cb.checked; s2.disabled = !cb.checked; xtzSave(); };
+  const pre = el("div"); pre.style.cssText = "display:flex;gap:4px;flex-wrap:wrap";
+  [["America/New_York","Africa/Cairo"],["America/New_York","Asia/Riyadh"],["Europe/London","Africa/Cairo"],["UTC","local"]].forEach(([a, b]) => { const bt = el("button"); bt.style.cssText = "font-size:11px;padding:3px 6px;border:1px solid #3a424b;border-radius:4px"; bt.textContent = xtzName(a)+" + "+xtzName(b);
+    bt.onclick = () => { XTZ.z1 = a; XTZ.z2 = b; XTZ.two = true; s1.value = a; s2.value = b; cb.checked = true; s2.disabled = false; xtzSave(); }; pre.append(bt); });
+  m.append(lab(Lg("Time zone - row 1", "التوقيت - السطر الأول")), s1, row, lab(Lg("Time zone - row 2", "التوقيت - السطر التاني")), s2, lab(Lg("Quick pairs", "اختيارات سريعة")), pre);
+  m.addEventListener("pointerdown", ev => ev.stopPropagation()); document.body.append(m);
+  const off = ev => { if (!m.contains(ev.target)){ m.remove(); document.removeEventListener("pointerdown", off, true); } }; setTimeout(() => document.addEventListener("pointerdown", off, true), 0); }
 class CandleChart {
   constructor(host){
     this.host = host; this.cv = el("canvas"); host.appendChild(this.cv); this.ctx = this.cv.getContext("2d");
     this.data = []; this.S = 1; this.bw = 9; this.r = 0; this.yZoom = 1; this.yShift = 0; this.tf = "1H"; this.autoCenter = false;
-    this.ema = {vwap:false}; this.maL = [{on:true, type:"EMA", len:9, color:"#f0b90b", w:1.2, dash:""}, {on:true, type:"EMA", len:21, color:"#4aa3ff", w:1.2, dash:""}, {on:false, type:"EMA", len:50, color:"#b57cff", w:1.2, dash:""}]; this.rsiOn = false; this.macdOn = false; this.donOn = false; this.mt5On = false; this.dcOn = false; this.lvOn = false; this.llOn = false; this.llD = null; this.divOn = true; this.colOn = false; this.colW = 0; this.colWide = 0; this.colOwn = false; this.colWideR = 0; this.flowOff = 0; this.colWideC = 0; this.wom = {snaps:[]}; this.subOrd = ["rsi","macd","adx","cci","zn","bso","rm","r2"]; this.adxOn = false; this.cciOn = false; this.psarOn = false; this.znOn = false; this.r2On = false; this.bbShow = true; this.bsoOn = false; this.rmOn = false; this.kzsOn = false; this.gannOn = false; this.liqOn = false; this.liqs = []; this.syncOn = false; this.sync = null; this.syncLog = []; this.astroOn = false;
+    this.ema = {vwap:false}; this.maL = [{on:true, type:"EMA", len:9, color:"#f0b90b", w:1.2, dash:""}, {on:true, type:"EMA", len:21, color:"#4aa3ff", w:1.2, dash:""}, {on:false, type:"EMA", len:50, color:"#b57cff", w:1.2, dash:""}]; this.rsiOn = false; this.macdOn = false; this.donOn = false; this.mt5On = false; this.dcOn = false; this.lvOn = false; this.llOn = false; this.llD = null; this.divOn = true; this.colOn = false; this.colW = 0; this.colWide = 0; this.colOwn = false; this.colWideR = 0; this.flowOff = 0; this.colWideC = 0; this.wom = {snaps:[]}; this.subOrd = ["rsi","macd","adx","cci","ewo","zn","bso","rm","r2","cvd"]; this.adxOn = false; this.cciOn = false; this.ewoOn = false; this.psarOn = false; this.kelOn = false; this.supOn = false; this.ichOn = false; this.palertOn = true; this.znOn = false; this.r2On = false; this.bbShow = true; this.bsoOn = false; this.rmOn = false; this.kzsOn = false; this.gannOn = false; this.liqOn = false; this.liqs = []; this.syncOn = false; this.sync = null; this.syncLog = []; this.astroOn = false;
     this.st = {vwap:{color:"#e6e6e6",w:1.2,dash:"6,3"},
       rsi:{color:"#b57cff",w:1.2,dash:"",len:14,ob:70,os:30,hp:18}, vol:{color:"#848e9c",w:1,dash:"",h:18,delta:1}, of:{hm:"book",hmm:"fix",hmBright:1,color:"#0ecb81",color2:"#f6465d",w:1,dash:"",min:1,dom:1,bsz:1,bop:1,sidec:1,sweepC:"#4aa3ff",absC:"#f0b90b",bigx:2.5, fpMode:"bidask", fpRow:1, fpImb:3, fpStk:3, fpMin:10, fpDiag:1, fpStack:1, fpNaked:1, fpDelta:1, fpAuc:1}, macd:{color:"#4aa3ff",color2:"#f0b90b",w:1.2,dash:"",fast:12,slow:26,sig:9,hp:18},
-      zn:{color:"#f0e442",color2:"#8a94a3",w:1.4,dash:"",k:5,d:9,s:3,rl:14,sell:85,buy:15,hp:20}, bso:{color:"#4aa3ff",color2:"#f0b90b",w:1.2,dash:"",bb:20,dev:2,k:5,d:3,s:3,fast:12,slow:26,sig:9,hp:20}, rm:{color:"#b57cff",color2:"#f0b90b",w:1.3,dash:"",len:14,ma:8,m1:21,m2:30,m3:40,hi:92,lo:8,hp:18}, r2:{color:"#e6e600",color2:"#00e000",w:1.3,dash:"",len:2,fast:1000,slow:2,sig:2000,hp:20}, adx:{color:"#f0b90b",color2:"#0ecb81",w:1.3,dash:"",len:14,lvl:25,hp:18}, cci:{color:"#26c6da",w:1.3,dash:"",len:20,hp:18}, psar:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",step:.02,max:.2},
+      zn:{color:"#f0e442",color2:"#8a94a3",w:1.4,dash:"",k:5,d:9,s:3,rl:14,sell:85,buy:15,hp:20}, bso:{color:"#4aa3ff",color2:"#f0b90b",w:1.2,dash:"",bb:20,dev:2,k:5,d:3,s:3,fast:12,slow:26,sig:9,hp:20}, rm:{color:"#b57cff",color2:"#f0b90b",w:1.3,dash:"",len:14,ma:8,m1:21,m2:30,m3:40,hi:92,lo:8,hp:18}, r2:{color:"#e6e600",color2:"#00e000",w:1.3,dash:"",len:2,fast:1000,slow:2,sig:2000,hp:20}, cvd:{color:"#4aa3ff",w:1.4,hp:18}, adx:{color:"#f0b90b",color2:"#0ecb81",w:1.3,dash:"",len:14,lvl:25,hp:18}, cci:{color:"#26c6da",w:1.3,dash:"",len:20,hp:18}, ewo:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",fast:5,slow:35,hp:18}, psar:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",step:.02,max:.2}, kel:{color:"#26c6da",w:1.1,dash:"",len:20,atr:10,mult:2}, ich:{color:"#2962ff",color2:"#b71c1c",w:1.1,dash:"",ten:9,kij:26,sb:52,sh:26}, sup:{color:"#0ecb81",color2:"#f6465d",w:1.6,dash:"",atr:10,mult:3},
       pos26:{color:"#4f8fd8",color2:"#8a94a3",w:1.4,dash:"",ratio:2.6,sw:5,show:3,h1:1,h2:1,wait:80,tx:10,fa:.16,lbl:1,mtf:1,htfL:0,leg:0,path:0,hist:1,histN:8,ha:.08,bw:24,piv:1,pivL:1,meas:1,info:1,ipos:1,mtfT:1,str:1,trd:1,zn:0,arw:0},   // 2.6 position boxes (was s26 with green / red: new key so the calm colours apply to saved layouts too)
-      msb:{color:"#0ecb81",color2:"#f6465d",w:2,dash:"",zl:9,zz:1,fib:0.237,tx:10,del:1,fa:0.3,obuF:"#0ecb81",obuB:"#0ecb81",obuT:"#0ecb81",obeF:"#f6465d",obeB:"#f6465d",obeT:"#f6465d",bbuF:"#0ecb81",bbuB:"#0ecb81",bbuT:"#0ecb81",bbeF:"#f6465d",bbeB:"#f6465d",bbeT:"#f6465d"}, gann:{color:"#26c6da",color2:"#f6465d",w:1,dash:"",v3:1,v4:1,v5:1,lcyc:"auto",mtf:"auto",mtfn:3,ctol:.35,ctolT:3,zsrc:"clusters",zw:2,htf:"auto",anc:"best",tq:"off",sqr:1,cbox:0,mode:"auto",src:"auto",start:0,spacing:0,tback:0,dir:"both",shape:4,calc:"avg",cycles:1,sec:1,lbl:1,ext:1,tlv:1,tsp:0,toff:0,tdate:"",star:0,starc:"#f0b90b",spts:8,fan:1,zone:1},liq:{color:"#f6465d",color2:"#0ecb81",w:1,dash:"",min:10000,size:1},astro:{color:"#f0b90b",color2:"#9aa4b2",w:1,dash:"",moon:1,mq:0,asp:1,p1:"jupiter",p2:"saturn",ahel:0,aset:"major",retro:1,rp:"mercury",pl:0,plp:"sun",plhel:0,scale:0,harm:4},sync:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",book:.15,tape:.2,lim:1,win:60,rr:1.5,cool:3,exp:60},vp:{v:3,mode:"vd",range:"vis",rowpx:3,wpct:10,lbl:0,book:1,walls:1},
+      bpr:{ifvg:1,mode:"edge",min:"B",tbl:1}, msb:{color:"#0ecb81",color2:"#f6465d",w:2,dash:"",zl:9,zz:1,fib:0.237,tx:10,del:1,fa:0.3,obuF:"#0ecb81",obuB:"#0ecb81",obuT:"#0ecb81",obeF:"#f6465d",obeB:"#f6465d",obeT:"#f6465d",bbuF:"#0ecb81",bbuB:"#0ecb81",bbuT:"#0ecb81",bbeF:"#f6465d",bbeB:"#f6465d",bbeT:"#f6465d"}, gann:{color:"#26c6da",color2:"#f6465d",w:1,dash:"",v3:1,v4:1,v5:1,lcyc:"auto",mtf:"auto",mtfn:3,ctol:.35,ctolT:3,zsrc:"clusters",zw:2,htf:"auto",anc:"best",tq:"off",sqr:1,cbox:0,mode:"auto",src:"auto",start:0,spacing:0,tback:0,dir:"both",shape:4,calc:"avg",cycles:1,sec:1,lbl:1,ext:1,tlv:1,tsp:0,toff:0,tdate:"",star:0,starc:"#f0b90b",spts:8,fan:1,zone:1},liq:{color:"#f6465d",color2:"#0ecb81",w:1,dash:"",min:10000,size:1},astro:{color:"#f0b90b",color2:"#9aa4b2",w:1,dash:"",moon:1,mq:0,asp:1,p1:"jupiter",p2:"saturn",ahel:0,aset:"major",retro:1,rp:"mercury",pl:0,plp:"sun",plhel:0,scale:0,harm:4},sync:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",book:.15,tape:.2,lim:1,win:60,rr:1.5,cool:3,exp:60},vp:{v:3,mode:"vd",range:"vis",rowpx:3,wpct:10,lbl:0,book:1,walls:1},
       flow:{color:"#f0b90b",color2:"#b57cff",w:1.5,dash:"",anchor:1,len:0,max:6,age:120,tgt:0},   // tgt off by default (2026-11-20): the absorption "reversal" arrow is a fixed 1.5
       dcandle:{tf:"1D",n:1,w:26,gap:6,off:8,lbl:1},
       mt5:{color:"#ffeb3b",w:1.4,dash:"",ema:0,step:.02,max:.2,fr:2,sar:1,frc:1,rib:1,p1:10,p2:20,p3:50,p4:100,p5:200}}; this.overlay = null; this.harmOn = false; this.bvdOn = false; this.ewOn = false; this.volOn = true; this.lockR = null; this.subDrag = null; this.onSubH = null; this.lastBook = null; this.planLen = 40; this.planDrag = false; this._planH = null; this.onPlanLen = null; this.fpOn = false; this.deltaOn = false; this.fp = new Map(); this.bubOn = false; this.dotOn = false; this.domOn = false; this.mkOn = false; this.bub = []; this.dom = new Map(); this.vpOn = false; this.vpLv = null; this._harm = null; this.showSig = true; this.marks = []; this.sigs = []; this.flowOn = true; this.pulse = true; this.mouse = null; this.drag = null; this.onNeedMore = null; XH_CHARTS.add(this); this.W = 0; this.H = 0;
     const cv = this.cv;
     window.addEventListener("pagehide", () => { try { this.saveView(); } catch(e){} }); document.addEventListener("visibilitychange", () => { if (document.hidden){ try { this.saveView(); } catch(e){} } });   // flush on tab close / refresh
     cv.addEventListener("wheel", e => { e.preventDefault(); clearTimeout(this._svT); this._svT = setTimeout(() => this.saveView(), 250); this.wheel(e); }, {passive:false});   // wheel fires 60+/s: one localStorage write after the gesture, not one per event
-    cv.addEventListener("pointerdown", e => this.down(e));
+    cv.addEventListener("pointerdown", e => this.down(e)); XTZ_CHARTS.add(this);
     cv.addEventListener("pointermove", e => this.move(e));
     cv.addEventListener("pointerup", e => this.up(e));
     cv.addEventListener("pointercancel", e => { (this.tp || new Map()).delete(e.pointerId); this.pinch = null; this.up(e); });   // the browser took the gesture (vertical page scroll)
     cv.addEventListener("pointerleave", () => { if (!this.drag){ this.mouse = null; this.draw(); } });
-    cv.addEventListener("dblclick", e => { const q = this.pt(e), d = this.drawingsVisible && this.tool === "cur" ? this.draws.slice().reverse().find(x => !x.hidden && this.hit(x, q.x, q.y)) : null; if (d){ this.sel = d; this.draw(); this.openEditor(d); } else this.fit(); });
+    cv.addEventListener("dblclick", e => { const q = this.pt(e), d = this.drawingsVisible && this.tool === "cur" ? this.draws.slice().reverse().find(x => !x.hidden && this.hit(x, q.x, q.y)) : null; if (d){ this.sel = d; this.draw(); this.openEditor(d); } else if (!(this.ihDbl && this.ihDbl(e))) this.fit(); });   // 2026-11-24: double-click on an indicator drawing opens its row (21e_ind_hits.js)
     cv.addEventListener("contextmenu", e => this.ctxMenu(e));
     cv.tabIndex = 0; cv.style.outline = "none";
     cv.addEventListener("keydown", e => { if (e.key === "Delete" || e.key === "Backspace"){ this.deleteSel(); } else if (e.key === "Escape"){ this.cancelTool(); } });
     this.draws = []; this.drawingsVisible = true; this.tool = "cur"; this.sel = null; this.creating = null; this.setupMode = "lines"; this.drawKey = null; this.onToolChange = null;
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(host); this.resize();
+    if (this.ihInit) this.ihInit();   // "what is this?" card after resting the mouse (21e_ind_hits.js)
   }
   destroy(){ this.ro.disconnect(); }
   cw(){ if (!this.colOn) return 0; const r = this.cw0(); return this.colWide > 0 && this.domOn ? Math.min(Math.max(60, Math.round(this.W*0.65 - this.axw)), Math.max(r, this.colW ? 120 : this.W < 520 ? 125 : 150)) : r; }   // the WIDE map needs >= 120 px (two label strips + a map of >= 30 px): below that it drew NOTHING (a blank column on 4H / 1D and in small panels)
@@ -48,7 +75,8 @@ class CandleChart {
   get axw(){ return this._axw || (this._axw = Math.max(44, Math.min(200, +store.get(LS+"_axw", 62) || 62))); } set axw(v){ this._axw = v; store.set(LS+"_axw", v); }
   get PR(){ return this.W - this.axw - this.cw(); } subHs(){ const a = this.subActive().map(k => Math.max(18, Math.round(this.H*this.st[k].hp/100))); const tot = a.reduce((x,y) => x+y, 0), cap = Math.max(0, this.H - 70); /* a pane can shrink to its title strip (18 px) or grow until the price area is 70 px */ return tot > cap && tot ? a.map(v => v*cap/tot) : a; }
   get subH(){ return this.subHs().reduce((x,y) => x+y, 0); }
-  get PB(){ return this.H - 20 - this.subH; }
+  get tsH(){ return XTZ.two ? 36 : 20; }   // bottom time strip: 1 or 2 rows (XTZ)
+  get PB(){ return this.H - this.tsH - this.subH; }
   drawSoon(){ if (this._rq) return; this._rq = requestAnimationFrame(() => { this._rq = 0; this.draw(); }); }   // live ticks can arrive dozens of times a second per chart: at most one full repaint per frame
   resize(){
     const dpr = window.devicePixelRatio || 1, hw = this.host.clientWidth, hh = this.host.clientHeight; this.S = CHART_S;
@@ -84,6 +112,23 @@ class CandleChart {
       this.bsoV = {k:K, d:smaOf(K, b.d|0 || 3), osma:ml.map((v,i) => v - sg[i]), mid, up:mid.map((v,i) => v + (b.dev||2)*sd[i]), lo:mid.map((v,i) => v - (b.dev||2)*sd[i])}; }
     if (this.adxOn) this.adxV = adxOf(this.data, Math.max(2, this.st.adx.len|0 || 14));
     if (this.cciOn) this.cciV = cciOf(this.data, Math.max(2, this.st.cci.len|0 || 20));
+    if (this.ewoOn){ const D = this.data, f = Math.max(1, this.st.ewo.fast|0 || 5), s = Math.max(f + 1, this.st.ewo.slow|0 || 35), V = new Array(D.length).fill(null); let sf = 0, ss = 0;   // Elliott Wave Oscillator: SMA(fast) - SMA(slow) of the median price (h+l)/2
+      for (let i = 0; i < D.length; i++){ const m = (D[i].h + D[i].l)/2; sf += m; ss += m; if (i >= f) sf -= (D[i-f].h + D[i-f].l)/2; if (i >= s) ss -= (D[i-s].h + D[i-s].l)/2; if (i >= s - 1) V[i] = sf/f - ss/s; } this.ewoV = V; }
+    if (this.ichOn){ const D = this.data, n = D.length, st = this.st.ich, T = Math.max(2, st.ten|0 || 9), K = Math.max(2, st.kij|0 || 26), B = Math.max(2, st.sb|0 || 52), S = Math.max(1, st.sh|0 || 26);   // Ichimoku: mid of high/low over 9 / 26 / 52, cloud shifted 26 ahead, lagging close 26 back
+      const mid = L => { const a = new Array(n).fill(null); for (let i = L - 1; i < n; i++){ let h = -Infinity, l = Infinity; for (let j = i - L + 1; j <= i; j++){ if (D[j].h > h) h = D[j].h; if (D[j].l < l) l = D[j].l; } a[i] = (h + l)/2; } return a; };
+      const ten = mid(T), kij = mid(K), sbb = mid(B), sa = new Array(n + S).fill(null), sb = new Array(n + S).fill(null);
+      for (let i = 0; i < n; i++){ if (ten[i] != null && kij[i] != null) sa[i + S] = (ten[i] + kij[i])/2; if (sbb[i] != null) sb[i + S] = sbb[i]; }
+      this.ichV = {ten, kij, sa, sb, lag: S, close: D.map(b => b.c)}; }
+    if (this.kelOn || this.supOn){ const D = this.data, n = D.length, tr = D.map((b, i) => i ? Math.max(b.h - b.l, Math.abs(b.h - D[i-1].c), Math.abs(b.l - D[i-1].c)) : b.h - b.l);
+      const atrOf = L => { const a = new Array(n).fill(null); let s = 0; for (let i = 0; i < n; i++){ if (i < L){ s += tr[i]; if (i === L - 1) a[i] = s/L; } else a[i] = (a[i-1]*(L - 1) + tr[i])/L; } return a; };
+      if (this.kelOn){ const st = this.st.kel, L = Math.max(2, st.len|0 || 20), A = atrOf(Math.max(2, st.atr|0 || 10)), k = 2/(L + 1), m = +st.mult || 2, mid = new Array(n).fill(null);   // Keltner: EMA(close) +- mult x ATR
+        let e = null; for (let i = 0; i < n; i++){ e = e == null ? D[i].c : e + k*(D[i].c - e); if (i >= L - 1) mid[i] = e; }
+        this.kelV = {mid, up: mid.map((v, i) => v == null || A[i] == null ? null : v + m*A[i]), dn: mid.map((v, i) => v == null || A[i] == null ? null : v - m*A[i])}; }
+      if (this.supOn){ const st = this.st.sup, A = atrOf(Math.max(2, st.atr|0 || 10)), m = +st.mult || 3, v = new Array(n).fill(null), up = new Array(n).fill(true);   // Supertrend: (h+l)/2 +- mult x ATR, flips on a close through it
+        let fu = null, fd = null; for (let i = 0; i < n; i++){ if (A[i] == null) continue; const hl = (D[i].h + D[i].l)/2, bu = hl + m*A[i], bd = hl - m*A[i], pc = i ? D[i-1].c : D[i].c;
+          fu = fu == null || bu < fu || pc > fu ? bu : fu; fd = fd == null || bd > fd || pc < fd ? bd : fd;
+          const prevUp = i && v[i-1] != null ? up[i-1] : true; up[i] = prevUp ? D[i].c >= fd : D[i].c > fu; v[i] = up[i] ? fd : fu; }
+        this.supV = {v, up}; } }
     if (this.psarOn) this.psarV = psarOf(this.data, +this.st.psar.step || .02, +this.st.psar.step || .02, +this.st.psar.max || .2);
     const sec = TFSEC[this.tf] || 3600; let pv = 0, vv = 0, day = null;
     this.vwV = this.data.map(c => { const d = Math.floor(c.t/86400000); if (sec < 86400 && d !== day){ pv = 0; vv = 0; day = d; } const tp = (c.h+c.l+c.c)/3; pv += tp*c.v; vv += c.v; return vv ? pv/vv : c.c; });
@@ -135,6 +180,7 @@ class CandleChart {
     if (this.alarmDown && this.alarmDown(e)) return;   // the + beside the price / an alert tag (modules/ws/21d_price_alarms.js)
     { const r1 = this.cv.getBoundingClientRect(), mx1 = (e.clientX - r1.left)/this.S, my1 = (e.clientY - r1.top)/this.S;   // ✕ on the order-flow gauge / sync card
       const hit = k => { const Z = this[k]; return Z && mx1 >= Z.x && mx1 <= Z.x + Z.w && my1 >= Z.y && my1 <= Z.y + Z.h; };
+      if (hit("_tzX")){ xtzMenu(e); return; }   // bottom-right clock: time zones / two time rows
       if (this.colOn && hit("_gaX")){ this.gaOn = false; this._gaX = null; this.onOfX && this.onOfX(); this.draw(); return; }
       if (this.colOn && hit("_scX")){ this.scOn = false; this._scX = null; this.onOfX && this.onOfX(); this.draw(); return; } }
     { const X = this._llX, r0 = this.cv.getBoundingClientRect(), mx0 = (e.clientX - r0.left)/this.S, my0 = (e.clientY - r0.top)/this.S;   // ✕ on the targets table
@@ -223,15 +269,24 @@ class CandleChart {
     const span = (hi-lo || hi*0.01 || 1)*1.12*this.yZoom, mid = (hi+lo)/2 + this.yShift*span;
     return [mid-span/2, mid+span/2];
   }
-  fmtTime(ms, full){
-    const d = new Date(ms), day = d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];
-    if (TFSEC[this.tf] < 60) return pad2(d.getHours())+":"+pad2(d.getMinutes())+":"+pad2(d.getSeconds());
-    const sec = TFSEC[this.tf] || 0, hm = pad2(d.getHours())+":"+pad2(d.getMinutes());
-    if (sec >= 604800) return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]+" '"+String(d.getFullYear()).slice(2);   // 1W / 1M span years: month + year
+  paintTzClock(c){   // bottom-right corner (under the price axis): live clock of each row's zone; click = time-zone menu (xtzMenu)
+    const W = this.W, H = this.H, aw = this.axw, TS = this.tsH, now = Date.now(), x0 = W - aw + 1;
+    c.save(); c.fillStyle = TH.bg || "#0b0e11"; c.fillRect(x0, H-TS+1, aw-1, TS-1); c.font = "10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    const one = (tz, y, col) => { const q = xtzParts(now, tz), t = pad2(q.h)+":"+pad2(q.m)+":"+pad2(q.s), z = xtzOff(tz, now).replace("UTC", ""), full = t+" "+(tz === "UTC" ? "UTC" : z);
+      c.fillStyle = col; c.fillText(c.measureText(full).width < aw - 16 ? full : c.measureText(t).width < aw - 10 ? t : pad2(q.h)+":"+pad2(q.m), W - aw/2, y); };
+    one(XTZ.z1, H-TS+10, "#eaecef"); if (TS > 20) one(XTZ.z2, H-8, "#cfe0f5");
+    c.restore(); this._tzX = {x:x0, y:H-TS, w:aw, h:TS};
+    if (!this._tzT){ this._tzT = setInterval(() => { if (!this.cv.isConnected){ clearInterval(this._tzT); this._tzT = 0; return; } if (!document.hidden) this.drawSoon ? this.drawSoon() : this.draw(); }, 1000); }   // the clock ticks even when no data arrives
+  }
+  fmtTime(ms, full, tz){   // tz: time zone of the label (default = row 1 of the time strip, XTZ.z1)
+    const d = xtzParts(ms, tz === undefined ? XTZ.z1 : tz), MN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], day = d.D+" "+MN[d.M];
+    if (TFSEC[this.tf] < 60) return pad2(d.h)+":"+pad2(d.m)+":"+pad2(d.s);
+    const sec = TFSEC[this.tf] || 0, hm = pad2(d.h)+":"+pad2(d.m);
+    if (sec >= 604800) return MN[d.M]+" '"+String(d.Y).slice(2);   // 1W / 1M span years: month + year
     if (sec >= 86400) return day;
     if (full) return day+" "+hm;   // crosshair label: date and hour
     if (sec >= 14400) return day;   // 4H..12H: axis steps are days apart, an hour alone repeated ("03:00 03:00" on 3D / 12H)
-    return d.getHours() === 0 && d.getMinutes() === 0 ? day : hm;
+    return d.h === 0 && d.m === 0 ? day : hm;
   }
   drawData(){   // redraw asked by streaming data (book polls, trades): at most ~7 per second per chart; mouse / touch still use draw() at full speed
     const now = performance.now(); if (now - (this._dd || 0) >= 140){ this._dd = now; this.draw(); return; }
@@ -243,6 +298,7 @@ class CandleChart {
   paint(){   // per-chart palette (state.pal: up / dn / bg / grid) is laid over the theme colours for the duration of one paint
     { const sg = this.r+"|"+this.bw+"|"+this.yZoom+"|"+this.yShift+"|"+this.lockR; if (sg !== this._sg){ this._sg = sg; clearTimeout(this._svT2); this._svT2 = setTimeout(() => this.saveView(), 500); } }   // auto-save: any change of the view (drag, zoom, price scale, resize) is stored 0.5 s later, so the next open starts exactly here
     if (!this.pal) this._paint(); else { const bak = Object.assign({}, TH); Object.assign(TH, this.pal); try { this._paint(); } finally { Object.assign(TH, bak); } }
+    if (this.patTick) { try { this.patTick(); } catch (e) {} }   // pattern alert light (21h_pat_alert.js)
     const h = this._hint; if (h && Date.now() - h.t < 3500){ const c = this.ctx; c.save(); c.font = "bold 12px sans-serif"; c.textAlign = "left"; const w = c.measureText(h.s).width + 16; c.fillStyle = "rgba(240,185,11,.92)"; c.fillRect(8, 26, Math.min(w, this.W - 16), 22); c.fillStyle = "#111"; c.fillText(h.s, 16, 41); c.restore(); }
   }
   _paint(){
@@ -264,15 +320,16 @@ class CandleChart {
     const nt = niceTicks(lo, hi, Math.max(3, Math.floor(PB/48))), dec = Math.max(0, Math.min(8, 1 - Math.floor(Math.log10(nt.step))));
     c.strokeStyle = TH.grid; c.fillStyle = TH.mut; c.lineWidth = 1; c.textAlign = "left";
     nt.ticks.forEach(v => { const y = Math.round(py(v))+.5; c.beginPath(); c.moveTo(0,y); c.lineTo(PR,y); c.stroke(); c.fillText(v.toFixed(dec), (this.W-this.axw)+5, y); });
-    // time axis
+    // time axis (1 or 2 rows, XTZ)
+    const TS = this.tsH;
     const stepBars = Math.max(1, Math.ceil(70/this.bw)), mag = Math.pow(10, Math.floor(Math.log10(stepBars))), nb = stepBars/mag;
     const st = (nb <= 1 ? 1 : nb <= 2 ? 2 : nb <= 3 ? 3 : nb <= 5 ? 5 : 10)*mag;   // the 3 step: with narrow candles (4H / 1D) a jump from 20 to 50 bars left one label on the axis
     c.textAlign = "center";
     for (let i = Math.ceil(i0/st)*st; i <= i1; i += st){
       const x = Math.round(this.x(i))+.5; c.beginPath(); c.moveTo(x,0); c.lineTo(x,PB); c.stroke();
-      if (x > 22) c.fillText(this.fmtTime(this.data[i].t), x, H-10);
+      if (x > 22){ c.fillText(this.fmtTime(this.data[i].t), x, H-TS+10); if (XTZ.two){ c.fillStyle = "#7d95b5"; c.fillText(this.fmtTime(this.data[i].t, false, XTZ.z2), x, H-8); c.fillStyle = TH.mut; } }
     }
-    c.strokeStyle = TH.line; c.beginPath(); c.moveTo(0,PB+.5); c.lineTo(W,PB+.5); c.moveTo(0,H-19.5); c.lineTo(W,H-19.5); c.moveTo((this.W-this.axw)+.5,0); c.lineTo((this.W-this.axw)+.5,H); c.stroke();
+    c.strokeStyle = TH.line; c.beginPath(); c.moveTo(0,PB+.5); c.lineTo(W,PB+.5); c.moveTo(0,H-TS+.5); c.lineTo(W,H-TS+.5); if (TS > 20){ c.moveTo(W-this.axw,H-17.5); c.lineTo(W,H-17.5); } c.moveTo((this.W-this.axw)+.5,0); c.lineTo((this.W-this.axw)+.5,H); c.stroke();
     // clip plot
     c.save(); c.beginPath(); c.rect(0,0,PR,PB); c.clip();
     if (this.kz) this.paintKZ(c, py, i0, i1, PB);
@@ -284,6 +341,15 @@ class CandleChart {
     if (!this.sidesOff) this.paintSides(c, py, i0, i1, PB);   // Radar "Clear ALL" hides these labels too
     if (this.astroOn) this.paintAstro(c, py, i0, i1, PB);
     if (this.syncOn){ this.paintSyncMarks(c, py, i0, i1, PB); }   // the card lives under the order-flow column (paintCol)
+    if (this.ichOn && this.ichV){ const I = this.ichV, st = this.st.ich, n = this.data.length, j1 = Math.min(i1 + I.lag, I.sa.length - 1);   // cloud (also the 26 bars ahead of the last candle), then the lines
+      for (let i = Math.max(i0, 1); i <= j1; i++){ const a0 = I.sa[i-1], b0 = I.sb[i-1], a1 = I.sa[i], b1 = I.sb[i]; if ([a0, b0, a1, b1].some(v => v == null)) continue;
+        c.fillStyle = a1 >= b1 ? "rgba(14,203,129,0.13)" : "rgba(246,70,93,0.13)"; c.beginPath(); c.moveTo(this.x(i-1), py(a0)); c.lineTo(this.x(i), py(a1)); c.lineTo(this.x(i), py(b1)); c.lineTo(this.x(i-1), py(b0)); c.closePath(); c.fill(); }
+      const line = (arr, col, off, ds, hi) => { c.strokeStyle = col; c.lineWidth = st.w || 1; c.setLineDash(ds); c.beginPath(); let on = false; for (let i = Math.max(0, i0 - off); i <= Math.min(hi, i1 + Math.max(0, -off)); i++){ const q = arr[i]; const xi = i + off; if (q == null || xi < i0 || xi > j1){ on = false; continue; } on ? c.lineTo(this.x(xi), py(q)) : c.moveTo(this.x(xi), py(q)); on = true; } c.stroke(); };
+      line(I.ten, st.color, 0, [], n - 1); line(I.kij, st.color2, 0, [], n - 1); line(I.sa, "#0ecb81", 0, [3,3], I.sa.length - 1); line(I.sb, "#f6465d", 0, [3,3], I.sb.length - 1); line(I.close, "#9c27b0", -I.lag, [], n - 1); c.setLineDash([]); }
+    if (this.kelOn && this.kelV){ const K = this.kelV, st = this.st.kel; c.strokeStyle = st.color; c.lineWidth = st.w || 1;
+      [[K.up, []], [K.mid, [4,3]], [K.dn, []]].forEach(([arr, ds]) => { c.setLineDash(ds); c.beginPath(); let on = false; for (let i = i0; i <= i1; i++){ const q = arr[i]; if (q == null){ on = false; continue; } on ? c.lineTo(this.x(i), py(q)) : c.moveTo(this.x(i), py(q)); on = true; } c.stroke(); }); c.setLineDash([]); }
+    if (this.supOn && this.supV){ const S = this.supV, st = this.st.sup; c.lineWidth = st.w || 1.6;
+      for (let i = Math.max(i0, 1); i <= i1; i++){ if (S.v[i] == null || S.v[i-1] == null || S.up[i] !== S.up[i-1]) continue; c.strokeStyle = S.up[i] ? st.color : st.color2; c.beginPath(); c.moveTo(this.x(i-1), py(S.v[i-1])); c.lineTo(this.x(i), py(S.v[i])); c.stroke(); } }
     if (this.psarOn && this.psarV){ const S = this.psarV, st = this.st.psar, r = Math.max(1.5, Math.min(3, this.bw*0.22)) * (st.w || 1);
       for (let i = i0; i <= i1; i++){ if (S.v[i] == null) continue; c.fillStyle = S.up[i] ? st.color : st.color2; c.beginPath(); c.arc(this.x(i), py(S.v[i]), r, 0, Math.PI*2); c.fill(); } }
     // Order-flow heat must stay in its dedicated column; never paint it over candle bodies.
@@ -299,28 +365,33 @@ class CandleChart {
       c.fillStyle = hexA(up ? (TH.vu || TH.up) : (TH.vd || TH.dn), .28);   // volume bars: own up / down colours when set (🎨 menu), else the candle colours
       if (this.volOn){ const vh = vmax ? k.v/vmax*PB*(this.st.vol.h/100) : 0, fm = this.fp.get(k.t);
         if (this.st.vol.delta && fm){ const OFc = this.st.of; c.fillStyle = hexA(fm.b >= fm.s ? OFc.color : OFc.color2, .45); }   // real delta colour when live trades exist
-        c.fillRect(x-bwp/2, PB-vh, bwp, vh); }
+        if (this._ihRec) this._ihId = "volume"; c.fillRect(x-bwp/2, PB-vh, bwp, vh); this._ihId = null; }
       c.strokeStyle = col; c.fillStyle = col; c.beginPath(); c.moveTo(Math.round(x)+.5, py(k.h)); c.lineTo(Math.round(x)+.5, py(k.l)); c.stroke();
       const y1 = py(k.o), y2 = py(k.c);
       if (this.fpOn && this.bw >= 44 && this.fp.has(k.t)){ c.lineWidth = 1; c.strokeRect(Math.round(x-bwp/2)+.5, Math.min(y1,y2), bwp, Math.max(1, Math.abs(y1-y2))); }   // footprint candle: body becomes an outline, the cells show the volume
       else c.fillRect(x-bwp/2, Math.min(y1,y2), bwp, Math.max(1, Math.abs(y1-y2)));
     }
+    this._ihId = this._ihRec ? "ma" : null;   // hit log (21e_ind_hits.js): MA / VWAP are drawn inline, not by a painter
     this.maL.forEach((m, j) => {   // Moving averages: every line of the one MA indicator
       const v = this.maV && this.maV[j]; if (!m.on || !v) return;
       c.strokeStyle = m.color; c.lineWidth = DOT ? Math.max(2, (m.w || 1.2)*1.6) : (m.w || 1.2); c.lineCap = DOT ? "round" : "butt"; c.setLineDash(DOT ? [0.1, ds] : m.dash ? m.dash.split(",").map(Number) : []); c.beginPath(); let f = true;
       for (let i = i0; i <= i1; i++){ if (v[i] == null) continue; const y = py(v[i]), x = this.x(i); f ? c.moveTo(x,y) : c.lineTo(x,y); f = false; }
       c.stroke(); c.setLineDash([]); c.lineCap = "butt";
     });
+    if (this._ihRec) this._ihId = "vwap";
     if (this.ema.vwap && this.vwV){
       const sv = this.st.vwap; c.strokeStyle = sv.color; c.lineWidth = sv.w; c.setLineDash(sv.dash ? sv.dash.split(",").map(Number) : []); c.beginPath();
       for (let i = i0; i <= i1; i++){ const y = py(this.vwV[i]), x = this.x(i); i === i0 ? c.moveTo(x,y) : c.lineTo(x,y); }
       c.stroke(); c.setLineDash([]);
     }
+    this._ihId = null;
     if (this.bsoOn && this.bbShow) this.paintBB(c, py, dec, i0, i1);
     if (this.volOn && vmax) this.paintDiv(c, "vol", [1], i => this.x(i), i => PB - this.data[i].v/vmax*PB*(this.st.vol.h/100), i0, i1);
     if (this.donOn) this.paintDon(c, py, i0, i1);
     if (this.msbOn) this.paintMsb(c, py, i0, i1);
+    if (this.bprOn) this.paintBpr(c, py, i0, i1);   // BPR: opposite FVGs overlapping (21g_bpr.js, owner 2026-12-04)
     if (this.s26On) this.paintS26(c, py);
+    if (this.stratOn !== false) this.paintStrat(c, py);
     if (this.mt5On) this.paintMt5(c, py, i0, i1);
     if (this.dcOn) this.paintHtfCandles(c, py);   // 2026-11-20: higher-timeframe candles (default: today as one big candle), fixed at the right edge
     if (this.lvOn) this.paintLv(c, py, PR);
@@ -333,6 +404,11 @@ class CandleChart {
     if (this.vpOn) this.paintVp(c, py, dec, PR, PB, i0, i1);
     if (this.bvdOn) this.paintBvd(c, py, dec, i0, i1);
     if (this.ewOn) this.paintEWauto(c, py, dec);
+    if (this.cpOn) this.paintChartPat(c, py);
+    if (this.cdlOn) this.paintCandlePat(c, py);
+    if (this.afibOn) this.paintAutoFib(c, py, dec);
+    if (this.ewOn) this.paintSchoolTrade(c, py, dec, "elliott");
+    if (this.gannOn) this.paintSchoolTrade(c, py, dec, "gann");
     if (this.fpOn || this.deltaOn) this.paintFp(c, py, dec, i0, i1, PB);
     this.paintJournal(c, py, dec);   // journal trades of this symbol: kept on every timeframe, closed ones dimmed (2026-10-19)
     // Large-print bubbles are rendered only inside the dedicated order-flow column.
@@ -348,18 +424,20 @@ class CandleChart {
       const pl = ov.plan;
       if (pl && this.setupMode === "box"){
         this.paintSetupBox(c, py, pl, dec);
-      } else if (pl){
+      } else if (pl){ if (this._ihRec) this._ihId = "sig";
         const lines = [[pl.entry, "Entry", "#4aa3ff", ""], [pl.stop, "SL", "#f6465d", "5,4"]].concat((pl.tps||[]).map((v,i) => [v, "TP"+(i+1), "#0ecb81", "5,4"]));
         const sp = this.planSpan();
         lines.forEach(([v, lab, col, dash]) => {
           const y = py(v); if (y < 0 || y > PB) return;
           c.strokeStyle = col; c.lineWidth = 1; c.setLineDash(dash ? dash.split(",").map(Number) : []); c.beginPath(); c.moveTo(sp.x0, y+.5); c.lineTo(sp.x1, y+.5); c.stroke(); c.setLineDash([]);
           c.fillStyle = col; c.fillRect((this.W-this.axw)+1, y-7, this.axw-2, 14); c.fillStyle = "#000"; c.textAlign = "left"; c.fillText(lab+" "+v.toFixed(dec), (this.W-this.axw)+3, y);
+          if (lab === "Entry"){ c.fillStyle = col; c.font = "9px sans-serif"; c.fillText(this.ovTag(), sp.x0 + 4, y - 7); c.font = "11px ui-monospace,Menlo,Consolas,monospace"; }   // source tag (2026-11-24)
         });
       }
       if (pl){ const sp = this.planSpan(), hy = py(pl.entry); this._planH = {x:sp.x1, y:hy, x0:sp.x0};
         c.fillStyle = "#4aa3ff"; c.strokeStyle = "#0b0e11"; c.lineWidth = 1; c.fillRect(sp.x1-4, hy-6, 8, 12); c.strokeRect(sp.x1-4+.5, hy-6+.5, 7, 11); }
     }
+    this._ihId = null;
     if (this.showSig && n) this.paintSigs(c, py, PR, PB, ov);
     if (this.flowOn && this.marks.length && n){
       // order-flow lines: sweep (dot) / absorption (small square). The line starts at the CURRENT candle and runs ahead of it
@@ -411,15 +489,17 @@ class CandleChart {
     let show = last;
     if (!this.mouse && XHS.on && XHS.sym === this.sym && XHS.t != null && this.data.length){   // task 52: time from another chart
       let j = this.data.length - 1; while (j > 0 && this.data[j].t > XHS.t) j--; const xs = this.x(j);
-      if (xs > 0 && xs < PR){ c.strokeStyle = "#f0b90b"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(xs+.5,0); c.lineTo(xs+.5,H-20); c.stroke(); c.setLineDash([]); } }
+      if (xs > 0 && xs < PR){ c.strokeStyle = "#f0b90b"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(xs+.5,0); c.lineTo(xs+.5,H-this.tsH); c.stroke(); c.setLineDash([]); } }
     const m = this.mouse;
-    if (m && m.x < PR && m.y < H-20){   // vertical line runs through the chart AND every indicator pane down to the time strip
+    if (m && m.x < PR && m.y < H-this.tsH){   // vertical line runs through the chart AND every indicator pane down to the time strip
       const ii = Math.max(0, Math.min(n-1, Math.round(this.idx(m.x)))); show = this.data[ii] || last; const inMain = m.y < PB;
-      c.strokeStyle = "#5a636e"; c.setLineDash([2,3]); c.beginPath(); c.moveTo(m.x+.5,0); c.lineTo(m.x+.5,H-20); c.moveTo(0,m.y+.5); c.lineTo(PR,m.y+.5); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = "#5a636e"; c.setLineDash([2,3]); c.beginPath(); c.moveTo(m.x+.5,0); c.lineTo(m.x+.5,H-this.tsH); c.moveTo(0,m.y+.5); c.lineTo(PR,m.y+.5); c.stroke(); c.setLineDash([]);
       if (inMain){ c.fillStyle = "#2b3139"; c.fillRect((this.W-this.axw)+1, m.y-8, this.axw-2, 16); c.fillStyle = "#eaecef"; c.textAlign = "left"; c.fillText((lo + (PB-m.y)/PB*(hi-lo)).toFixed(dec), (this.W-this.axw)+5, m.y); }
       const tx = this.x(ii), label = this.fmtTime(this.data[ii].t, true); const tw = c.measureText(label).width + 10;
-      c.fillStyle = "#2b3139"; c.fillRect(tx-tw/2, H-19, tw, 18); c.fillStyle = "#eaecef"; c.textAlign = "center"; c.fillText(label, tx, H-10);
+      const TS2 = this.tsH; c.fillStyle = "#2b3139"; c.fillRect(tx-tw/2, H-TS2+1, tw, 18); c.fillStyle = "#eaecef"; c.textAlign = "center"; c.fillText(label, tx, H-TS2+10);
+      if (XTZ.two){ const l2 = this.fmtTime(this.data[ii].t, true, XTZ.z2), w2 = c.measureText(l2).width + 10; c.fillStyle = "#24364d"; c.fillRect(tx-w2/2, H-17, w2, 16); c.fillStyle = "#cfe0f5"; c.fillText(l2, tx, H-8); }
     }
+    this.paintTzClock(c);
     if (this.paintPlus) this.paintPlus(c, m, PR, PB, dec);
     const chg = show.o ? (show.c-show.o)/show.o*100 : 0, dcol = show.c >= show.o ? TH.up : TH.dn;
     c.textAlign = "left"; c.fillStyle = "#848e9c";
@@ -435,6 +515,7 @@ class CandleChart {
     subs.forEach((k, j) => {
       const hE = hsub[j] || 50, y0 = PB + hsub.slice(0, j).reduce((x,y) => x+y, 0), h = hE - 4; this._panes.push({k, y0, h}); c.save(); c.beginPath(); c.rect(0, y0, PR, h); c.clip();
       c.fillStyle = TH.pane; c.fillRect(0, y0, PR, h); c.strokeStyle = TH.grid; c.lineWidth = 1; c.strokeRect(.5, y0+.5, PR-1, h-1);
+      if (k === "cvd"){ this.paintCvd(c, y0, h, i0, i1, PR); return; }   // 2026-11-24: CVD pane (21_drawing_tools.js), computed from data + footprint on the fly
       if (!this[k+"V"]){ c.restore(); return; }
       c.textAlign = "left"; c.font = "10px ui-monospace,Menlo,Consolas,monospace";
       const PDOT = !!this.dots, pds = Math.max(3, Math.min(6, Math.round(this.bw*0.22)));
@@ -464,6 +545,12 @@ class CandleChart {
         this.paintDiv(c, "rsi", this.rsiV, i => this.x(i), i => y(this.rsiV[i]), i0, i1);
         c.restore(); c.fillStyle = "#848e9c"; c.fillText("RSI "+st.len+"  "+(this.rsiV[Math.min(i1, this.data.length-1)]||0).toFixed(1), 6, y0+8);
         [st.os, st.ob].forEach(v => c.fillText(String(v), (this.W-this.axw)+5, y(v)));
+      } else if (k === "ewo"){
+        const st = this.st.ewo, V = this.ewoV; let mx = 1e-12, hi = null, hiI = -1; for (let i = i0; i <= i1; i++){ const v = V[i]; if (v == null) continue; mx = Math.max(mx, Math.abs(v)); if (hi == null || Math.abs(v) > Math.abs(hi)){ hi = v; hiI = i; } }
+        const y = v => y0 + h/2 - v/mx*(h/2-3), bw = Math.max(1, this.bw*0.6); lvl(0, y, false);
+        for (let i = i0; i <= i1; i++){ const v = V[i]; if (v == null) continue; const x = this.x(i); c.fillStyle = v >= 0 ? st.color : st.color2; c.globalAlpha = .6; c.fillRect(x-bw/2, Math.min(y(v), y(0)), bw, Math.max(1, Math.abs(y(v)-y(0)))); } c.globalAlpha = 1;
+        if (hiI >= 0){ c.fillStyle = "#f0b90b"; c.beginPath(); c.arc(this.x(hiI), y(hi), 3, 0, 6.3); c.fill(); }   // the oscillator's extreme on screen: textbook marks it as wave 3
+        c.restore(); const v = last(V); c.fillStyle = "#848e9c"; c.fillText("EWO "+(st.fast||5)+"/"+(st.slow||35)+"  "+(v == null ? "—" : v.toPrecision(4))+"  · "+Lg("dot = extreme (textbook: wave 3)", "النقطة = أقصى قيمة (في الكتب: موجة 3)"), 6, y0+8);
       } else if (k === "macd"){
         const st = this.st.macd, M = this.macdV; let mx = 1e-12; for (let i = i0; i <= i1; i++) mx = Math.max(mx, Math.abs(M.m[i]), Math.abs(M.s[i]), Math.abs(M.h[i]));
         const y = v => y0 + h/2 - v/mx*(h/2-3), bw = Math.max(1, this.bw*0.6);

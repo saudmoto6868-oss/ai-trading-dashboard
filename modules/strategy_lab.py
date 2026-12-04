@@ -32,8 +32,8 @@ from modules.elliott_lab import DEGREES as EW_DEGREES, elliott_signals
 ROOT = Path(__file__).resolve().parent.parent
 OUT_JSON, OUT_MD = ROOT / "data" / "strategy_lab.json", ROOT / "STRATEGY_LAB.md"
 TFS = ("1m", "15m", "1h", "4h", "1d")
-HORIZON = {"1m": 60, "15m": 64, "1h": 48, "4h": 30, "1d": 20}
-BARS = {"1m": 1200, "15m": 1500, "1h": 1500, "4h": 1200, "1d": 900}
+HORIZON = {"1m": 60, "5m": 60, "15m": 64, "1h": 48, "4h": 30, "1d": 20}   # 5m added for the Workspace boxes (default chart timeframe); the lab itself still runs TFS without it
+BARS = {"1m": 1200, "5m": 1500, "15m": 1500, "1h": 1500, "4h": 1200, "1d": 900}
 GZ_BARS = {"15m": 5000, "1h": 5000, "4h": 3000, "1d": 1500}   # longer history for the Gann zone out-of-sample test (more trades)
 STOP_ATR, RR, WIN, COOLDOWN, MIN_N = 1.5, 1.5, 400, 6, 30
 # round-trip cost per trade, in units of R (fees + spread + slippage). A rough planning number, not a broker quote:
@@ -58,7 +58,12 @@ SCHOOL = {
     "ohl_break": "Levels / breakouts", "tlbreak": "Levels / breakouts", "smt": "Intermarket (SMT)",
     "pa_engulf": "Price action", "pa_pin": "Price action", "pa_inside": "Price action", "pa_star": "Price action", "rect": "Chart patterns (range)", "dbl": "Chart patterns (range)", "wyck": "Wyckoff",
 }
-for _n in ("gartley", "bat", "butterfly", "crab", "cypher"):   # harmonic on volatility-scaled swings (added 2026-10-19)
+SCHOOL.update({"harm_deepcrab": "Harmonic: Deep Crab", "harm_altbat": "Harmonic: Alternate Bat",
+               "harm_deepcrab_tight": "Harmonic: Deep Crab", "harm_altbat_tight": "Harmonic: Alternate Bat",
+               "harm_shark": "Harmonic: Shark", "harm_shark_tight": "Harmonic: Shark",
+               "harm_threedrives": "Harmonic: Three Drives", "harm_threedrives_tight": "Harmonic: Three Drives",
+               "harm_abcd": "Harmonic: AB=CD", "harm_abcd_tight": "Harmonic: AB=CD", "harm_fiveo": "Harmonic: 5-0", "harm_fiveo_tight": "Harmonic: 5-0"})   # added 2026-12-03 / 04
+for _n in ("gartley", "bat", "butterfly", "crab", "cypher", "deepcrab", "altbat", "shark", "threedrives", "abcd", "fiveo"):   # harmonic on volatility-scaled swings (added 2026-10-19)
     SCHOOL.update({f"harm_vol_{_n}": f"Harmonic: {_n.title()} (vol swings)", f"harm_vol_{_n}_tight": f"Harmonic: {_n.title()} (vol swings)"})
 for _d in EW_DEGREES:   # Elliott keys: all three hard rules (r3) or two of three (r2), per degree
     SCHOOL.update({f"ew_r3_{_d}": "Elliott wave", f"ew_r2_{_d}": "Elliott wave"})
@@ -225,7 +230,7 @@ def walk(df, tf, stride=4, seed=0, peers=()):
             if i - last.get(k, -10**9) < COOLDOWN:
                 continue
             last[k] = i
-            events.append({"key": k, "fam": fam, "d": d, "r": _outcome(hi, lo, cl, i, d, STOP_ATR * atr[i], H), "base": rb,
+            events.append({"key": k, "fam": fam, "d": d, "i": i, "r": _outcome(hi, lo, cl, i, d, STOP_ATR * atr[i], H), "base": rb,
                            "var": {n: (_outcome_pt(hi, lo, cl, i, d, STOP_ATR * atr[i], atr[i], H, v) if len(v) > 3 else _outcome(hi, lo, cl, i, d, STOP_ATR * atr[i], v[2] if len(v) > 2 else H, rr=v[0], be=v[1])) for n, v in VARIANTS.items()},
                            "trend": "with" if tr == d else "against" if tr else "flat", "ses": ses, "dow": dow,
                            "chain": chain_layers(ctx, d, tr, ses), "oos": i >= len(df) // 2, "ts": int(ts.value // 10**6),
@@ -450,7 +455,7 @@ def lunar_split(times, closes):
     return out
 
 
-def report(rows, conflicts, cfl, meta, gann=None, lunar=None, gzone=None):
+def report(rows, conflicts, cfl, meta, gann=None, lunar=None, gzone=None, by_symbol=None):
     ch = [r for r in rows if r["key"] == "*CHAIN*"]; vr = [r for r in rows if r["school"] == "exit"]; pr = [r for r in rows if r["key"] == "*PREREG*"]; sp = [r for r in rows if r["key"] == "*STOP*"]
     rows = [r for r in rows if r["key"] not in ("*CHAIN*", "*PREREG*", "*STOP*") and r["school"] != "exit"]
     ok = [r for r in rows if r["tf"] == "all" and r["side"] == "all" and r["key"] != "*ALL*"]
@@ -562,6 +567,13 @@ def report(rows, conflicts, cfl, meta, gann=None, lunar=None, gzone=None):
                     w, a = ix.get((tf, n + " trend-with")), ix.get((tf, n + " trend-against"))
                     if w and a:
                         L.append(f"| {tf} | {n} | {w['n']} | {w['avgR']} | {w['t']:+.2f} | {a['n']} | {a['avgR']} | {a['t']:+.2f} |")
+    if by_symbol:
+        L += ["", "## Per market (each market alone, all timeframes, all sides; same gate, not evidence on its own)", "",
+              "Gate for a row to count: n >= 100, t > 3, net > 0 overall and in both halves (costs as above).", "",
+              "| market | key | n | avg R | net avg R | t | 1st half net | 2nd half net |", "|---|---|---|---|---|---|---|---|"]
+        for sym, rs in by_symbol.items():
+            for r in sorted(rs, key=lambda r: -(r.get("t") or 0))[:5]:
+                L.append(f"| {sym} | {r['key']} | {r['n']} | {r.get('avgR')} | {r.get('net')} | {r.get('t')} | {r.get('is_avgR')} | {r.get('oos_avgR')} |")
     return "\n".join(L) + "\n"
 
 
@@ -624,7 +636,15 @@ def run(symbols=SYMBOLS, tfs=TFS, stride=4, fetch=_fetch, log=print):
         if _r.get("edge") and _r.get("t") is None:
             _r["edge"] = False
     meta = {"built": int(time.time()), "symbols": list(symbols), "tfs": list(tfs), "series": done, "stop_atr": STOP_ATR, "rr": RR}
-    return {"meta": meta, "rows": rows, "conflicts": conflicts, "confluence": cfl, "gann": gann, "lunar": lunar, "gzone": gzone}
+    # per market: the same summary, one market at a time (all timeframes, all sides); the gate is unchanged
+    by_symbol = {}
+    for sym in symbols:
+        ev_s = [e for e in evs if e[1] == sym]; br_s = [b for b in brs if b[1] == sym]
+        if not ev_s:
+            continue
+        srows, _c, _f = summarize(ev_s, br_s)
+        by_symbol[sym] = [r for r in srows if r["tf"] == "all" and r["side"] == "all" and not r["key"].startswith("*")]
+    return {"meta": meta, "rows": rows, "by_symbol": by_symbol, "conflicts": conflicts, "confluence": cfl, "gann": gann, "lunar": lunar, "gzone": gzone}
 
 
 if __name__ == "__main__":
@@ -632,5 +652,5 @@ if __name__ == "__main__":
     res = run(syms, stride=int(os.environ.get("LAB_STRIDE", "4")))
     OUT_JSON.parent.mkdir(exist_ok=True)
     OUT_JSON.write_text(json.dumps(res, indent=1))
-    OUT_MD.write_text(report(res["rows"], res["conflicts"], res["confluence"], res["meta"], res.get("gann"), res.get("lunar"), res.get("gzone")))
+    OUT_MD.write_text(report(res["rows"], res["conflicts"], res["confluence"], res["meta"], res.get("gann"), res.get("lunar"), res.get("gzone"), res.get("by_symbol")))
     print(OUT_MD.read_text()[:3000])

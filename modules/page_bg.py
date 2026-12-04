@@ -90,6 +90,11 @@ def _scan_worker(store, ws_tf, ws_key):
     """Heavy OKX scan, run in a background thread so the page renders immediately.
     The chosen timeframe goes first and partial results are published as they arrive."""
     try:
+        try:   # permanent memory on GitHub (modules/gh_store.py): after a reboot, bring the ledger / journal back BEFORE anything new is written
+            from modules import gh_store as _GS
+            _GS.restore()
+        except Exception:
+            pass
         # just after a (re)start let the first page render before the heavy scan takes the CPU (Streamlit Cloud gives little CPU)
         wait = 45 - (time.time() - store.get("t0", 0))
         if wait > 0:
@@ -133,6 +138,16 @@ def _scan_worker(store, ws_tf, ws_key):
                     if not e_:
                         continue
                     if e_.get("plan"):
+                        try:   # signal ledger (modules/signal_ledger.py): every scanner plan, replayed and explained later. t0 = the next candle's open (no look-ahead)
+                            import pandas as pd
+                            from modules import signal_ledger as _SL
+                            _t_last = int(pd.Timestamp(df_["time"].iloc[-1]).value // 1_000_000)
+                            _SL.record({"src": "scanner", "sub": str(e_.get("ttype") or ""), "symbol": r_["symbol"], "tf": tf_, "dir": e_["direction"],
+                                        "entry": e_["plan"]["entry"], "sl": e_["plan"]["stop"], "tps": e_["plan"]["tps"], "t0": _t_last + _SL.tf_ms(tf_),
+                                        "score": e_.get("score"), "max": e_.get("max"), "why": e_.get("keys") or [],
+                                        "ctx": {"against_signal": bool(r_.get("against"))}})
+                        except Exception:
+                            pass   # the ledger must never break the scan
                         ws_mini.append({k: e_.get(k) for k in ("symbol", "direction", "tfk", "ttype", "trade", "tags", "tags_en", "plan", "score", "max", "tv", "spark")}
                                        | {"keys": [str(x_.get("key")) for x_ in (r_.get("signals") or []) if x_.get("key")][:20], "against": bool(r_.get("against"))})   # detector keys + opposing flag for the Evidence summary tab
                     # one entry per symbol AND chart timeframe: the chart only draws the setup that belongs to the timeframe it shows
@@ -146,6 +161,29 @@ def _scan_worker(store, ws_tf, ws_key):
                     ws_alerts.extend(sorted((a for a in tf_alerts if a.get("direction") == side_), key=lambda a: -(a.get("q") or 0))[:MAX_SAME_SIDE])
                 publish(False)
         publish(True)
+        try:   # the brain's setup detectors (CISD, CRT, sweeps, Model 2022, Elliott ...) -> the ledger, each detector its own strategy; every 15 min, capped symbols
+            from modules import signal_ledger as _SL
+            if time.time() - store.get("ledger_setups_t", 0) >= 900:
+                store["ledger_setups_t"] = time.time()
+                _SL.record_setups(syms_[:int(os.environ.get("LEDGER_SETUP_SYMBOLS", "20") or 20)], lambda s_, t_: get_klines(s_, t_, 300))
+                _SL.record_bpr(syms_[:int(os.environ.get("LEDGER_SETUP_SYMBOLS", "20") or 20)], lambda s_, t_: get_klines(s_, t_, 300))   # BPR (owner 2026-12-04)
+        except Exception:
+            pass
+        try:   # real per-candle taker buy / sell history from OKX for the CVD pane (modules/taker_flow.py); at most once per 5 min, paced
+            from modules import taker_flow as _TF
+            _TF.refresh(syms_)
+        except Exception:
+            pass
+        try:   # replay the ledger's signals whose time has come (cached candles, at most 60 per pass)
+            from modules import signal_ledger as _SL
+            _SL.grade_pending(get_klines, limit=60)
+        except Exception:
+            pass
+        try:   # snapshot to the data-store branch (at most every 15 min, only when something changed, never before a successful restore)
+            from modules import gh_store as _GS
+            _GS.sync()
+        except Exception:
+            pass
         store["key"] = ws_key
         store["built"] = time.time()
     except Exception as ex_:

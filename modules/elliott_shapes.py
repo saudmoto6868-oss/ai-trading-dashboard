@@ -244,3 +244,23 @@ def triangle_converge(p0, p1, p2, p3, p4, p5):
     if all(highs[k] < highs[k + 1] for k in range(2)) and all(lows[k] > lows[k + 1] for k in range(2)):
         return "expanding"
     return None
+
+
+def impulse_notes(prices):
+    """Notes on the newest six pivots (added 2026-12-04): 'extended_1' / 'extended_3' / 'extended_5' when that wave of an
+    impulse is >= 1.618 x each of the other two motive waves; 'truncated_5' when waves 1-4 follow the impulse rules but wave 5
+    moves the right way and fails to pass the end of wave 3. Same rule in the chart (EWShape.notes)."""
+    if len(prices) < 6:
+        return []
+    p0, p1, p2, p3, p4, p5 = prices[-6:]
+    s = 1 if p1 > p0 else -1
+    w1, w3, w5 = s * (p1 - p0), s * (p3 - p2), s * (p5 - p4)
+    out = []
+    if impulse_shape(p0, p1, p2, p3, p4, p5) == "impulse":
+        for k, a, b, c in ((1, w1, w3, w5), (3, w3, w1, w5), (5, w5, w1, w3)):
+            if a >= 1.618 * b and a >= 1.618 * c:
+                out.append(f"extended_{k}")
+    elif (min(w1, w3, w5) > 0 and s * (p2 - p0) > 0 and s * (p3 - p1) > 0 and s * (p4 - p1) > 0
+          and not (w3 < w1 and w3 < w5) and s * (p5 - p3) <= 0):
+        out.append("truncated_5")
+    return out

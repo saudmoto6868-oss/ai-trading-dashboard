@@ -1,0 +1,51 @@
+# What is left: Elliott, Gann, Harmonic, chart patterns (checkpoint 2026-12-03)
+
+Read this file instead of the old chat. Update a row when it is done. Main is at PR #308.
+
+## Done (on main)
+- Elliott: impulse, zigzag / flats, diagonals (leading / ending), triangles, W-X-Y, W-X-Y-X-Z, alternation, golden zone, wave inside wave, frame box (F), expected zone (X), Python = JS parity test.
+- Harmonic: Gartley, Bat, Butterfly, Crab, Cypher (C 1.272-1.414), Deep Crab, Alt Bat, Shark, Three Drives; PRZ + trade box on the chart.
+- Gann: angles 1x1 / 1x2 / 2x1, Square of 9, Square of 144, offset angle (our definition), cycle boxes.
+- Daily calls: baseline + one call per school (Elliott golden zone, Harmonic at D, Gann 1x1 cross), 10 bars, 1.5 R, each scored alone.
+
+## Left (in this order)
+| # | item | where | needs owner? |
+|---|---|---|---|
+| 1 | DONE 2026-12-04: Elliott and Gann school trades drawn on the chart (`paintSchoolTrade`, parity test `test_school_calls_js_parity`) | | |
+| 2 | DONE 2026-12-04: chart patterns drawn on the chart (`cpFind` + `paintChartPat`, menu "Chart patterns", parity test `test_chart_patterns_js_parity`) | | |
+| 3 | DONE 2026-12-04: double top / bottom, bull / bear flag, pennant, cup and handle, rounding bottom (`patterns._double / _flag / _cup` + JS, parity on 306 cases) | | |
+| 4 | DONE 2026-12-04: daily "patterns" school call (`school_calls.pattern_call`) | | |
+| 5 | DONE 2026-12-04: spot desk uses `elliott_shapes.impulse_shape` (same rules as the chart). `signals.elliott_bull` (wave-3 start signal) and the lab's `impulse_rules` score stay as they are on purpose (lab keys stay comparable) | | |
+| 6 | DONE 2026-12-04: degree by timeframe on the wave caption (`ewDegree`: 1D Intermediate, 4H Minor, 1H Minute...), waves inside = one degree lower | | |
+| 7 | Lab run on Shark, Three Drives, new Elliott shapes, school calls (n >= 100 each) | `strategy_lab` | **yes (cost)** |
+| 8 | Gann Square of 12 and circles | — | left out: no measurable rule |
+
+Not done on purpose: claiming any school "works" before the review shows n >= 100 and a lower bound above break-even.
+
+## Round 3 (owner 2026-12-04: "all schools, nothing left")
+| # | item | status |
+|---|---|---|
+| 9 | Candlestick patterns: 24 kinds (`modules/candles.py` + chart `cdlScan`, menu "Candlestick patterns"), daily "candles" school call | DONE 2026-12-04 |
+| 10 | Harmonic AB=CD and 5-0 (Python + chart); Elliott extended wave and truncated 5th notes (`impulse_notes` = `EWShape.notes`) | DONE 2026-12-04 |
+| 11 | Fibonacci drawing tools: extension (3 points), time zones, fan, channel; regression channel; Gann fan; Gann Square of 12 as reference levels (toolbar, `paintFibTool`) | DONE 2026-12-04 |
+
+## Round 4 (owner 2026-12-04: "finish everything")
+| # | item | status |
+|---|---|---|
+| 12 | 16 more candlesticks (three inside / outside, abandoned baby, kicker, belt hold, tasuki, rising / falling three, on / in neck) = 40 kinds; Python = JS parity + hand-built cases | DONE 2026-12-04 |
+| 13 | Chart patterns: broadening (megaphone), diamond top / bottom, island reversal top / bottom (patterns.py + cpFind, parity); diamond / island join the daily "patterns" call. Rectangle = `cp_channel_h`, triple top / bottom = `cp_multi_*` (already there) | DONE 2026-12-04 |
+| 14 | Fibonacci options: own levels per drawing (fib, ext, channel, fan, time, arcs, speed), label price / percent, extend left; new tools Fib arcs, Fib spiral, Fib speed resistance fan, Gann box; pitchfork types Andrews / Schiff / modified Schiff; Auto Fib + confluence zones (menu) | DONE 2026-12-04 |
+| 15 | Elliott: invalidation line + alternate reading (A-B-C) on the expected zone, wave targets (w3 1.618 / 2.618, w5 = w1 / 0.618), Elliott Wave Oscillator pane (EWO 5/35) | DONE 2026-12-04 |
+| 16 | Left out on purpose: bump-and-run, Gann hexagon / circles (no measurable rule). Lab run on all new patterns = item 7 (needs owner, costs money) | — |
+| 17 | Elliott scenarios table (key E, menu, × closes it): now / primary / alternate / complex with prices and the invalidation; when price is already past the invalidation the alternate becomes primary. Every shape in the history drawn (key H, menu): impulse, diagonals, zigzag, flats, triangles, W-X-Y, W-X-Y-X-Z. × on the frames table too (key F reopens) | DONE 2026-12-04 |
+| 18 | Menu: the new items were at the bottom in "Other" and off, so the owner saw nothing. Moved to "Structure & patterns" next to Elliott / Harmonic; chart patterns + candles ON by default | DONE 2026-12-04 |
+| 19 | Gap check: Elliott channelling (wave 4 line parallel to 1-3 through 2, wave 5 line parallel to 2-4 through 3), Keltner channel, Supertrend (menu "Trend & levels") | DONE 2026-12-04 |
+
+## Round 5 (owner 2026-12-04: "finish what is missing, review, merge")
+| # | item | status |
+|---|---|---|
+| 20 | Ichimoku cloud (Tenkan 9 / Kijun 26 / Senkou B 52, cloud 26 ahead incl. the future bars, Chikou 26 back), menu "Trend & levels" (ICH), editable periods; mock test checks Tenkan / Kijun / cloud values. Review: full test suite + Elliott / tools mock pass; the mock now fails if a drawing tool fails | DONE 2026-12-04 |
+| 21 | Still left: lab run (item 7, owner approval, costs money); bump-and-run, Gann hexagon / circles (no measurable rule) | — |
+| 22 | The brain knows every school (owner: "the thinking brain must know every detail and bring out any strategy / trade"): daily school calls (Elliott, Harmonic, Gann, chart patterns, candles) add +1 per agreeing school and -1 per opposing one in the Top 7 (`daily_top.score_plan(calls=)`); every school trade of the day goes to Telegram as its own list (`format_schools`) and is logged + graded per school in the brain. The chart guide (Mr X) gets a `schools` context (Elliott scenarios, school trades, harmonic, chart patterns, last-bar candles, Ichimoku / Supertrend / Keltner) with its own size budget, and its prompt tells it to say the trades with numbers and that they are untested. Tests: `test_brain_schools.py`, mock browser check of the guide context | DONE 2026-12-04 |
+| 23 | Owner review on #329 (forming daily candle): fixed on main by `_closed_daily_frame` + test; the chart guide's `schools` context now also uses closed candles only (forming bar left out), mock check changes the forming bar and expects the same answer | DONE 2026-12-04 |
+| 24 | Pattern alert (owner: "show any pattern at once, a blinking light in the corner, click = the indicator list"): `modules/ws/21h_pat_alert.js`. On every symbol / timeframe, on closed candles only, it scans Elliott (newest shape + golden-zone trade), Gann 1x1 trade, Harmonic (newest 2), chart patterns (last 10 bars) and candlestick patterns (last closed bar) even when those indicators are off; a 🔔 light bottom-right blinks on a new set of hits; click = list with Show (turns the indicator on + flashes its row) and Show all. Menu "Structure & patterns" → Pattern alert (ALERT), on by default. Scan runs once per new closed candle. Mock test: forming bar does not change hits, light / blink / list / show all / off | DONE 2026-12-04 |

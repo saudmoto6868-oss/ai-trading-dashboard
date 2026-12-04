@@ -1,5 +1,281 @@
 [
  {
+  "name": "Short-Term Reversal Strategy",
+  "name_ar": "استراتيجية الانعكاس قصير الأجل",
+  "source_url": "https://github.com/randomwalkhan/Short-Term-Reversal-Strategy",
+  "school": "mean_reversion",
+  "side": "both",
+  "markets": "crypto",
+  "timeframe": "5m",
+  "rules_text_ar": "ادخل عندما يكون السعر أقل من المتوسط المتحرك لـ 20 فترة، وأغلق عندما يتجاوز المتوسط المتحرك لـ 50 فترة.",
+  "evidence": "medium",
+  "evidence_why": "تم اختبار الاستراتيجية على بيانات تاريخية، ولكن لم يتم ذكر حجم العينة أو التكاليف.",
+  "rules": [
+   {
+    "a": "sma20",
+    "op": "<",
+    "b": "close",
+    "v": 0.0,
+    "off": 0.0
+   },
+   {
+    "a": "sma50",
+    "op": ">",
+    "b": "close",
+    "v": 0.0,
+    "off": 0.0
+   }
+  ],
+  "day": "2026-12-03"
+ },
+ {
+  "name": "VWAP Reversion",
+  "name_ar": "العودة إلى VWAP",
+  "source_url": "https://github.com/OpenByteInc/QuantDinger",
+  "school": "vwap",
+  "side": "both",
+  "markets": "NQ, crypto",
+  "timeframe": "15m",
+  "rules_text_ar": "ادخل عندما يكون السعر أقل من VWAP، وأغلق عندما يتجاوز السعر VWAP.",
+  "evidence": "weak",
+  "evidence_why": "لا توجد نتائج خارج العينة أو تفاصيل عن حجم العينة.",
+  "rules": [
+   {
+    "a": "close",
+    "op": "<",
+    "b": "vwap",
+    "v": 0.0,
+    "off": 0.0
+   },
+   {
+    "a": "close",
+    "op": ">",
+    "b": "vwap",
+    "v": 0.0,
+    "off": 0.0
+   }
+  ],
+  "day": "2026-12-03"
+ },
+ {
+  "name": "EMA Crossover",
+  "name_ar": "تقاطع المتوسطات المتحركة الأسية",
+  "source_url": "https://github.com/Drakkar-Software/OctoBot",
+  "school": "ma",
+  "side": "long",
+  "markets": "crypto",
+  "timeframe": "1h",
+  "rules_text_ar": "ادخل عندما يتقاطع EMA9 فوق EMA21، وأغلق عندما يتقاطع EMA9 تحت EMA21.",
+  "evidence": "medium",
+  "evidence_why": "تم اختبار الاستراتيجية على بيانات تاريخية، ولكن لم يتم ذكر حجم العينة.",
+  "rules": [
+   {
+    "a": "ema9",
+    "op": "xa",
+    "b": "ema21",
+    "v": 0.0,
+    "off": 0.0
+   },
+   {
+    "a": "ema9",
+    "op": "xb",
+    "b": "ema21",
+    "v": 0.0,
+    "off": 0.0
+   }
+  ],
+  "day": "2026-12-03"
+ },
+ {
+  "name": "RSI Divergence",
+  "name_ar": "تباين RSI",
+  "source_url": "https://github.com/rolling-panda-san/notebooks",
+  "school": "other",
+  "side": "both",
+  "markets": "crypto",
+  "timeframe": "4h",
+  "rules_text_ar": "ادخل عندما يظهر RSI تباينًا مع السعر، وأغلق عندما يعود السعر إلى الاتجاه الرئيسي.",
+  "evidence": "none",
+  "evidence_why": "لا توجد نتائج أو بيانات تدعم هذه الاستراتيجية.",
+  "rules": [],
+  "day": "2026-12-03"
+ },
+ {
+  "name": "VWAP Breakout",
+  "name_ar": "اختراق VWAP",
+  "source_url": "https://github.com/chrisleekr/binance-trading-bot",
+  "school": "vwap",
+  "side": "long",
+  "markets": "NQ, crypto",
+  "timeframe": "30m",
+  "rules_text_ar": "ادخل عندما يتجاوز السعر VWAP، وأغلق عند مستوى مقاومة محدد.",
+  "evidence": "weak",
+  "evidence_why": "لا توجد نتائج خارج العينة أو تفاصيل عن حجم العينة.",
+  "rules": [
+   {
+    "a": "close",
+    "op": ">",
+    "b": "vwap",
+    "v": 0.0,
+    "off": 0.0
+   }
+  ],
+  "day": "2026-12-03"
+ },
+ {
+  "name": "Moving Average Bounce",
+  "name_ar": "ارتداد المتوسط المتحرك",
+  "source_url": "https://github.com/SYNCBLUEBEST/wealth-lab-8-pro",
+  "school": "ma",
+  "side": "long",
+  "markets": "crypto",
+  "timeframe": "1d",
+  "rules_text_ar": "ادخل عندما يرتد السعر عن المتوسط المتحرك لـ 50 فترة، وأغلق عند مستوى الدعم.",
+  "evidence": "medium",
+  "evidence_why": "تم اختبار الاستراتيجية على بيانات تاريخية، ولكن لم يتم ذكر حجم العينة.",
+  "rules": [
+   {
+    "a": "close",
+    "op": "xa",
+    "b": "sma50",
+    "v": 0.0,
+    "off": 0.0
+   }
+  ],
+  "day": "2026-12-03"
+ },
+ {
+  "name": "Short-Term Reversal Strategy",
+  "name_ar": "استراتيجية الانعكاس قصير الأجل",
+  "source_url": "https://github.com/randomwalkhan/Short-Term-Reversal-Strategy",
+  "school": "mean_reversion",
+  "side": "both",
+  "markets": "e.g. stocks, crypto",
+  "timeframe": "5m",
+  "rules_text_ar": "ادخل عندما يكون السعر أقل من المتوسط المتحرك لمدة 20 فترة، أوقف الخسارة عند 1% من السعر، وحدد الهدف عند 2% من السعر.",
+  "evidence": "medium",
+  "evidence_why": "تتضمن الدراسة تحليلًا تاريخيًا مع نتائج قابلة للاختبار.",
+  "rules": [
+   {
+    "a": "close",
+    "op": "<",
+    "b": "sma20",
+    "v": 0.0,
+    "off": 0.0
+   }
+  ],
+  "day": "2026-11-30"
+ },
+ {
+  "name": "VWAP Reversion",
+  "name_ar": "العودة إلى VWAP",
+  "source_url": "https://github.com/OpenByteInc/QuantDinger",
+  "school": "vwap",
+  "side": "both",
+  "markets": "e.g. stocks, crypto",
+  "timeframe": "1h",
+  "rules_text_ar": "ادخل عندما يكون السعر أقل من VWAP، أوقف الخسارة عند 1.5% من السعر، وحدد الهدف عند 3% من السعر.",
+  "evidence": "weak",
+  "evidence_why": "لا توجد نتائج خارج العينة أو حجم عينة كبير.",
+  "rules": [
+   {
+    "a": "close",
+    "op": "<",
+    "b": "vwap",
+    "v": 0.0,
+    "off": 0.0
+   }
+  ],
+  "day": "2026-11-30"
+ },
+ {
+  "name": "EMA Crossover",
+  "name_ar": "تقاطع المتوسطات المتحركة",
+  "source_url": "https://github.com/rolling-panda-san/notebooks",
+  "school": "ma",
+  "side": "long",
+  "markets": "e.g. stocks",
+  "timeframe": "15m",
+  "rules_text_ar": "ادخل عندما يتقاطع EMA9 فوق EMA21، أوقف الخسارة عند 1% من السعر، وحدد الهدف عند 2% من السعر.",
+  "evidence": "medium",
+  "evidence_why": "تم اختبار الاستراتيجية على بيانات تاريخية مع نتائج إيجابية.",
+  "rules": [
+   {
+    "a": "ema9",
+    "op": "xa",
+    "b": "ema21",
+    "v": 0.0,
+    "off": 0.0
+   }
+  ],
+  "day": "2026-11-30"
+ },
+ {
+  "name": "RSI Overbought/Oversold",
+  "name_ar": "RSI المبالغ فيه/المبالغ فيه",
+  "source_url": "https://github.com/chrisleekr/binance-trading-bot",
+  "school": "other",
+  "side": "both",
+  "markets": "e.g. crypto",
+  "timeframe": "30m",
+  "rules_text_ar": "ادخل عندما يكون RSI أقل من 30 (شراء) أو أعلى من 70 (بيع)، أوقف الخسارة عند 1% من السعر، وحدد الهدف عند 2% من السعر.",
+  "evidence": "weak",
+  "evidence_why": "لا توجد بيانات كافية لدعم النتائج.",
+  "rules": [],
+  "day": "2026-11-30"
+ },
+ {
+  "name": "VWAP Breakout",
+  "name_ar": "اختراق VWAP",
+  "source_url": "https://github.com/Drakkar-Software/OctoBot",
+  "school": "vwap",
+  "side": "long",
+  "markets": "e.g. stocks, crypto",
+  "timeframe": "5m",
+  "rules_text_ar": "ادخل عندما يتجاوز السعر VWAP، أوقف الخسارة عند 1% من السعر، وحدد الهدف عند 2% من السعر.",
+  "evidence": "none",
+  "evidence_why": "لا توجد نتائج أو بيانات لدعم هذا الادعاء.",
+  "rules": [
+   {
+    "a": "close",
+    "op": "xa",
+    "b": "vwap",
+    "v": 0.0,
+    "off": 0.0
+   }
+  ],
+  "day": "2026-11-30"
+ },
+ {
+  "name": "Session High/Low Break",
+  "name_ar": "اختراق أعلى/أدنى جلسة",
+  "source_url": "https://github.com/fasiondog/hikyuu",
+  "school": "levels",
+  "side": "both",
+  "markets": "e.g. stocks",
+  "timeframe": "1h",
+  "rules_text_ar": "ادخل عندما يتجاوز السعر أعلى أو أدنى مستوى للجلسة، أوقف الخسارة عند 1% من السعر، وحدد الهدف عند 2% من السعر.",
+  "evidence": "medium",
+  "evidence_why": "تم اختبار الاستراتيجية على بيانات تاريخية مع نتائج إيجابية.",
+  "rules": [
+   {
+    "a": "high",
+    "op": "xa",
+    "b": "pdh",
+    "v": 0.0,
+    "off": 0.0
+   },
+   {
+    "a": "low",
+    "op": "xa",
+    "b": "pdl",
+    "v": 0.0,
+    "off": 0.0
+   }
+  ],
+  "day": "2026-11-30"
+ },
+ {
   "name": "VWAP Reversion",
   "name_ar": "العودة إلى VWAP",
   "source_url": "https://github.com/OpenByteInc/QuantDinger",

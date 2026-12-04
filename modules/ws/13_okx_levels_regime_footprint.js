@@ -214,7 +214,7 @@ const FPS = {
 /* FPS-END */
 const CandleCache = {   // last 300 candles per symbol + timeframe in this browser: a new tab / refresh paints at once, the live request then replaces them (max 16 entries, quota errors ignored)
   key(sym, tf){ return LS+"_cc|"+sym+"|"+tf; },
-  get(sym, tf){ try { const o = JSON.parse(localStorage.getItem(this.key(sym, tf)) || "null"); if (!o || !o.r || o.r.length < 20 || Date.now() - o.t > 7*86400000) return null; return o.r.map(a => ({t:a[0], o:a[1], h:a[2], l:a[3], c:a[4], v:a[5]})); } catch(e){ return null; } },
+  get(sym, tf){ try { const o = JSON.parse(localStorage.getItem(this.key(sym, tf)) || "null"); if (!o || !o.r || o.r.length < 20 || Date.now() - o.t > 7*86400000) return null; { const st = (TFSEC[tf] || 60)*1000, lt = +o.r[o.r.length-1][0]; if (!(lt > 0) || Date.now() - lt > Math.max(4*st, 6*3600000)) return null; } /* owner 2026-12-04: a week-old BTC (60k) opened under the live 51.9k price: saved candles are shown only while their newest bar is recent (6 h or 4 bars); a few hours old still shows, with the 'NOT live' warning */ return o.r.map(a => ({t:a[0], o:a[1], h:a[2], l:a[3], c:a[4], v:a[5]})); } catch(e){ return null; } },
   drop(sym, tf){ try { localStorage.removeItem(this.key(sym, tf)); } catch(e){} },
   put(sym, tf, rows){ try { if (!rows || rows.length < 20) return; const k = this.key(sym, tf), idx = JSON.parse(localStorage.getItem(LS+"_cci") || "[]").filter(x => x !== k); idx.push(k);
       while (idx.length > 16){ localStorage.removeItem(idx.shift()); }

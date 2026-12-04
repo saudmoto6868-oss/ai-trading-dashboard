@@ -6,6 +6,8 @@
 What it sends (each message once; the sent memory is .brain_sent.json):
   * EVENT heads-ups (modules/event_clock.py): news 2 h / 1 h / 30 min before, Silver Bullet and session opens (up to 75 min ahead), opening-range marks, day / week / month starts and ends.
   * the TOP 7 of the day (modules/daily_top.py) at the London pre-open and the New York pre-open, across forex / metals / crypto / indices / stocks, calm movers first.
+    Daily school calls (Elliott, Harmonic, Gann, chart patterns, candles: modules/school_calls) add a point when they agree and take one off when they disagree,
+    and every school trade of the day is sent as its own list and logged in the brain (graded per school).
   * a daily REVIEW (modules/brain.py) after the New York close: how the graded ideas did, per school, with the n < 30 warning.
 Env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID; BRAIN_SYMBOLS (comma list; default below); BRAIN_TOP (7)."""
 from __future__ import annotations
@@ -85,7 +87,7 @@ def review_due(now_utc: datetime):
     return None
 
 
-def build_top(fetch, syms, top: int = 7):
+def build_top(fetch, syms, top: int = 7, now_utc=None):
     from modules import daily_top, day_plan, intermarket
     plans = day_plan.scan(syms, fetch, mode="conf")
     watch = day_plan.scan_watch(syms, fetch)
@@ -104,8 +106,12 @@ def build_top(fetch, syms, top: int = 7):
         weights = brain.school_weights(brain.load(), brain.load_graded())
     except Exception:
         weights = {}
-    items = daily_top.rank(plans, smt, watch, calm, top=top, weights=weights)
-    return items, plans, watch, smt
+    try:
+        calls = daily_top.school_calls_for(fetch, syms, now_utc=now_utc)
+    except Exception:
+        calls = {}
+    items = daily_top.rank(plans, smt, watch, calm, top=top, weights=weights, calls=calls)
+    return items, plans, watch, smt, calls
 
 
 def run(now_utc: datetime, fetch, send, sent: dict, calendar_rows=None, dry: bool = False, log: list | None = None) -> list:
@@ -189,16 +195,17 @@ def run(now_utc: datetime, fetch, send, sent: dict, calendar_rows=None, dry: boo
             msgs.append(f"(horizons skipped: {type(e).__name__})")
     slot = digest_slot(now_utc)
     if slot and f"top7|{slot[1]}|{slot[0]}" not in sent:
-        items, _p, _w, _s = build_top(fetch, syms, int(os.environ.get("BRAIN_TOP", "7")))
+        items, _p, _w, _s, calls = build_top(fetch, syms, int(os.environ.get("BRAIN_TOP", "7")), now_utc=now_utc)
         out(f"top7|{slot[1]}|{slot[0]}", daily_top.format_top(items, day_plan.session_clock(now_utc)))
+        if calls:   # every school with a trade today (Elliott / Harmonic / Gann / chart patterns / candles), even outside the Top 7
+            out(f"schools|{slot[1]}|{slot[0]}", daily_top.format_schools(calls))
         if not dry and items:
             brain.record(items, now)
+        if not dry and calls:
+            brain.record(daily_top.school_items(calls), now)
     if agent_log and not dry:
-        try:
-            from modules import agent_result
-            agent_result.save(agent_log, AGENTS_FILE)
-        except Exception as e:
-            msgs.append(f"(agent results not saved: {type(e).__name__})")
+        from modules import agent_result
+        agent_result.save(agent_log, AGENTS_FILE)
     # grade what is old enough, and review once after the New York close
     entries = brain.load()
     graded = brain.load_graded()
@@ -208,13 +215,9 @@ def run(now_utc: datetime, fetch, send, sent: dict, calendar_rows=None, dry: boo
             brain.save_graded(graded)
         rd = review_due(now_utc)
         if rd and entries and f"review|{rd}" not in sent:
-            try:
-                from modules import agent_result
-                res = agent_result.load(AGENTS_FILE, rd) + agent_result.load_dir(AGENTS_DIR, rd)
-                block = agent_result.text(agent_result.summarize(res))
-            except Exception:
-                block = ""   # the review must go out even when the agents block cannot be built
-            out(f"review|{rd}", brain.review_text(entries, graded, agents=block, lessons=_lessons()))
+            from modules import agent_result
+            res = agent_result.load(AGENTS_FILE, rd) + agent_result.load_dir(AGENTS_DIR, rd)
+            out(f"review|{rd}", brain.review_text(entries, graded, agents=agent_result.text(agent_result.summarize(res))))
     if log is not None:
         log.append(f"{len(msgs)} message(s)")
     return msgs
@@ -238,15 +241,6 @@ def main(argv):
         print((m.replace("\n", " | "))[:200])
     print(f"brain_cron: {len(msgs)} message(s){' (dry)' if dry else ''}")
     return 0
-
-
-def _lessons() -> list:
-    """Journal lesson candidates for the review text; empty on any error so the review still goes out."""
-    try:
-        from modules import trade_learning
-        return trade_learning.suggestions()
-    except Exception:
-        return []
 
 
 if __name__ == "__main__":

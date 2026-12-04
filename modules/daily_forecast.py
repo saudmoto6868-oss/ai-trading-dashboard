@@ -17,7 +17,7 @@ CONFIG = ROOT / "config" / "forecast_symbols.json"
 FDIR = ROOT / "data" / "forecasts"
 OUT = FDIR / "outcomes.jsonl"
 SUMMARY = ROOT / "docs" / "forecasts" / "SUMMARY.md"
-HORIZON = 5
+HORIZON = 10   # was 5 until 2026-12-03 (58 of 68 calls timed out); old calls keep their own horizon_bars
 RISK_MULT = 1.5
 TF = "1d"          # the loader's daily name. "1D" was a bug (2026-11-21..24): OKX fell back to 1-hour bars and Hyperliquid refused it.
 
@@ -70,9 +70,35 @@ def record_day(fetch, today=None, folder=None):
                 print(f"no call {s}: no clean leg today (no two confirmed pivots, or the close already broke the leg start)", file=sys.stderr)
                 continue
             rec = {"id": f"{s}|{today}", "symbol": s, "class": cls, "tf": TF, **c, "made_at": today,
-                   "horizon_bars": HORIZON, "rule": "baseline v0: last zig-zag leg continuation"}
+                   "horizon_bars": HORIZON, "rule": "baseline v0.1: last zig-zag leg continuation, 10-bar horizon"}
             forecast_log.record(rec, folder=folder or FDIR)
             written.append(rec)
+    return written
+
+
+def record_schools(fetch, today=None, folder=None):
+    """Elliott / Harmonic / Gann calls (modules/school_calls), one record per school that has a setup today.
+    Each is its own call (id symbol|day|school) and is scored on its own; no school votes for another."""
+    from modules import forecast_log, school_calls
+    today = today or dt.date.today().isoformat()
+    written = []
+    for cls, syms in symbols().items():
+        for s in syms:
+            try:
+                rows = fetch(s, TF, 200)
+            except Exception as e:
+                print(f"skip schools {s}: {type(e).__name__}", file=sys.stderr)
+                continue
+            if rows is None or len(rows) < 60:
+                continue
+            for school, c in school_calls.calls(rows).items():
+                if not c:
+                    continue
+                why = c.pop("why", "")
+                rec = {"id": f"{s}|{today}|{school}", "symbol": s, "class": cls, "tf": TF, **c, "made_at": today,
+                       "horizon_bars": HORIZON, "school": school, "why": why, "rule": f"school v1: {school} (see modules/school_calls.py)"}
+                forecast_log.record(rec, folder=folder or FDIR)
+                written.append(rec)
     return written
 
 
@@ -100,7 +126,7 @@ def score_due(fetch, today=None, folder=None):
             if len(after) < fc["horizon_bars"]:
                 continue   # not enough bars yet
             outcome, R = forecast_log.score(fc, after)
-            new.append({"id": fc["id"], "symbol": fc["symbol"], "class": fc.get("class", ""), "side": fc["side"],
+            new.append({"id": fc["id"], "symbol": fc["symbol"], "class": fc.get("class", ""), "side": fc["side"], "school": fc.get("school", "baseline"),
                         "outcome": outcome, "R": round(R, 3), "scored_on": today})
     if new:
         with (base / "outcomes.jsonl").open("a", encoding="utf8") as f:
@@ -126,10 +152,14 @@ def scored(folder=None):
     return [r for r in _load_jsonl((folder or FDIR) / "outcomes.jsonl") if r["id"] in ok]
 
 
-def class_summary(folder=None):
-    """[(class, summary dict)] from the scored calls, for screens (brain view). Empty list when nothing is scored yet."""
+def school_of(r):
+    return r.get("school") or "baseline"
+
+
+def class_summary(folder=None, school="baseline"):
+    """[(class, summary dict)] from the scored calls of one school (default: the baseline), for screens (brain view)."""
     from modules import forecast_log
-    res = scored(folder)
+    res = [r for r in scored(folder) if school_of(r) == school]
     by = {}
     for r in res:
         by.setdefault(r.get("class") or "all", []).append((r["outcome"], r["R"]))
@@ -146,7 +176,8 @@ def write_summary(folder=None, out=None):
         lines += [f"Left out: {dropped} early outcomes (2026-11-21..24) whose calls were made on 1-hour bars by a timeframe bug.", ""]
     by = {}
     for r in res:
-        by.setdefault(r.get("class") or "all", []).append((r["outcome"], r["R"]))
+        by.setdefault(f"{school_of(r)} · {r.get('class') or 'all'}", []).append((r["outcome"], r["R"]))
+    lines += ["Each school (baseline, elliott, harmonic, gann) is scored on its own; rows are school · class.", ""]
     lines += ["| class | n | wins | losses | timeouts | win rate | 95% CI | avg R | verdict |", "|---|---|---|---|---|---|---|---|---|"]
     for cls in sorted(by):
         s = forecast_log.summarise(by[cls])
@@ -163,8 +194,9 @@ def _default_fetch(symbol, tf, limit):   # the server's own loader (OKX / Yahoo 
     from modules import market_cache
     df = market_cache.get_klines(symbol, tf, limit)
     rows = []
-    for t, h, l, c in zip(df["time"] if "time" in df else range(len(df)), df["high"], df["low"], df["close"]):
-        rows.append({"day": str(t)[:10], "h": float(h), "l": float(l), "c": float(c)})
+    opens = df["open"] if "open" in df else df["close"]
+    for t, o, h, l, c in zip(df["time"] if "time" in df else range(len(df)), opens, df["high"], df["low"], df["close"]):
+        rows.append({"day": str(t)[:10], "o": float(o), "h": float(h), "l": float(l), "c": float(c)})   # "o" added 2026-12-04 for the candles school
     return rows
 
 
@@ -175,6 +207,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     if a.record:
         print("recorded", len(record_day(_default_fetch)))
+        print("recorded schools", len(record_schools(_default_fetch)))
     if a.score:
         print("scored", len(score_due(_default_fetch)))
     write_summary()

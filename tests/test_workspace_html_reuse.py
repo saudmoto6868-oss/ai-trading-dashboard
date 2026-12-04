@@ -5,6 +5,7 @@ import os, sys, types
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+os.environ["WS_LITE"] = "0"   # this test covers the classic st.iframe page (the lite page, default since 2026-12-04, has its own tests)
 sent = []
 state = {}
 fake_st = types.ModuleType("streamlit")

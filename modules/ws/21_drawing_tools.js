@@ -4,7 +4,8 @@ Object.assign(CandleChart.prototype, {
   fpAdd(r, quiet){
     const d = this.data; if (!d.length || r.t < d[0].t) return; { const idn = +r.id; if (isFinite(idn) && idn > (this._fpMax || 0)) this._fpMax = idn; }
     let i = d.length-1; while (i > 0 && d[i].t > r.t) i--;
-    const key = d[i].t; let m = this.fp.get(key); if (!m){ m = {px:new Map(), b:0, s:0}; this.fp.set(key, m); }
+    if (!quiet && this._fpLiveFrom == null) this._fpLiveFrom = r.t;   // 2026-12-03: first LIVE print = when this chart started listening
+    const key = d[i].t; let m = this.fp.get(key); if (!m){ m = {px:new Map(), b:0, s:0}; if (!quiet && key < this._fpLiveFrom) m.part = true; this.fp.set(key, m); }   // a candle that was already running when listening began is partial, never shown as complete
     const k = r.p, o = m.px.get(k) || (m.px.set(k, {b:0, s:0}), m.px.get(k));
     if (r.side === "Buy"){ o.b += r.q; m.b += r.q; } else { o.s += r.q; m.s += r.q; }
     if (!quiet){ this.bub.push({t:r.t, p:r.p, q:r.q, side:r.side, tier:r.tier || "normal"}); if (this.bub.length > 500) this.bub.splice(0, 100); }
@@ -170,7 +171,7 @@ Object.assign(CandleChart.prototype, {
   paintMk(c, py, PR){   // small BUY / SELL badge at the entry with its target
     const ov = this.overlay, pl = ov && ov.plan; if (!pl || !this.data.length) return; const OF = this.st.of, long_ = (pl.tps && pl.tps[0] || 0) > pl.entry, col = long_ ? OF.color : OF.color2, x = this.x(this.data.length-1) + 14, y = py(pl.entry), dc = pl.entry >= 100 ? 2 : pl.entry >= 1 ? 4 : 6;
     c.fillStyle = col; c.beginPath(); long_ ? (c.moveTo(x, y-6), c.lineTo(x-6, y+5), c.lineTo(x+6, y+5)) : (c.moveTo(x, y+6), c.lineTo(x-6, y-5), c.lineTo(x+6, y-5)); c.closePath(); c.fill();
-    c.font = "bold 10px sans-serif"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText((long_ ? "BUY " : "SELL ")+pl.entry.toFixed(dc), x+9, y);
+    c.font = "bold 10px sans-serif"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText((long_ ? "BUY " : "SELL ")+pl.entry.toFixed(dc), x+9, y); c.font = "9px sans-serif"; c.globalAlpha = .75; c.fillText(this.ovTag(), x+9, y + 11); c.globalAlpha = 1; c.font = "bold 10px sans-serif";
     (pl.tps || []).slice(0, 3).forEach((v, n) => { const ty = py(v); c.fillStyle = col; c.beginPath(); c.arc(x, ty, 3, 0, 6.3); c.fill(); c.fillText("TP"+(n+1)+" "+v.toFixed(dc), x+9, ty); });
     c.fillStyle = "#f6465d"; c.beginPath(); c.arc(x, py(pl.stop), 3, 0, 6.3); c.fill(); c.fillText("SL "+pl.stop.toFixed(dc), x+9, py(pl.stop));
   },
@@ -213,10 +214,19 @@ Object.assign(CandleChart.prototype, {
       if (d[i].h > hh && cvd[i] < ch) div.push({i, side:"bear"}); else if (d[i].l < ll && cvd[i] > cl) div.push({i, side:"bull"}); }
     return {cvd, div}; },
   paintFp(c, py, dec, i0, i1, PB){
+    this._fpTM = undefined;   // taker map looked up once per paint (only if a candle needs it)
     const bw = this.bw, d = this.data, fmt = v => v >= 1000 ? (v/1000).toFixed(1)+"k" : v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
     const big = this.fpOn && bw >= 44, mid = bw >= 20, fs = Math.max(9, Math.min(15, Math.round(bw/9)));
     if (this.fpOn && this.fpCov){ c.save(); c.fillStyle = "rgba(139,141,152,.9)"; c.textAlign = "left"; c.font = "10px sans-serif"; const dt = new Date(this.fpCov), z = n => String(n).padStart(2, "0");
       c.fillText(Lg("Footprint recorded without gaps since ", "الفوت برينت مسجّل بلا فجوات منذ ") + z(dt.getDate()) + "/" + z(dt.getMonth()+1) + " " + z(dt.getHours()) + ":" + z(dt.getMinutes()), 8, this.PB - 6); c.restore(); }
+    if (this.fpOn){   // 2026-11-24 owner: "the footprint only has 2-3 candles". Say WHY on the chart: how many visible candles have real per-price data, and where history must come from
+      let have = 0, tot = 0; for (let i = i0; i <= i1; i++){ tot++; if (this.fp.has(d[i].t)) have++; }
+      const yf = /^Y:/.test(this.sym || ""), hl = /^HL:/.test(this.sym || ""), srv = typeof CFG !== "undefined" && CFG.fpServer;
+      const msg = yf ? Lg("Footprint: no trade-by-trade feed for this market (Yahoo) - candles only", "الفوت برينت: مفيش صفقات بالتفصيل للسوق ده (Yahoo) - شموع بس")
+        : hl ? Lg("Footprint: real data on "+have+" of "+tot+" visible candles · Hyperliquid gives live trades only (no trade history): it fills from the moment this chart opened", "الفوت برينت: بيانات حقيقية على "+have+" من "+tot+" شمعة ظاهرة · Hyperliquid بيدي الصفقات اللايف بس (مفيش تاريخ): بيتملى من لحظة فتح الشارت")
+        : Lg("Footprint: real data on "+have+" of "+tot+" visible candles", "الفوت برينت: بيانات حقيقية على "+have+" من "+tot+" شمعة ظاهرة")+(srv ? "" : Lg(" · history = only what this browser saw (OKX gives 100 prints per call). Full history needs the recorder: FOOTPRINT_SERVER_URL", " · التاريخ = اللي المتصفح ده شافه بس (OKX بيدي 100 صفقة في الطلب). التاريخ الكامل محتاج المسجّل: FOOTPRINT_SERVER_URL"));
+      if (yf || have < tot){ c.save(); c.font = "10px sans-serif"; c.textAlign = "left"; c.fillStyle = "rgba(240,185,11,.85)"; c.fillText(msg, 8, this.PB - (this.fpCov ? 19 : 6)); c.restore(); }
+      this.fpHave = {have, tot}; }
     // price step of one footprint row ~ 11px tall
     const lo = this._lo, hi = this._hi, rowPx = fs+3, raw = (hi-lo)/Math.max(1, PB/rowPx), mag = Math.pow(10, Math.floor(Math.log10(raw || 1))), step0 = [1,2,2.5,5,10].map(x => x*mag).find(x => x >= raw) || raw;
     const OF = this.st.of, FM = OF.fpMode || "bidask", step = step0*(OF.fpRow || 1); this._fpStep = step; c.save(); c.textBaseline = "middle"; c.font = fs+"px ui-monospace,Menlo,Consolas,monospace";
@@ -229,7 +239,12 @@ Object.assign(CandleChart.prototype, {
         c.fillStyle = FS; c.fillRect(x_ - bwid/2, yT2, bwid, hB*(1 - bp)); c.fillStyle = FB; c.fillRect(x_ - bwid/2, yT2 + hB*(1 - bp), bwid, hB*bp);
         c.strokeStyle = bk > 0 ? FB : FS; c.lineWidth = 1.2; c.strokeRect(x_ - bwid/2 + .5, yT2 + .5, bwid - 1, hB - 1); c.lineWidth = 1;
         if (bw >= 14){ const bps = Math.round(bp*100), tx = (est ? "~" : "")+Lg("Buy ", "شراء ")+bps+"% · "+Lg("Sell ", "بيع ")+(100 - bps)+"%"; c.font = "bold 10px sans-serif"; c.textAlign = "center"; c.fillStyle = bp >= .5 ? FB : FS; c.fillText(tx, x_, Math.min(PB - 6, py(cd.l) + 12)); c.font = fs+"px ui-monospace,Menlo,Consolas,monospace"; } }
-      if (!m) continue; const x = this.x(i), w = Math.max(6, bw-3), delta = m.b - m.s, dcol = delta >= 0 ? FB : FS;
+      if (!m){   // 2026-12-03: no per-price data for this candle - show its REAL delta from OKX taker volume (per candle, CFG.taker) when the footprint row would be shown, marked "OKX"
+        if (OF.fpDelta !== 0 && this.fpOn && mid){ const TM = this._fpTM === undefined ? (this._fpTM = this.takerMap()) : this._fpTM, o = TM && TM.get(cd.t);
+          if (o){ const dl = o.b - o.s; c.fillStyle = hexA(dl >= 0 ? FB : FS, .75); c.textAlign = "center"; c.font = Math.max(8, fs - 2) + "px ui-monospace,Menlo,Consolas,monospace";
+            c.fillText("Δ " + (dl >= 0 ? "+" : "−") + fmt(Math.abs(dl)) + " OKX", this.x(i), Math.min(PB - 5, py(cd.l) + 13)); c.font = fs + "px ui-monospace,Menlo,Consolas,monospace"; } }
+        continue; }
+      const x = this.x(i), w = Math.max(6, bw-3), delta = m.b - m.s, dcol = delta >= 0 ? FB : FS;
       if (m.part && this.fpOn && big){ c.fillStyle = "#f0b90b"; c.textAlign = "center"; c.font = "9px sans-serif"; c.fillText(Lg("partial", "جزئي"), x, Math.max(8, py(cd.h) - 8)); c.font = fs + "px ui-monospace,Menlo,Consolas,monospace"; }
       if (OF.fpDelta !== 0 && this.fpOn && big){ c.fillStyle = dcol; c.textAlign = "center"; c.font = "bold " + Math.max(9, fs - 1) + "px ui-monospace,Menlo,Consolas,monospace"; c.fillText("Δ " + (delta >= 0 ? "+" : "−") + fmt(Math.abs(delta)), x, Math.min(PB - 5, py(cd.l) + (isBo ? 26 : 13))); c.font = fs + "px ui-monospace,Menlo,Consolas,monospace"; }
       if (this.fpOn && (big || mid)){
@@ -295,7 +310,7 @@ Object.assign(CandleChart.prototype, {
     if (this.colWide > 0 && this.domOn){   // WIDE mode (owner 2026-11-05: "the column covers only the chart's few dollars; I want the whole book, weekly support / resistance"): the column has its OWN price scale over the whole book (never narrower than the chart), the biggest resting orders as labelled lines, a bracket for what the chart shows
       const cwW = this.cw(); this.placeGroupSel(false); this._colTx = null; c.save(); c.beginPath(); c.rect(PR, 0, cwW, PB); c.clip(); c.translate(PR, 0);
       const own = this.colOwn === true, wo = {compact:true, ylink:own ? null : [this._lo, this._hi], vis:own ? [this._lo, this._hi] : null, rman:own ? this.colWideR : 0, off:this.flowOff || 0, cs:own ? (this.colWideC || 0) : 0, win:this.flowSpan ? Math.max(10000, Math.min(OFM.KEEP, this.flowSpan)) : 0}; OFM.render(c, {snaps:this.wom.snaps, trades:this.bub}, {omB:true}, cwW, PB, wo); this._wideAutoR = wo.outR; this._wideLink = wo.ylink; this._wideWin = wo.outWin; c.restore();
-      if (this.syncOn && this.scOn !== false){ const room = this.H - 20 - PB - 6; if (room >= 96) this.paintSyncCard(c, PR + 4, PR + cwW - 3, PB, {top:PB + 3, h:room}); }   // the sync card keeps its place under the plot (never over the map)
+      if (this.syncOn && this.scOn !== false){ const room = this.H - this.tsH - PB - 6; if (room >= 96) this.paintSyncCard(c, PR + 4, PR + cwW - 3, PB, {top:PB + 3, h:room}); }   // the sync card keeps its place under the plot (never over the map)
       return; }
     const OF = this.st.of, X0 = PR, CW = this.cw(), XE = X0 + CW, lo = this._lo, hi = this._hi, now = nowS(), span = this.fspan(now), gx0 = X0 + 5, gx1 = XE - 3, gw = gx1 - gx0;
     const fixedHm0 = (OF.hmm || "fix") === "fix", qa = span/8, anchor = fixedHm0 && (this.flowSpan || span > 900000) ? Math.ceil(now/qa)*qa : now;   // fixed mode: the time axis is anchored to a grid of span/8, so cells stand still and only jump one step when the window fills (no continuous sliding)
@@ -363,7 +378,7 @@ Object.assign(CandleChart.prototype, {
     c.restore();
     // sync card: in the empty space UNDER the order-flow column (next to the indicator panes) when there is room, else inside the column above the legend
     this._scX = null;
-    if (this.syncOn && this.scOn !== false){ const room = this.H - 20 - PB - 6;
+    if (this.syncOn && this.scOn !== false){ const room = this.H - this.tsH - PB - 6;
       if (room >= 96){ this.paintSyncCard(c, X0 + 4, XE - 3, PB, {top:PB + 3, h:room}); }
       else if (this.H >= 330 && gw >= 150){ const sx1 = this.domOn && gw >= 230 ? gx1 - 92 : gx1 - 2; this.paintSyncCard(c, gx0 + 2, sx1, PB); } }   // a small panel / narrow column: the card would sit on top of the heat map, so it stays off (the setting / a taller panel brings it back)   // the ✕ is drawn by the card itself (both layouts)
   },
@@ -501,9 +516,32 @@ Object.assign(CandleChart.prototype, {
       }
       return S26_HTF[k] && S26_HTF[k].v; }).filter(Boolean);
   },
+  paintStrat(c, py){   // per-strategy setup boxes (owner 2026-12-03): each lab detector's setups on this symbol / timeframe, its own colour; box = target zone, faint red = stop zone, dotted arrow from the signal bar. Data: CFG.strat (scripts/build_strat_marks.py). Click a label to hide that strategy; the chip under the info row shows all again.
+    this._strLbl = []; const SK = this.sym + "|" + this.tf, SC = CFG.strat || {}, SKey = SC[SK] ? SK : (SC._alias || {})[SK], P = SKey ? SC[SKey] : null, S = this.st.strat || {}, D = this.data, n = D.length;
+    if (P && P.m && !P.marks) P.marks = P.m.map(a => ({key: P.k[a[0]], colour: P.c[a[0]], side: a[1] > 0 ? "LONG" : "SHORT", t: a[2], te: a[3], entry: a[4], stop: a[5], target: a[6], r: a[7]}));   // compact rows -> objects, once
+    if (!P || !P.marks || !P.marks.length || !n || S.on === 0 || this.H < 240) return;
+    const off = new Set(S.off || []), PR = this.PR, fs = 10, tIdx = t => { if (t < D[0].t) return -1; let lo = 0, hi = n - 1; while (lo < hi){ const mid = (lo + hi + 1) >> 1; if (D[mid].t <= t) lo = mid; else hi = mid - 1; } return lo; };
+    c.save(); c.font = fs + "px sans-serif"; c.textBaseline = "alphabetic";
+    P.marks.forEach(m => {
+      if (off.has(m.key)) return;
+      const i = tIdx(m.t); if (i < 0 || i >= n) return; const j = Math.min(n - 1, Math.max(tIdx(m.te), i + 1));
+      const xa = this.x(i), xb = this.x(j); if (xb < 0 || xa > PR) return;
+      const yE = py(m.entry), yS = py(m.stop), yT = py(m.target), w = Math.max(xb - xa, 2), top = Math.min(yE, yT), mid = (yE + yT) / 2;
+      c.globalAlpha = .16; c.fillStyle = m.colour; c.fillRect(xa, top, w, Math.abs(yT - yE));
+      c.globalAlpha = .10; c.fillStyle = "#ff4d4f"; c.fillRect(xa, Math.min(yE, yS), w, Math.abs(yS - yE));
+      c.globalAlpha = .9; c.strokeStyle = m.colour; c.lineWidth = 1; c.strokeRect(xa, top, w, Math.abs(yT - yE)); c.globalAlpha = 1;
+      const xs = this.x(i), ang = Math.atan2(mid - py(m.entry), xa - xs) || 0;
+      c.strokeStyle = m.colour; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(xs, py(m.entry)); c.lineTo(xa, mid); c.stroke(); c.setLineDash([]);
+      c.fillStyle = m.colour; c.beginPath(); c.moveTo(xa, mid); c.lineTo(xa - 7 * Math.cos(ang - .45), mid - 7 * Math.sin(ang - .45)); c.lineTo(xa - 7 * Math.cos(ang + .45), mid - 7 * Math.sin(ang + .45)); c.closePath(); c.fill();
+      const txt = m.key + " " + (m.side === "LONG" ? "▲" : "▼") + " " + (m.r > 0 ? "+" : "") + m.r.toFixed(2) + "R", tw = c.measureText(txt).width;
+      c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(xa, top - fs - 3, tw + 6, fs + 4); c.fillStyle = m.colour; c.fillText(txt, xa + 3, top - 3);
+      this._strLbl.push({x: xa, y: top - fs - 3, w: tw + 6, h: fs + 4, key: m.key});
+    });
+    c.restore();
+  },
   paintS26(c, py){   // 2.6 strategy, calm and line-free: one equal-width box per setup (blue target zone over grey stop zone, colour only, small gap between boxes), live / waiting boxes
     // with text + a chip, finished trades kept as muted history (win = blue, loss = grey), swing high / low markers, the measured range with its ÷ 2.6 unit, and a corner info tab with the maths. Every part has a switch in the settings
-    this._s26X = null;   // close-button hit box of the info table (set again below when the table is drawn)
+    this._s26X = null; this._s26F = null;   // close-button hit box of the info table (set again below when the table is drawn)
     const D = this.data, n = D.length; if (n < 30) return; const S = this.st.pos26, sec = TFSEC[this.tf] || 3600, wait = +S.wait || 80, ratio = +S.ratio || 2.6;
     const key = n+"|"+D[n-1].c+"|"+D[n-1].h+"|"+D[n-1].l+"|"+D[0].t+"|"+[S.ratio, S.sw, S.h1, S.h2, S.wait].join(",");
     if (!this._s26 || this._s26.k !== key){ let r = []; try { r = s26Calc(D, {ratio, sw:+S.sw, wait, h1:!!+S.h1, h2:!!+S.h2}); } catch(e){} this._s26 = {k:key, r}; }
@@ -577,12 +615,14 @@ Object.assign(CandleChart.prototype, {
         [`SL = E ${sg} u  ${f(F.stop)}   TP1 ${f(F.tp1)}   TP2 ${f(F.tp2)}`, "#b7bdc6"],
         [`${(STAGE[F.status] || [F.status])[0]} ${F.status === "waiting" ? Math.max(0, F.known + wait - (n - 1))+" bars left" : F.status}${HT.length ? "   "+al(F) : ""}`, "#9aa3ad"]];
       if (+S.str){ const sc = s26Score(D, R, F, HT), bar = "▮".repeat(Math.round(sc.s/10))+"▯".repeat(10 - Math.round(sc.s/10)); L.push([`Strength ${sc.s}/100 ${bar}  ${sc.why.join(" · ")}`, sc.s >= 65 ? CR : sc.s <= 35 ? "#b98a8a" : "#c9a227"]); }
-      c.font = px+"px ui-monospace,Menlo,monospace"; const lh = px + 5, w = Math.max(...L.map(l => c.measureText(l[0]).width)) + 16 + 20, h = L.length*lh + 10, pos = +S.ipos || 0;   // +20: room for the × close button in the top-right corner
+      c.font = px+"px ui-monospace,Menlo,monospace"; const lh = px + 5, w = Math.max(...L.map(l => c.measureText(l[0]).width)) + 16 + 20 + 22, h = L.length*lh + 10, pos = +S.ipos || 0;   // +20: room for the × close button in the top-right corner
       const X = pos % 2 ? PR - w - 8 : 8, Y = pos >= 2 ? PB - h - 8 : 22;
       c.globalAlpha = .88; c.fillStyle = "#11151b"; c.beginPath(); c.roundRect ? c.roundRect(X, Y, w, h, 6) : c.rect(X, Y, w, h); c.fill(); c.globalAlpha = 1; c.textAlign = "left";
       L.forEach((l, k) => { c.font = (l[2] ? "bold " : "")+px+"px ui-monospace,Menlo,monospace"; c.fillStyle = l[1]; c.fillText(l[0], X + 8, Y + 5 + lh*(k + .5)); });
       // × button: hides this info table (turns the "Info tab" setting off; back on from the 2.6 settings)
       const xb = {x:X + w - 19, y:Y + 3, w:15, h:15}; this._s26X = xb;
+      const fb = {x:X + w - 37, y:Y + 3, w:15, h:15}; this._s26F = fb;   // ⇄ flip the table to the other side
+      c.save(); c.fillStyle = "#2a313b"; c.beginPath(); c.roundRect ? c.roundRect(fb.x, fb.y, fb.w, fb.h, 3) : c.rect(fb.x, fb.y, fb.w, fb.h); c.fill(); c.fillStyle = "#c5ccd6"; c.font = "10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("⇄", fb.x + fb.w/2, fb.y + fb.h/2 + 0.5); c.restore();
       c.save(); c.fillStyle = "#2a313b"; c.beginPath(); c.roundRect ? c.roundRect(xb.x, xb.y, xb.w, xb.h, 3) : c.rect(xb.x, xb.y, xb.w, xb.h); c.fill();
       c.strokeStyle = "#c5ccd6"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(xb.x + 4.5, xb.y + 4.5); c.lineTo(xb.x + xb.w - 4.5, xb.y + xb.h - 4.5); c.moveTo(xb.x + xb.w - 4.5, xb.y + 4.5); c.lineTo(xb.x + 4.5, xb.y + xb.h - 4.5); c.stroke(); c.restore(); }
     if (+S.path){ const W8 = act.filter(p => p.status === "waiting"); if (W8.length){   // nearest waiting setup: thin path now -> entry -> TP2 and the expected time (median of this chart's past setups)
@@ -614,6 +654,47 @@ Object.assign(CandleChart.prototype, {
     const B = this.bsoV; if (!B) return; const line = (arr, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let i = i0; i <= i1; i++){ const x = this.x(i), y = py(arr[i]); i === i0 ? c.moveTo(x,y) : c.lineTo(x,y); } c.stroke(); };
     c.save(); c.globalAlpha = .07; c.fillStyle = "#26c6da"; c.beginPath(); for (let i = i0; i <= i1; i++){ const x = this.x(i), y = py(B.up[i]); i === i0 ? c.moveTo(x,y) : c.lineTo(x,y); } for (let i = i1; i >= i0; i--) c.lineTo(this.x(i), py(B.lo[i])); c.fill();
     c.globalAlpha = .85; line(B.up, "#26c6da", 1); line(B.lo, "#26c6da", 1); c.setLineDash([4,3]); line(B.mid, "#26c6da", 1); c.setLineDash([]); c.restore();
+  },
+  takerMap(){   // 2026-12-03: real taker buy / sell per CANDLE from OKX (CFG.taker, server: modules/taker_flow.py) -> Map(candle time -> {b, s}); null when none.
+    // The biggest source period (5m / 1H / 1D) that divides this timeframe is summed per candle; a row counts only if it lies wholly inside the candle,
+    // and a candle counts only when ALL its rows are there (a missing 5m piece of a 15m candle = not real, never guessed).
+    const sym = String(this.sym || ""), T = typeof CFG !== "undefined" && CFG.taker; if (!T || !sym || sym.indexOf(":") >= 0 || sym.indexOf("-") < 0) return null;
+    const pa = sym.split("-"), last = pa[pa.length - 1].toUpperCase(), key = pa[0].toUpperCase() + "|" + (last === "SWAP" || last === "FUTURES" || /^\d+$/.test(last) ? "CONTRACTS" : "SPOT");
+    const S = T[key], tfm = this.secMs(), d = this.data; if (!S || !d.length) return null;
+    const P = ["1D", "1H", "5m"].find(p => S[p] && S[p].dt && S[p].dt <= tfm && tfm % S[p].dt === 0); if (!P) return null;
+    const ck = key + "|" + P + "|" + tfm + "|" + d.length + "|" + d[d.length-1].t + "|" + S[P].t0 + "|" + S[P].i.length; if (this._tk && this._tk.ck === ck) return this._tk.m;
+    const R = S[P], need = tfm / R.dt, acc = new Map();
+    for (let j = 0; j < R.i.length; j++){ const ts = R.t0 + R.i[j]*R.dt; let lo = 0, hi = d.length - 1; if (ts < d[0].t) continue;
+      while (lo < hi){ const mid = (lo + hi + 1) >> 1; if (d[mid].t <= ts) lo = mid; else hi = mid - 1; }
+      const k = d[lo]; if (!(ts >= k.t && ts + R.dt <= k.t + tfm)) continue;
+      const o = acc.get(k.t) || {b:0, s:0, n:0}; o.b += R.b[j]; o.s += R.s[j]; o.n++; acc.set(k.t, o); }
+    const m = new Map(); acc.forEach((o, t) => { if (o.n >= need) m.set(t, {b:o.b, s:o.s}); });
+    this._tk = {ck, m: m.size ? m : null, P, key}; return this._tk.m; },
+  cvdSeries(i0, i1){   // 2026-11-24 CVD pane: per visible candle {d: delta, real: has footprint trades}; cumulative from i0. Estimate = volume x (2*close position in range - 1)
+    const d = this.data, out = []; let cum = 0;
+    { const TM = this.takerMap(); let cov = 0; if (TM) for (let i = i0; i <= i1; i++) if (d[i] && TM.has(d[i].t)) cov++;
+      if (TM && cov*2 >= (i1 - i0 + 1)){   // 2026-12-03: one consistent source - OKX taker volume for every candle it covers; the newest candles it has not published yet stay flat (not mixed with another market's volume)
+        this._cvdSrc = "taker";
+        for (let i = i0; i <= i1; i++){ const k = d[i]; if (!k) continue; const o = TM.get(k.t), dv = o ? o.b - o.s : 0; cum += dv; out.push({i, d:dv, cum, real:!!o}); }
+        return out; } }
+    this._cvdSrc = "fp";
+    for (let i = i0; i <= i1; i++){ const k = d[i]; if (!k) continue; const m = this.fp.get(k.t), real = !!(m && (m.b + m.s) > 0 && !m.part), rg = k.h - k.l;
+      const dv = m && (m.b + m.s) > 0 ? m.b - m.s : (rg > 0 ? (k.v || 0)*(((k.c - k.l) - (k.h - k.c))/rg) : 0); cum += dv; out.push({i, d:dv, cum, real}); }
+    return out; },
+  paintCvd(c, y0, h, i0, i1, PR){   // called inside paintSub's clipped pane (it saved + clipped); must restore
+    const S = this.cvdSeries(i0, i1), st = this.st.cvd || {color:"#4aa3ff", w:1.4}, OF = this.st.of || {};
+    if (!S.length){ c.restore(); return; }
+    let lo = 0, hi = 0, dm = 1e-12; S.forEach(p => { lo = Math.min(lo, p.cum); hi = Math.max(hi, p.cum); dm = Math.max(dm, Math.abs(p.d)); }); const sp = (hi - lo) || 1;
+    const y = v => y0 + 4 + (hi - v)/sp*(h - 8), yb0 = y0 + h - 2, bw = Math.max(1, this.bw*0.5);
+    S.forEach(p => { const x = this.x(p.i), hh = Math.abs(p.d)/dm*(h*0.35); c.globalAlpha = p.real ? .55 : .25; c.fillStyle = p.real ? (p.d >= 0 ? (OF.color || "#0ecb81") : (OF.color2 || "#f6465d")) : "#848e9c"; c.fillRect(x - bw/2, yb0 - hh, bw, Math.max(1, hh)); });
+    c.globalAlpha = 1; c.strokeStyle = "#2b3139"; c.beginPath(); c.moveTo(0, y(0) + .5); c.lineTo(PR, y(0) + .5); c.stroke();
+    for (let j = 1; j < S.length; j++){ const a = S[j-1], b = S[j], real = a.real && b.real; c.strokeStyle = real ? st.color : "#848e9c"; c.lineWidth = real ? st.w : 1; c.setLineDash(real ? [] : [2,3]);
+      c.beginPath(); c.moveTo(this.x(a.i), y(a.cum)); c.lineTo(this.x(b.i), y(b.cum)); c.stroke(); }
+    c.setLineDash([]); c.restore();
+    const nr = S.filter(p => p.real).length; c.fillStyle = "#848e9c"; c.font = "10px ui-monospace,Menlo,Consolas,monospace"; c.textAlign = "left";
+    if (this._cvdSrc === "taker"){ const tk = this._tk || {}, coin = String(tk.key || "").replace("|SPOT", Lg(" spot", " سبوت")).replace("|CONTRACTS", Lg(" contracts", " عقود"));
+      c.fillText("CVD · "+Lg("OKX taker buy − sell of ", "شراء − بيع التيكر على OKX لـ ")+coin+" ("+tk.P+") · "+Lg("real on ", "حقيقية على ")+nr+"/"+S.length+(nr < S.length ? Lg(" · flat grey = not published yet", " · الرمادي المسطّح = لسه مانزلش") : ""), 6, y0 + 8); }
+    else c.fillText("CVD · "+Lg("real on ", "حقيقية على ")+nr+"/"+S.length+(nr < S.length ? Lg(" · grey dotted = ~estimate from candle shape", " · الرمادي المنقّط = ~تقدير من شكل الشمعة") : ""), 6, y0 + 8);
   },
   paintX(c, k, y0, h, i0, i1, PR){   // the three extra oscillator panes: zn = scalp zones (Stoch+RSI), bso = Bollinger + Stoch + OsMA, rm = RSI + MA with extreme levels
     const st = this.st[k], y = v => y0 + h - 2 - v/100*(h-4), L = (v, col, dash) => { c.strokeStyle = col; c.lineWidth = 1; c.setLineDash(dash || []); c.beginPath(); c.moveTo(0, y(v)+.5); c.lineTo(PR, y(v)+.5); c.stroke(); c.setLineDash([]); };
@@ -763,20 +844,29 @@ Object.assign(CandleChart.prototype, {
     const T = this.htfTrends().filter(t => t.dir !== "flat"); if (!T.length) return false;
     const opp = T.filter(t => (t.dir === "up") === (up === false)).length; return opp > T.length/2;
   },
-  infoChip(c){   // one fold arrow for all indicator description text (owner 2026-10-19): hides labels only, never the lines / boxes / signals
-    this._gChip = null; this._hidChip = null; if (!(this.ewOn || this.harmOn || this.gannOn) && !this.draws.some(d => d.hidden)) return;
+  infoChip(c){   // (also resets the per-line × boxes drawn by indNote)
+    this._lnX = []; this._boxX = [];   // one fold arrow for all indicator description text (owner 2026-10-19): hides labels only, never the lines / boxes / signals
+    this._gChip = null; this._hidChip = null; if (!(this.ewOn || this.harmOn || this.gannOn) && !this.draws.some(d => d.hidden) && !((this.st.strat || {}).off || []).length) return;   // (also when a strategy is hidden: its show-all chip)
     const open = this.infoOpen !== false, gx = this.PR - 22, gy = 4; c.save(); c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(gx, gy, 18, 14); c.fillStyle = "#9aa4b2"; c.font = "10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(open ? "▾" : "▸", gx + 9, gy + 7); c.restore();
     this._gChip = {x:gx, y:gy, w:18, h:14};
+    const offN = ((this.st.strat || {}).off || []).length; this._strChip = null;
+    if (offN){ const t2 = "◌ "+offN+" "+Lg("strategy hidden: show all","استراتيجية مخفية: إظهار الكل"); c.save(); c.font = "10px sans-serif"; const w2 = c.measureText(t2).width + 12, x2 = gx - w2 - 6, y2 = gy + 18;
+      c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(x2, y2, w2, 14); c.fillStyle = "#9aa4b2"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(t2, x2 + 6, y2 + 7); c.restore();
+      this._strChip = {x:x2, y:y2, w:w2, h:14}; }
     const nh = this.draws.filter(d => d.hidden).length; this._hidChip = null;
     if (nh){ const txt = "◌ "+nh+" "+Lg("hidden: show all","مخفي: إظهار الكل"); c.font = "10px sans-serif"; const w = c.measureText(txt).width + 12, hx = gx - w - 6;
       c.save(); c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(hx, gy, w, 14); c.fillStyle = "#9aa4b2"; c.font = "10px sans-serif"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(txt, hx + 6, gy + 7); c.restore();
       this._hidChip = {x:hx, y:gy, w, h:14}; }
   },
   indNote(c, row, txt){
-    if (this.infoOpen === false || this.H < 340 || this.W < 520) return;   // description text folded; also hidden on a small chart (these grey "nothing found" lines would sit on the candles)   // small grey line under the price header: an indicator is ON but found nothing (so "nothing shows" is not mistaken for "broken")
-    c.save(); c.font = "10px sans-serif"; c.textAlign = "left"; c.textBaseline = "alphabetic"; const w = c.measureText(txt).width + 10, y = 34 + row*15;
+    // description line: shows whenever the info text is open (owner 2026-12-03: all text on, any chart size). Each line has its own × to hide it (saved per line).
+    if (this.infoOpen === false) return;
+    const key = txt.slice(0, 80); this.st.hideLn = this.st.hideLn || {}; if (this.st.hideLn[key]) return;
     const nx = this.noteX || 6;   // clear of the drawing toolbar when the panel has one
-    c.globalAlpha = .7; c.fillStyle = "#000"; c.fillRect(nx, y - 11, w, 14); c.globalAlpha = 1; c.fillStyle = "#9aa4b1"; c.fillText(txt, nx + 5, y); c.restore();
+    c.save(); c.font = "10px sans-serif"; c.textAlign = "left"; c.textBaseline = "alphabetic"; const tw = c.measureText(txt).width, w = tw + 10 + 16, y = 34 + row*15;
+    c.globalAlpha = .7; c.fillStyle = "#000"; c.fillRect(nx, y - 11, w, 14); c.globalAlpha = 1; c.fillStyle = "#9aa4b1"; c.fillText(txt, nx + 5, y);
+    const xx = nx + 5 + tw + 4; c.fillStyle = "#c5ccd6"; c.fillText("×", xx, y); c.restore();
+    (this._lnX = this._lnX || []).push({x: xx - 2, y: y - 11, w: 12, h: 14, key});
   },
   paintEWforming(c, py){   // dashed line through the pivots of the impulse in progress + "forming: wave N next" (and the rule that cancelled a longer count)
     const f = this._ewf; if (!f) return; const col = f.up ? "#0ecb81" : "#f6465d";
@@ -786,7 +876,7 @@ Object.assign(CandleChart.prototype, {
   },
   paintEWauto(c, py, dec){
     const list = this.ewCount(); this.paintEWforming(c, py);
-    if (!list.length){ this.indNote(c, 1, Lg("Elliott: no wave count on this timeframe yet", "إليوت: مفيش عد موجات على الفريم ده لسه")); const shp0 = this.ewShapeLabel(); if (shp0) this.indNote(c, 4, shp0); this.paintEWdiag(c, py); this.ewSubLine(c, 7); this.paintProjection(c, py); this.ewMTFBox(c); return; }   // the shape, sub-count, expected zone and frame box do not need a full count on this frame if (this.htfAgainst(list[0].up)) this.indNote(c, 3, Lg("Elliott count against the bigger trend", "عد إليوت عكس الاتجاه الأكبر")); const shp = this.ewShapeLabel(); if (shp) this.indNote(c, 4, shp); this.ewMTFBox(c); if (list[0] && list[0].pts && list[0].pts.length >= 6) this.paintEWfib(c, py, list[0]); this.paintEWdiag(c, py); if (list[0]) this.ewWaveCaption(c, list[0], 6); this.ewSubLine(c, 7); this.paintProjection(c, py); const PR = this.PR, PB = this.PB; c.save(); c.beginPath(); c.rect(0,0,PR,PB); c.clip(); c.textAlign = "center"; c.textBaseline = "middle";
+    if (!list.length){ this.indNote(c, 1, Lg("Elliott: no wave count on this timeframe yet", "إليوت: مفيش عد موجات على الفريم ده لسه")); const shp0 = this.ewShapeLabel(); if (shp0) this.indNote(c, 4, shp0); this.paintShapeLetters(c, py); this.paintEWdiag(c, py); this.ewSubLine(c, 7); this.paintProjection(c, py); this.ewMTFBox(c); this.ewScenBox(c); this.paintEWhist(c, py); return; }   // the shape, sub-count, expected zone and frame box do not need a full count on this frame if (this.htfAgainst(list[0].up)) this.indNote(c, 3, Lg("Elliott count against the bigger trend", "عد إليوت عكس الاتجاه الأكبر")); const shp = this.ewShapeLabel(); if (shp) this.indNote(c, 4, shp); this.paintShapeLetters(c, py); this.ewMTFBox(c); this.ewScenBox(c); this.paintEWhist(c, py); if (list[0] && list[0].pts && list[0].pts.length >= 6) this.paintEWfib(c, py, list[0]); this.paintEWdiag(c, py); if (list[0]) this.ewWaveCaption(c, list[0], 6); this.ewSubLine(c, 7); this.paintProjection(c, py); const PR = this.PR, PB = this.PB; c.save(); c.beginPath(); c.rect(0,0,PR,PB); c.clip(); c.textAlign = "center"; c.textBaseline = "middle";
     list.forEach((w, n) => { const imp = w.pts.concat(w.abc.length ? [] : []), seq = (w.start ? [w.start] : []).concat(w.pts, w.abc); const col = w.up ? "#0ecb81" : "#f6465d", acol = "#b57cff";
       c.globalAlpha = n ? .45 : 1; c.lineWidth = n ? 1 : 1.6; c.strokeStyle = col; c.beginPath(); w.pts.forEach((q,i) => { const x = this.x(q.i), y = py(q.p); i ? c.lineTo(x,y) : c.moveTo(x,y); }); if (w.pts.length) c.stroke();
       if (w.abc.length){ c.strokeStyle = acol; c.setLineDash([4,3]); c.beginPath(); const first = w.pts.length ? w.pts[w.pts.length-1] : w.start; c.moveTo(this.x(first.i), py(first.p)); w.abc.forEach(q => c.lineTo(this.x(q.i), py(q.p))); c.stroke(); c.setLineDash([]); }
@@ -825,24 +915,24 @@ Object.assign(CandleChart.prototype, {
     const k = this.data.length + ":" + (this.data.length ? this.data[this.data.length-1].c : 0);
     if (!this._harm || this._harm.k !== k) this._harm = {k, list:harmFind(this.data, 5)};   // up to 5 patterns from the loaded bars (newest first)
     if (!this._harm.list.length){ this.indNote(c, 0, Lg("Harmonic: no XABCD pattern on this timeframe yet", "هارمونيك: مفيش نموذج XABCD على الفريم ده لسه")); return; } if (this.htfAgainst(this._harm.list[0].dir === "bull")) this.indNote(c, 3, Lg("Harmonic pattern against the bigger trend", "نمط هارمونيك عكس الاتجاه الأكبر"));
-    const nm = ["X","A","B","C","D"], n = this.data.length, PRx = this.PR, F = v => Number(v).toFixed(dec), fs = "bold 10px ui-monospace,Menlo,Consolas,monospace";
+    const n = this.data.length, PRx = this.PR, F = v => Number(v).toFixed(dec), fs = "bold 10px ui-monospace,Menlo,Consolas,monospace";
     this._harm.list.forEach((h, q) => {
       // task 21: a pattern whose trade already ended (target hit or stop hit) is drawn muted (yellow, faded); older ended ones are hidden unless "show history" is on
       const endedQ = !!harmHit(h.plan, this.data, h.pts[h.pts.length-1].i);
       if (endedQ && q > 0 && !this.harmHist) return;
-      const bull = h.dir === "bull", col = bull ? "#0ecb81" : "#f6465d", forming = h.state === "forming", P = h.pts.map(t => ({x:this.x(t.i), y:py(t.p), p:t.p})), m = P.length, bw = Math.max(this.bw, 4);
+      const bull = h.dir === "bull", col = bull ? "#0ecb81" : "#f6465d", forming = h.state === "forming", P = h.pts.map(t => ({x:this.x(t.i), y:py(t.p), p:t.p})), m = P.length, bw = Math.max(this.bw, 4), td = h.name === "ThreeDrives" || h.name === "FiveO", ab4 = h.name === "ABCD", nm = h.name === "ThreeDrives" ? ["0","1","A","2","B","3"] : h.name === "FiveO" ? ["0","X","A","B","C","D"] : ab4 ? ["A","B","C","D"] : ["X","A","B","C","D"];
       c.save(); const A0 = (endedQ ? .4 : 1) * (q ? .55 : 1); c.globalAlpha = A0;
-      if (!forming){ c.fillStyle = col; c.globalAlpha = A0*.12; [[0,1,2],[2,3,4]].forEach(t => { c.beginPath(); t.forEach((j,u) => u ? c.lineTo(P[j].x,P[j].y) : c.moveTo(P[j].x,P[j].y)); c.closePath(); c.fill(); }); }
+      if (!forming && !td && !ab4){ c.fillStyle = col; c.globalAlpha = A0*.12; [[0,1,2],[2,3,4]].forEach(t => { c.beginPath(); t.forEach((j,u) => u ? c.lineTo(P[j].x,P[j].y) : c.moveTo(P[j].x,P[j].y)); c.closePath(); c.fill(); }); }
       c.globalAlpha = A0; c.strokeStyle = col; c.lineWidth = 1.8; c.beginPath(); P.forEach((t,u) => u ? c.lineTo(t.x,t.y) : c.moveTo(t.x,t.y)); c.stroke();
-      const xD = forming ? this.x(n-1) + 4*bw : P[4].x, yPm = py(h.prz.mid);
+      const xD = forming ? this.x(n-1) + 4*bw : P[m-1].x, yPm = py(h.prz.mid);
       if (forming){ c.setLineDash([5,4]); c.beginPath(); c.moveTo(P[3].x, P[3].y); c.lineTo(xD, yPm); c.stroke(); c.setLineDash([]); }
-      const D = forming ? {x:xD, y:yPm, p:h.prz.mid} : P[4], pts = P.concat(forming ? [D] : []);
-      c.lineWidth = 1; c.setLineDash([4,3]); c.globalAlpha = A0*.8; c.beginPath(); [[0,2],[1,3],[2,4],[0,4]].forEach(([a,b]) => { if (!pts[a] || !pts[b]) return; c.moveTo(pts[a].x,pts[a].y); c.lineTo(pts[b].x,pts[b].y); }); c.stroke(); c.setLineDash([]); c.globalAlpha = A0;
+      const D = forming ? {x:xD, y:yPm, p:h.prz.mid} : P[m-1], pts = P.concat(forming ? [D] : []);
+      c.lineWidth = 1; c.setLineDash([4,3]); c.globalAlpha = A0*.8; c.beginPath(); (td ? [[1,3],[3,5],[2,4]] : ab4 ? [[0,2],[1,3]] : [[0,2],[1,3],[2,4],[0,4]]).forEach(([a,b]) => { if (!pts[a] || !pts[b]) return; c.moveTo(pts[a].x,pts[a].y); c.lineTo(pts[b].x,pts[b].y); }); c.stroke(); c.setLineDash([]); c.globalAlpha = A0;
       c.font = fs; c.textAlign = "center"; c.fillStyle = col;
-      pts.forEach((t,u) => { const hi = t.p >= Math.max((pts[Math.max(0,u-1)]||t).p, (pts[Math.min(pts.length-1,u+1)]||t).p); c.fillText(nm[u]+(forming && u === 4 ? "?" : ""), t.x, t.y + (hi ? -8 : 13)); });
+      pts.forEach((t,u) => { const hi = t.p >= Math.max((pts[Math.max(0,u-1)]||t).p, (pts[Math.min(pts.length-1,u+1)]||t).p); c.fillText((nm[u] || "")+(forming && u === 4 ? "?" : ""), t.x, t.y + (hi ? -8 : 13)); });
       const ratio = (a, b, d_) => (Math.abs(pts[a].p - pts[b].p)/Math.abs(pts[d_[0]].p - pts[d_[1]].p)).toFixed(3), mid = (a, b) => [(pts[a].x+pts[b].x)/2, (pts[a].y+pts[b].y)/2];
       c.fillStyle = "#cfd6dd"; c.font = "9px ui-monospace,Menlo,Consolas,monospace";
-      [[0,2,ratio(1,2,[0,1])],[1,3,ratio(2,3,[1,2])],[0,4,ratio(1,4,[0,1])],[2,4,ratio(3,4,[2,3])]].forEach(([a,b,tx]) => { if (!pts[a] || !pts[b]) return; const [mx,my] = mid(a,b); c.fillText(tx, mx, my - 3); });
+      (ab4 ? [[0,2,ratio(1,2,[0,1])],[1,3,ratio(2,3,[1,2])]] : td ? [[0,2,ratio(1,2,[0,1])],[1,3,ratio(2,3,[1,2])],[2,4,ratio(3,4,[2,3])],[3,5,ratio(4,5,[3,4])]] : [[0,2,ratio(1,2,[0,1])],[1,3,ratio(2,3,[1,2])],[0,4,ratio(1,4,[0,1])],[2,4,ratio(3,4,[2,3])]]).forEach(([a,b,tx]) => { if (!pts[a] || !pts[b]) return; const [mx,my] = mid(a,b); c.fillText(tx, mx, my - 3); });
       // PRZ box (Potential Reversal Zone)
       const z0 = Math.min(py(h.prz.lo), py(h.prz.hi)), zh = Math.max(6, Math.abs(py(h.prz.lo) - py(h.prz.hi))), zx = forming ? xD - 6*bw : D.x - 2*bw, zw = (forming ? 12 : 14)*bw;
       c.fillStyle = "rgba(255,193,7,.16)"; c.fillRect(zx, z0 - (zh < 8 ? (8-zh)/2 : 0), zw, Math.max(8, zh)); c.strokeStyle = "#ffc107"; c.setLineDash([4,3]); c.strokeRect(zx + .5, z0 - (zh < 8 ? (8-zh)/2 : 0) + .5, zw, Math.max(8, zh)); c.setLineDash([]);
@@ -856,7 +946,7 @@ Object.assign(CandleChart.prototype, {
       if (q === 0 && bwid > 60 && live){   // the trade box only for the newest open pattern, so older ones do not clutter the chart
         c.globalAlpha = A0; c.fillStyle = "rgba(14,203,129,.13)"; c.fillRect(bx, Math.min(yE, yT3), bwid, Math.abs(yT3 - yE)); c.fillStyle = "rgba(246,70,93,.15)"; c.fillRect(bx, Math.min(yE, yS), bwid, Math.abs(yS - yE));
         c.font = "bold 9px ui-monospace,Menlo,Consolas,monospace"; c.textAlign = "left";
-        [[pl.entry,"#4aa3ff","ENTRY "+F(pl.entry)],[pl.stop,"#f6465d","SL "+F(pl.stop)],[pl.tps[0],"#0ecb81","TP1 "+F(pl.tps[0])+"  R:R "+pl.rr.toFixed(1)],[pl.tps[1],"#0ecb81","TP2 "+F(pl.tps[1])],[pl.tps[2],"#0ecb81","TP3 (A) "+F(pl.tps[2])]].forEach(([v,cl,tx]) => { const y = py(v); c.strokeStyle = cl; c.lineWidth = 1; c.beginPath(); c.moveTo(bx, y+.5); c.lineTo(bx+bwid, y+.5); c.stroke(); c.fillStyle = cl; c.fillText(tx, bx + 3, y - 3); });
+        [[pl.entry,"#4aa3ff","ENTRY "+F(pl.entry)],[pl.stop,"#f6465d","SL "+F(pl.stop)],[pl.tps[0],"#0ecb81","TP1 "+F(pl.tps[0])+"  R:R "+pl.rr.toFixed(1)],[pl.tps[1],"#0ecb81","TP2 "+F(pl.tps[1])],[pl.tps[2],"#0ecb81",(h.name === "ThreeDrives" ? "TP3 (B) " : h.name === "Shark" || h.name === "FiveO" || ab4 ? "TP3 (C) " : "TP3 (A) ")+F(pl.tps[2])]].forEach(([v,cl,tx]) => { const y = py(v); c.strokeStyle = cl; c.lineWidth = 1; c.beginPath(); c.moveTo(bx, y+.5); c.lineTo(bx+bwid, y+.5); c.stroke(); c.fillStyle = cl; c.fillText(tx, bx + 3, y - 3); });
         c.fillStyle = "#b57cff"; c.fillText(Lg("✔ HARMONIC PLAN · ENTERED", "✔ خطة الهارمونيك · دخلت")+(forming ? " ("+Lg("pending", "معلّقة")+")" : ""), bx + 3, Math.min(yE, yT3, yS) - 12); }
       else if (q === 0 && wait){ c.globalAlpha = A0; this.paintPending(c, py, pl, dec, h.name); }   // no journal trade yet: arrow + "possible trade" + ETA, never a box
       c.restore();
@@ -924,10 +1014,11 @@ Object.assign(CandleChart.prototype, {
     for (let i = 0; i < hs.length; i++) if (Math.hypot(hs[i].x-x, hs[i].y-y) < 8) return {h:i};
     const cg = this.cgrip(d, hs); if (cg && Math.hypot(cg.x-x, cg.y-y) < 9) return {body:1};
     const seg = (x1,y1,x2,y2) => { const dx = x2-x1, dy = y2-y1, L = dx*dx+dy*dy || 1, u = Math.max(0, Math.min(1, ((x-x1)*dx+(y-y1)*dy)/L)); return Math.hypot(x1+u*dx-x, y1+u*dy-y) < 6; };
+    if (["fibext","fibchan","fibtime","fibfan","gannfan","gann12","regch","fibarc","fibspiral","fibspeed","gannbox"].includes(d.type)) return hs.some((h, i) => i && seg(hs[i-1].x, hs[i-1].y, h.x, h.y)) ? {body:1} : null;
     if (d.type === "cross") return (Math.abs(hs[0].x - x) < 6 || Math.abs(hs[0].y - y) < 6) ? {body:1} : null;
     if (d.type === "ellipse"){ const cx = (hs[0].x+hs[1].x)/2, cy = (hs[0].y+hs[1].y)/2, rx = Math.abs(hs[0].x-hs[1].x)/2 + 4, ry = Math.abs(hs[0].y-hs[1].y)/2 + 4; return (((x-cx)/rx)**2 + ((y-cy)/ry)**2 <= 1) ? {body:1} : null; }
     if (d.type === "triangle") return (this.inPoly(hs, x, y) || hs.some((h, i) => seg(h.x, h.y, hs[(i+1) % hs.length].x, hs[(i+1) % hs.length].y))) ? {body:1} : null;
-    if (d.type === "pitchfork"){ if (hs.length < 3) return seg(hs[0].x,hs[0].y,hs[1].x,hs[1].y) ? {body:1} : null; return (this.pfLines(hs).some(l => seg(l[0],l[1],l[2],l[3])) || seg(hs[1].x,hs[1].y,hs[2].x,hs[2].y)) ? {body:1} : null; }
+    if (d.type === "pitchfork"){ if (hs.length < 3) return seg(hs[0].x,hs[0].y,hs[1].x,hs[1].y) ? {body:1} : null; return (this.pfLines(hs, d.pfm).some(l => seg(l[0],l[1],l[2],l[3])) || seg(hs[1].x,hs[1].y,hs[2].x,hs[2].y)) ? {body:1} : null; }
     if (d.type === "callout"){ const w = d._w || 60, h = d._h || 20; return ((x >= hs[1].x-2 && x <= hs[1].x+w && Math.abs(y-hs[1].y) < h/2+3) || seg(hs[0].x,hs[0].y,hs[1].x,hs[1].y)) ? {body:1} : null; }
     if (d.type === "plabel"){ const w = d._w || 50; return (x >= hs[0].x-2 && x <= hs[0].x+w+9 && Math.abs(y-hs[0].y) < 10) ? {body:1} : null; }
     if (d.type === "arrup" || d.type === "arrdn" || d.type === "flag") return Math.hypot(hs[0].x-x, hs[0].y + (d.type === "arrup" ? 11 : d.type === "arrdn" ? -11 : -13) - y) < 15 ? {body:1} : null;
@@ -957,8 +1048,8 @@ Object.assign(CandleChart.prototype, {
     return {x:hs.reduce((a,h) => a + h.x, 0)/hs.length, y:hs.reduce((a,h) => a + h.y, 0)/hs.length};
   },
   inPoly(hs, x, y){ let r = false; for (let i = 0, j = hs.length-1; i < hs.length; j = i++){ if ((hs[i].y > y) !== (hs[j].y > y) && x < (hs[j].x-hs[i].x)*(y-hs[i].y)/(hs[j].y-hs[i].y) + hs[i].x) r = !r; } return r; },
-  pfLines(hs){   // Andrews pitchfork: median line from the pivot through the middle of B-C, and two parallels through B and C, all extended
-    const A = hs[0], B = hs[1], C = hs[2], M = {x:(B.x + C.x)/2, y:(B.y + C.y)/2}, vx = M.x - A.x, vy = M.y - A.y; if (!vx && !vy) return [];
+  pfLines(hs, m){   // Andrews pitchfork: median line from the pivot through the middle of B-C, and two parallels through B and C, all extended. m = "schiff" (pivot moved half way to B in price) / "mod" (modified Schiff: half way in price and time)
+    const A0 = hs[0], B = hs[1], C = hs[2], A = m === "schiff" ? {x:A0.x, y:(A0.y + B.y)/2} : m === "mod" ? {x:(A0.x + B.x)/2, y:(A0.y + B.y)/2} : A0, M = {x:(B.x + C.x)/2, y:(B.y + C.y)/2}, vx = M.x - A.x, vy = M.y - A.y; if (!vx && !vy) return [];
     return [[A, M], [B, {x:B.x + vx, y:B.y + vy}], [C, {x:C.x + vx, y:C.y + vy}]].map(([a, b]) => { const e = this.rayEnd(a.x, a.y, b.x, b.y); return [a.x, a.y, e.x, e.y]; });
   },
   chanOff(d){ const a = d.pts[0], b = d.pts[1], c = d.pts[2], dt = b.t-a.t || 1; return c.p - (a.p + (b.p-a.p)*(c.t-a.t)/dt); },
@@ -966,6 +1057,14 @@ Object.assign(CandleChart.prototype, {
     const q = this.pt(e); if (this.tool !== "cur" && (q.x > this.PR || q.y > this.PB || !this.data.length)){ const why = !this.data.length ? Lg("no candles loaded yet", "لا توجد شموع بعد") : q.x > this.PR ? Lg("click inside the candle area (this is the order-flow column / price axis)", "اضغط داخل منطقة الشموع (ده عمود الأوردر فلو / محور السعر)") : Lg("click in the price area (this is an indicator pane)", "اضغط في منطقة السعر (ده شريط مؤشر)"); this._hint = {t:Date.now(), s:Lg("Drawing: ", "الرسم: ")+why}; console.info("[XPIX] drawing click ignored: "+why+" x="+Math.round(q.x)+" PR="+Math.round(this.PR)+" y="+Math.round(q.y)+" PB="+Math.round(this.PB)); this.draw(); setTimeout(() => this.draw(), 3600); }
     if (q.x > this.PR || q.y > this.PB || !this.data.length) return false;
     const hc = this._hidChip; if (hc && q.x >= hc.x && q.x <= hc.x+hc.w && q.y >= hc.y && q.y <= hc.y+hc.h){ this.draws.forEach(d => { delete d.hidden; }); this.saveDraws(); this.draw(); return true; }
+    const sc = this._strChip; if (sc && q.x >= sc.x && q.x <= sc.x+sc.w && q.y >= sc.y && q.y <= sc.y+sc.h){ this.st.strat = this.st.strat || {}; this.st.strat.off = []; this._strChip = null; this.onSubH && this.onSubH(); this.draw(); return true; }
+    const slb = (this._strLbl || []).find(b => q.x >= b.x && q.x <= b.x+b.w && q.y >= b.y && q.y <= b.y+b.h);
+    if (slb){ this.st.strat = this.st.strat || {}; this.st.strat.off = [...new Set([...(this.st.strat.off || []), slb.key])]; this._strLbl = null; this.onSubH && this.onSubH(); this.draw(); return true; }   // strategy label: hide that strategy
+    const bx = (this._boxX || []).find(b => q.x >= b.x && q.x <= b.x+b.w && q.y >= b.y && q.y <= b.y+b.h);
+    if (bx){ bx.fn(); this._boxX = null; this.draw(); return true; }   // × on the Elliott frames / scenarios tables
+    const lx = (this._lnX || []).find(b => q.x >= b.x && q.x <= b.x+b.w && q.y >= b.y && q.y <= b.y+b.h);
+    if (lx){ this.st.hideLn = this.st.hideLn || {}; this.st.hideLn[lx.key] = 1; this._lnX = null; this.onSubH && this.onSubH(); this.draw(); return true; }   // per-line ×: hide this description line
+    const fl = this._s26F; if (fl && q.x >= fl.x && q.x <= fl.x+fl.w && q.y >= fl.y && q.y <= fl.y+fl.h){ const S26 = this.st.pos26; S26.ipos = (+S26.ipos || 0) ^ 1; this.onSubH && this.onSubH(); this.draw(); return true; }   // 2.6 table: flip left / right
     const sx = this._s26X; if (sx && q.x >= sx.x && q.x <= sx.x+sx.w && q.y >= sx.y && q.y <= sx.y+sx.h){ this.st.pos26.info = 0; this._s26X = null; this.onSubH && this.onSubH(); this.draw(); return true; }   // 2.6 info table × : hide it (same save as the settings toggle)
     const gc = this._gChip; if (gc && q.x >= gc.x && q.x <= gc.x+gc.w && q.y >= gc.y && q.y <= gc.y+gc.h){ this.infoOpen = this.infoOpen === false; this.draw(); return true; }
     const ph = this._planH; if (this.tool === "cur" && this.overlay && this.overlay.plan && this.showSig && ph && Math.abs(q.x-ph.x) < 9 && Math.abs(q.y-ph.y) < 10){ this.planDrag = true; return true; }
@@ -983,7 +1082,7 @@ Object.assign(CandleChart.prototype, {
     const t = this.tool;
     if (this.creating){            // next point of a multi-click drawing
       const c = this.creating; c.pts[c.pts.length-1] = {t:q.t, p:q.p};
-      const need = c.type === "wave" ? 6 : (c.type === "channel" || c.type === "triangle" || c.type === "pitchfork") ? 3 : 2;
+      const need = c.type === "wave" ? 6 : (c.type === "channel" || c.type === "triangle" || c.type === "pitchfork" || c.type === "fibext" || c.type === "fibchan") ? 3 : 2;
       if (c.pts.length >= need){ this.creating = null; this.sel = c; this.saveDraws(); this.setTool("cur"); if (c.type === "callout") this.openEditor(c); }
       else c.pts.push({t:q.t, p:q.p});
       this.draw(); return true;
@@ -993,7 +1092,7 @@ Object.assign(CandleChart.prototype, {
     else if (t === "brush"){ const d = {id, type:t, pts:[{t:q.t, p:q.p}]}; this.draws.push(d); this.creating = d; }
     else if (t === "hline"){ const d = {id, type:t, pts:[{t:q.t, p:q.p}]}; this.draws.push(d); this.sel = d; this.saveDraws(); this.setTool("cur"); }
     else if (t === "text"){ const d = {id, type:t, txt:"", pts:[{t:q.t, p:q.p}]}; this.draws.push(d); this.sel = d; this.setTool("cur"); this.draw(); this.openEditor(d); return true; }
-    else if (t === "trend" || t === "info" || t === "extline" || t === "ellipse" || t === "triangle" || t === "pitchfork" || t === "callout" || t === "fib" || t === "wave" || t === "rect" || t === "channel" || t === "ray" || t === "arrow" || t === "measure" || t === "prange" || t === "drange"){ const d = {id, type:t === "info" || t === "extline" ? "trend" : t, pts:[{t:q.t, p:q.p}, {t:q.t, p:q.p}]}; if (t === "info") d.info = true; if (t === "extline"){ d.extL = true; d.extR = true; } if (t === "callout") d.txt = ""; if (t === "fib") d.lv = (FIB_PRESETS[this.fibPreset] || FIB_PRESETS.Retracement).slice(); this.draws.push(d); this.creating = d; }
+    else if (t === "trend" || t === "info" || t === "extline" || t === "ellipse" || t === "triangle" || t === "pitchfork" || t === "callout" || t === "fib" || t === "fibext" || t === "fibchan" || t === "fibtime" || t === "fibfan" || t === "gannfan" || t === "gann12" || t === "regch" || t === "fibarc" || t === "fibspiral" || t === "fibspeed" || t === "gannbox" || t === "wave" || t === "rect" || t === "channel" || t === "ray" || t === "arrow" || t === "measure" || t === "prange" || t === "drange"){ const d = {id, type:t === "info" || t === "extline" ? "trend" : t, pts:[{t:q.t, p:q.p}, {t:q.t, p:q.p}]}; if (t === "info") d.info = true; if (t === "extline"){ d.extL = true; d.extR = true; } if (t === "callout") d.txt = ""; if (t === "fib") d.lv = (FIB_PRESETS[this.fibPreset] || FIB_PRESETS.Retracement).slice(); this.draws.push(d); this.creating = d; }
     else if (t === "long" || t === "short"){
       const a = this.avgRange()*1.5, dir = t === "long" ? 1 : -1, d = {id, type:t, t0:q.t, t1:q.t + this.secMs()*25, entry:q.p, stop:q.p - dir*a, tp:q.p + dir*a*2};
       this.draws.push(d); this.sel = d; this.saveDraws(); this.setTool("cur");
@@ -1015,7 +1114,7 @@ Object.assign(CandleChart.prototype, {
   },
   toolUp(e){ if (this.planDrag){ this.planDrag = false; this.onPlanLen && this.onPlanLen(this.planLen); } if (this.dragD){ if (this.dragD.changed) this.saveDraws(); this.dragD = null; }
     const c = this.creating;   // press, drag and release also draws a two-point tool (like TradingView): the release point is the end; a plain click keeps the click-click mode
-    if (c && c.type !== "brush" && c.type !== "wave" && c.type !== "channel" && c.type !== "triangle" && c.type !== "pitchfork" && c.pts.length === 2 && Math.hypot(this.tx(c.pts[1].t) - this.tx(c.pts[0].t), this.yp(c.pts[1].p) - this.yp(c.pts[0].p)) > 8){
+    if (c && c.type !== "brush" && c.type !== "wave" && c.type !== "channel" && c.type !== "triangle" && c.type !== "pitchfork" && c.type !== "fibext" && c.type !== "fibchan" && c.pts.length === 2 && Math.hypot(this.tx(c.pts[1].t) - this.tx(c.pts[0].t), this.yp(c.pts[1].p) - this.yp(c.pts[0].p)) > 8){
       const q = this.pt(e); c.pts[1] = {t:q.t, p:q.p}; this.creating = null; this.sel = c; this.saveDraws(); this.setTool("cur"); if (c.type === "callout") this.openEditor(c); this.draw(); } },
   nyMin(t){   // minutes since midnight in New York (DST-aware), cached per candle
     const m = this._ny || (this._ny = new Map()); let v = m.get(t); if (v != null) return v;
@@ -1552,6 +1651,8 @@ Object.assign(CandleChart.prototype, {
   },
   /* developing setup with NO journal trade yet: no box at all. A directional arrow at the last candle pointing at the entry level,
      a dashed entry line and the label "possible trade" with a rough minutes-to-trigger estimate (not a forecast) */
+  ovTag(){   // 2026-11-24 owner: every trade on the chart says where it comes from. The scanner overlay = "SCAN <tf> <score>/<max>"
+    const ov = this.overlay; return "SCAN "+((ov && ov.tf) || this.tf || "")+(ov && ov.score != null ? " "+ov.score+(ov.max ? "/"+ov.max : "") : ""); },
   paintPending(c, py, pl, dec, tag){
     const n = this.data.length; if (!n) return;
     const long_ = pl.dir ? pl.dir === "long" : pl.tps && pl.tps[0] > pl.entry, yE = py(pl.entry), col = long_ ? "#0ecb81" : "#f6465d";
@@ -1585,14 +1686,14 @@ Object.assign(CandleChart.prototype, {
       c.strokeStyle = "#0ecb81"; c.beginPath(); c.moveTo(x0, yT); c.lineTo(x1, yT); c.stroke();
       const lab = t.status === "tp" ? "TP ✓ "+(+t.r).toFixed(2)+"R" : t.status === "sl" ? "SL ✗ "+(+t.r).toFixed(2)+"R" : t.status === "nf" ? "no fill" : t.status === "exp" ? "expired" : "open";
       c.font = "10px sans-serif"; c.textAlign = "left"; c.fillStyle = closed ? "#848e9c" : (long_ ? "#0ecb81" : "#f6465d");
-      c.fillText((long_ ? "Long" : "Short")+" · "+lab, Math.max(x0, 0) + 4, yE - 6);
+      c.fillText("J"+(t.tfk ? " "+t.tfk : "")+" · "+(long_ ? "Long" : "Short")+" · "+lab, Math.max(x0, 0) + 4, yE - 6);   // J = journal trade (source tag, 2026-11-24)
       c.globalAlpha = 1;
     }
     c.restore();
   },
   paintSetupBox(c, py, pl, dec){
     // owner 2026-11-21: a box only for a REAL trade (the journal filled it). A chart touch alone is not a trade: arrow + "possible trade" instead
-    if (!journalFill(this.sym, pl.entry)) return this.paintPending(c, py, pl, dec);
+    if (!journalFill(this.sym, pl.entry)) return this.paintPending(c, py, pl, dec, this.ovTag());
     const n = this.data.length, sp = this.planSpan(), x0 = sp.x0, x1 = sp.x1, w = Math.max(30, x1 - x0), long_ = pl.tps && pl.tps[0] > pl.entry;
     const tp = pl.tps && pl.tps.length ? pl.tps[pl.tps.length-1] : pl.entry, yE = py(pl.entry), yS = py(pl.stop), yT = py(tp);
     c.save(); c.beginPath(); c.rect(0,0,this.PR,this.PB); c.clip();
@@ -1602,7 +1703,7 @@ Object.assign(CandleChart.prototype, {
     (pl.tps||[]).forEach((v,i) => { const y = py(v); c.strokeStyle = "rgba(14,203,129,.8)"; c.setLineDash([4,3]); c.beginPath(); c.moveTo(x0,y); c.lineTo(x1,y); c.stroke(); c.setLineDash([]); c.fillStyle = "#0ecb81"; c.textAlign = "left"; c.fillText("TP"+(i+1)+" "+v.toFixed(dec), x0+4, y + (long_ ? 8 : -8)); });
     c.strokeStyle = "rgba(246,70,93,.9)"; c.beginPath(); c.moveTo(x0,yS); c.lineTo(x1,yS); c.stroke();
     c.fillStyle = "#f6465d"; c.fillText("SL "+pl.stop.toFixed(dec), x0+4, yS + (long_ ? 8 : -8));
-    const rr = Math.abs(tp-pl.entry)/(Math.abs(pl.entry-pl.stop) || 1); c.fillStyle = "#4aa3ff"; c.fillText("✔ TRADE ENTERED · "+(long_ ? "Long" : "Short")+"  R:R "+rr.toFixed(1)+"  entry "+pl.entry.toFixed(dec), x0+4, yE - 7);
+    const rr = Math.abs(tp-pl.entry)/(Math.abs(pl.entry-pl.stop) || 1); c.fillStyle = "#4aa3ff"; c.fillText("✔ "+this.ovTag()+" · TRADE ENTERED · "+(long_ ? "Long" : "Short")+"  R:R "+rr.toFixed(1)+"  entry "+pl.entry.toFixed(dec), x0+4, yE - 7);
     c.restore();
     [[pl.entry,"Entry","#4aa3ff"],[pl.stop,"SL","#f6465d"]].concat((pl.tps||[]).map((v,i) => [v,"TP"+(i+1),"#0ecb81"])).forEach(([v,lab,col]) => { const y = py(v); if (y<0||y>this.PB) return; c.fillStyle = col; c.fillRect((this.W-this.axw)+1, y-7, this.axw-2, 14); c.fillStyle = "#000"; c.textAlign = "left"; c.fillText(lab+" "+v.toFixed(dec), (this.W-this.axw)+3, y); });
   },
@@ -1639,7 +1740,7 @@ Object.assign(CandleChart.prototype, {
     this.editor = {d, box};
     const NAMES = {trend:Lg("Trend line","خط اتجاه"), hline:Lg("Horizontal line","خط أفقي"), vline:Lg("Vertical line","خط رأسي"), ray:Lg("Ray","شعاع"), arrow:Lg("Arrow","سهم"), rect:Lg("Rectangle","مستطيل"),
       channel:Lg("Channel","قناة"), text:Lg("Text note","ملاحظة نصية"), fib:Lg("Fibonacci","فيبوناتشي"), wave:Lg("Elliott wave","موجات إليوت"), measure:Lg("Measure","قياس"), prange:Lg("Price range","مدى سعر"),
-      drange:Lg("Date range","مدى زمن"), brush:Lg("Brush","فرشاة"), ellipse:Lg("Ellipse","قطع ناقص"), triangle:Lg("Triangle","مثلث"), pitchfork:Lg("Andrews pitchfork","شوكة أندروز"), callout:Lg("Callout","تعليق"), plabel:Lg("Price label","علامة سعر"), arrup:Lg("Arrow up","سهم لأعلى"), arrdn:Lg("Arrow down","سهم لأسفل"), flag:Lg("Flag","علم"), cross:Lg("Cross line","خط متقاطع"), long:Lg("Long position","صفقة شراء"), short:Lg("Short position","صفقة بيع")};
+      drange:Lg("Date range","مدى زمن"), brush:Lg("Brush","فرشاة"), ellipse:Lg("Ellipse","قطع ناقص"), triangle:Lg("Triangle","مثلث"), pitchfork:Lg("Andrews pitchfork","شوكة أندروز"), fibext:Lg("Fib extension (3 points)","امتداد فيبوناتشي (3 نقاط)"), fibchan:Lg("Fib channel","قناة فيبوناتشي"), fibtime:Lg("Fib time zones","مناطق فيبوناتشي الزمنية"), fibfan:Lg("Fib fan","مروحة فيبوناتشي"), gannfan:Lg("Gann fan","مروحة جان"), gann12:Lg("Gann square of 12","مربع جان 12"), regch:Lg("Regression channel","قناة الانحدار"), fibarc:Lg("Fib arcs","أقواس فيبوناتشي"), fibspiral:Lg("Fib spiral","حلزون فيبوناتشي"), fibspeed:Lg("Fib speed resistance fan","مروحة سرعة فيبوناتشي"), gannbox:Lg("Gann box","صندوق جان"), callout:Lg("Callout","تعليق"), plabel:Lg("Price label","علامة سعر"), arrup:Lg("Arrow up","سهم لأعلى"), arrdn:Lg("Arrow down","سهم لأسفل"), flag:Lg("Flag","علم"), cross:Lg("Cross line","خط متقاطع"), long:Lg("Long position","صفقة شراء"), short:Lg("Short position","صفقة بيع")};
     const head = el("div", "dph"); head.append(el("b", null, NAMES[d.type] || d.type)); const xb = el("button", null, "✕"); xb.title = Lg("close","إغلاق"); xb.onclick = () => this.closeEditor(); head.append(xb); box.append(head);
     const row = (label, ...kids) => { const r = el("div", "dpr"); r.append(el("span", null, label)); kids.forEach(k => r.append(k)); box.append(r); return r; };
     const color = (get, put, def) => { const ci = el("input"); ci.type = "color"; ci.value = get() || def; ci.oninput = () => set(() => put(ci.value)); return ci; };
@@ -1673,6 +1774,22 @@ Object.assign(CandleChart.prototype, {
         const ex = el("div"); ex.style.cssText = "display:flex;gap:4px;align-items:center;white-space:nowrap"; ex.append(l, el("span", null, Lg("left","يسار")), r, el("span", null, Lg("right","يمين")));
         ex.querySelectorAll("span").forEach(z => { z.style.minWidth = "0"; z.style.margin = "0 6px 0 0"; });
         row(Lg("Extend","تمديد"), ex);
+      }
+      const FDEF = {fib:FIB_PRESETS.Retracement, fibext:[0,.382,.618,1,1.272,1.618,2,2.618], fibchan:[0,.618,1,1.618,2.618], fibfan:[0,.382,.5,.618], fibarc:[.382,.5,.618,1], fibspeed:[.382,.5,.618], fibtime:[0,1,2,3,5,8,13,21,34,55,89]};
+      if (FDEF[d.type]){   // Fibonacci options: own levels (comma list), labels, extend left
+        const li = el("input"); li.type = "text"; li.value = (d.lv || FDEF[d.type]).join(", "); li.style.width = "150px"; li.onkeydown = e => e.stopPropagation();
+        li.onchange = () => set(() => { const v = li.value.split(/[\s,;]+/).filter(x => x !== "").map(Number).filter(x => isFinite(x)); if (v.length) d.lv = v; else delete d.lv; });
+        const rs = el("button", null, Lg("reset","افتراضي")); rs.onclick = () => { set(() => { delete d.lv; }); li.value = FDEF[d.type].join(", "); };
+        row(Lg("Levels","المستويات"), li, rs);
+        if (d.type === "fib"){
+          const lm = el("select"); [["both", Lg("level + price","النسبة + السعر")], ["price", Lg("price","السعر")], ["pct", Lg("percent","نسبة %")]].forEach(([k, t]) => { const o = el("option", null, t); o.value = k; lm.append(o); });
+          lm.value = d.lm || "both"; lm.onchange = () => set(() => { d.lm = lm.value; }); row(Lg("Label","العنوان"), lm);
+          const xl = el("input"); xl.type = "checkbox"; xl.checked = !!d.extL; xl.onchange = () => set(() => { d.extL = xl.checked; }); row(Lg("Extend left","تمديد لليسار"), xl);
+        }
+      }
+      if (d.type === "pitchfork"){
+        const pm = el("select"); [["", Lg("Andrews","أندروز")], ["schiff", Lg("Schiff","شيف")], ["mod", Lg("Modified Schiff","شيف معدّل")]].forEach(([k, t]) => { const o = el("option", null, t); o.value = k; pm.append(o); });
+        pm.value = d.pfm || ""; pm.onchange = () => set(() => { if (pm.value) d.pfm = pm.value; else delete d.pfm; }); row(Lg("Type","النوع"), pm);
       }
       if (["trend", "measure", "prange", "drange", "hline", "wave", "fib"].includes(d.type)){
         const lb = el("input"); lb.type = "checkbox"; lb.checked = !d.noLbl; lb.onchange = () => set(() => { d.noLbl = !lb.checked; });
@@ -1773,9 +1890,10 @@ Object.assign(CandleChart.prototype, {
       } else if (d.type === "triangle"){
         const tg = d.color || "#ff9800"; c.beginPath(); hs.forEach((h, i) => i ? c.lineTo(h.x,h.y) : c.moveTo(h.x,h.y)); c.closePath();
         c.fillStyle = this.fillOf(d, tg, "24", "rgba(255,152,0,.14)"); c.fill(); c.strokeStyle = tg; c.lineWidth = d.w || 1.2; c.setLineDash(this.dashOf(d)); c.stroke(); c.setLineDash([]);
+      } else if (["fibext","fibchan","fibtime","fibfan","gannfan","gann12","regch","fibarc","fibspiral","fibspeed","gannbox"].includes(d.type)){ this.paintFibTool(c, d, hs, dec, lab);
       } else if (d.type === "pitchfork"){
         const pc = d.color || "#b57cff"; c.strokeStyle = pc; c.lineWidth = d.w || 1.3; c.setLineDash(this.dashOf(d)); c.beginPath();
-        if (hs.length < 3){ c.moveTo(hs[0].x,hs[0].y); c.lineTo(hs[1].x,hs[1].y); } else this.pfLines(hs).forEach(l => { c.moveTo(l[0],l[1]); c.lineTo(l[2],l[3]); });
+        if (hs.length < 3){ c.moveTo(hs[0].x,hs[0].y); c.lineTo(hs[1].x,hs[1].y); } else this.pfLines(hs, d.pfm).forEach(l => { c.moveTo(l[0],l[1]); c.lineTo(l[2],l[3]); });
         c.stroke(); if (hs.length > 2){ c.setLineDash([4,3]); c.lineWidth = 1; c.beginPath(); c.moveTo(hs[1].x,hs[1].y); c.lineTo(hs[2].x,hs[2].y); c.stroke(); } c.setLineDash([]);
       } else if (d.type === "callout"){
         const fs = d.fs || 11, lines = String(d.txt || (this.editor && this.editor.d === d ? " " : "Note")).split("\n"), cc = d.color || "#f0b90b"; c.font = fs+"px sans-serif"; c.textAlign = "left";
@@ -1798,10 +1916,10 @@ Object.assign(CandleChart.prototype, {
         hs.forEach((h,i) => { const up = i === 0 ? (hs[1] ? hs[1].y > h.y : true) : (hs[i-1].y > h.y); const lo = i % 2 === 0;
           c.fillStyle = wc; c.beginPath(); c.arc(h.x,h.y,3,0,6.3); c.fill(); lab(String(i), h.x-4, h.y + (up ? 10 : -10), wc); });
       } else if (d.type === "fib"){
-        const a = d.pts[0], b = d.pts[1], xs = Math.min(hs[0].x, hs[1].x), cols = ["#848e9c","#f6465d","#ff9800","#0ecb81","#26c6da","#4aa3ff","#a855f7","#f0b90b"];
+        const a = d.pts[0], b = d.pts[1], xs = d.extL ? 0 : Math.min(hs[0].x, hs[1].x), cols = ["#848e9c","#f6465d","#ff9800","#0ecb81","#26c6da","#4aa3ff","#a855f7","#f0b90b"];
         (d.lv || FIB_PRESETS.Retracement).forEach((L,i) => {
           const pr = b.p - (b.p-a.p)*L, y = this.yp(pr); const col = d.color || (L < 0 ? "#0ecb81" : L > 1 ? "#f6465d" : cols[i % cols.length]); c.strokeStyle = col; c.lineWidth = d.w || 1; c.beginPath(); c.moveTo(xs,y); c.lineTo(this.PR,y); c.stroke();
-          lab(L+"  "+pr.toFixed(dec), xs+3, y-8, col);
+          lab(d.lm === "price" ? pr.toFixed(dec) : d.lm === "pct" ? (L*100).toFixed(1)+"%" : L+"  "+pr.toFixed(dec), xs+3, y-8, col);
         });
         c.lineWidth = 1.5; c.strokeStyle = "rgba(234,236,239,.35)"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(hs[0].x,hs[0].y); c.lineTo(hs[1].x,hs[1].y); c.stroke(); c.setLineDash([]);
       } else if (d.type === "long" || d.type === "short"){

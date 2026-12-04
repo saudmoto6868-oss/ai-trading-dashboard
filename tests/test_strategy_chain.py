@@ -66,6 +66,7 @@ assert all("stop" in e and "mirror" in e for e in ev), "real walk events carry t
 md0 = sl.report(rows, conf, cfl, {"built": 0, "symbols": ["X"], "tfs": ["1h"]}); assert "## Stop study" in md0 and "*STOP*" not in md0.split("## Stop study")[0], "stop rows leaked into detector tables"
 md = sl.report(rows, conf, cfl, {"built": 0, "symbols": ["X"], "tfs": ["1h"]})
 assert "## Chain grades" in md and "*CHAIN*" not in md.split("## Chain grades")[0], "chain rows leaked into detector tables"
+assert "IS net (n)" in md and "OOS net (n)" in md and "passes?" in md, "detector evidence fields missing from report"
 print("ok strategy chain", len(ev), "events")
 
 

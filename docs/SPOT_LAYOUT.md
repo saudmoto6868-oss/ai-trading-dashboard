@@ -38,3 +38,4 @@ collapsed sections. Target screen: **1440 x 900**. Screenshots at deviceScaleFac
 - Checklist and sizing from `modules/spot_checklist.py` are now shown in `_show_plan()` under a collapsed pre-trade checklist. The key view remains compact; the full plan lives in its own tab.
 
 - 2026-12-04: renderers now take only the brain result, filter horizon cards/charts/setups to requested skills, and omit unrelated daily-forecast imports. Current 1440×900 / 1440×620 Playwright recheck is still pending.
+- 2026-12-04 (Spot chart tab): replaced the six legacy `st.metric` plan values with a compact responsive HTML strip using the existing `spot_plan.plan()` output: historical close clearly labelled, action + school score, buy ladder, first target, weekly invalidation, and 1D/1W/1M data availability. No live quote is implied; the combination remains not evidence. Synthetic renderer test added; no browser screenshot or CI run yet.

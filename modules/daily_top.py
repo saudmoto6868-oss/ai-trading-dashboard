@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
+
 CALM_ER = 0.25          # efficiency ratio (20 bars of the 1H chart) below this = choppy
 ATR_PCT_Q = 0.75        # ATR % above this quantile of the universe = jumpy
 
@@ -35,31 +36,51 @@ def _smt_side(sym, direction, smt_events):
     return n
 
 
-def school_calls_for(fetch, symbols, tf: str = "1d", now_utc=None) -> dict:
-    """Daily school calls use only candles whose full 24-hour interval has elapsed.
+def _closed_daily_frame(df, now_utc=None):
+    """Keep only UTC daily candles whose full 24-hour interval has elapsed.
 
-    Feed timestamps are candle-open times. Requiring open + 24h <= now is
-    deliberately conservative for session-based daily feeds: it may delay a
-    call, but it cannot turn an intraday, still-forming daily candle into a
-    supposedly final daily signal. A missing/unparseable timestamp fails closed.
+    market_cache returns candle OPEN times. The last row is often the live
+    daily candle, so passing it into candle/Gann calls would make a supposedly
+    daily signal change intraday. If timestamps are unavailable or invalid,
+    fail closed rather than treating an unknown candle as confirmed.
     """
+    if df is None or len(df) == 0:
+        return None
     import pandas as pd
-    from modules import school_calls
+
+    if "time" in df.columns:
+        starts = pd.to_datetime(df["time"], utc=True, errors="coerce")
+    elif isinstance(df.index, pd.DatetimeIndex):
+        starts = pd.to_datetime(df.index, utc=True, errors="coerce")
+    else:
+        return None
 
     now = pd.Timestamp.now(tz="UTC") if now_utc is None else pd.Timestamp(now_utc)
-    now = now.tz_localize("UTC") if now.tzinfo is None else now.tz_convert("UTC")
+    if now.tzinfo is None:
+        now = now.tz_localize("UTC")
+    else:
+        now = now.tz_convert("UTC")
+    closed = starts.notna() & ((starts + pd.Timedelta(days=1)) <= now)
+    out = df.loc[closed].copy()
+    return out if len(out) else None
+
+
+def school_calls_for(fetch, symbols, tf: str = "1d", now_utc=None) -> dict:
+    """{symbol: {school: call}} from closed daily candles only.
+
+    The daily bar must have a valid open timestamp and its full 24-hour
+    interval must have elapsed. Unknown timestamps are skipped to prevent
+    intraday repainting. One symbol/school failing never stops the others.
+    """
+    from modules import school_calls
     out = {}
     for s in symbols:
         try:
-            df = fetch(s, tf)
-            if df is None or len(df) < 60 or "time" not in df:
-                continue
-            times = pd.to_datetime(df["time"], utc=True, errors="coerce")
-            closed = df.loc[times + pd.Timedelta(days=1) <= now]
-            if len(closed) < 60:
+            df = _closed_daily_frame(fetch(s, tf), now_utc=now_utc)
+            if df is None or len(df) < 60:
                 continue
             rows = [{"o": float(o), "h": float(h), "l": float(lo), "c": float(c)} for o, h, lo, c in
-                    zip(closed["open"] if "open" in closed else closed["close"], closed["high"], closed["low"], closed["close"])]
+                    zip(df["open"] if "open" in df else df["close"], df["high"], df["low"], df["close"])]
             got = {k: v for k, v in school_calls.calls(rows[-200:]).items() if v}
             if got:
                 out[s] = got

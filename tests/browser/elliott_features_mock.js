@@ -41,6 +41,14 @@ const { chromium } = require('playwright');
   console.log('scenarios', JSON.stringify(scen));
   if (!(scen.rows >= 2 && scen.hist >= 1 && scen.bx >= 1 && scen.closed)) errs.push('scenarios table / history shapes / x close failed');
   const gctx = await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart' && q.chart && q.chart.data.length).chart; ch.ichOn = true; ch.supOn = true; ch.calcEma(); const o = Guide.schoolsCtx(ch), L = ch.data[ch.data.length-1], keep = {...L}; L.h = L.h * 1.2; L.l = L.l * 0.8; L.c = L.l; const o2 = Guide.schoolsCtx(ch); Object.assign(L, keep); o.same_after_forming_change = JSON.stringify([o.school_trades, o.candles_last_bar, o.chart_patterns, o.harmonic]) === JSON.stringify([o2.school_trades, o2.candles_last_bar, o2.chart_patterns, o2.harmonic]); ch.ichOn = false; ch.supOn = false; return o; });
+  const pal = await p.evaluate(() => new Promise(res => { const ch = Ws.panels.find(q => q.type === 'chart' && q.chart && q.chart.data.length).chart;
+    const real = ch.patScan(), L = ch.data[ch.data.length-1], keep = {...L}; L.h *= 1.3; L.l *= 0.7; L.c = L.l; const same = JSON.stringify(ch.patScan()) === JSON.stringify(real); Object.assign(L, keep);   // the forming bar never changes the hits
+    const scan = ch.patScan; ch.patScan = () => [{id:'cdl', school:'Candles', name:'Hammer', dir:'buy', why:''}, {id:'ew', school:'Elliott', name:'zigzag', dir:null, why:''}];
+    ch.palertOn = true; ch._paKey = null; ch.paint(); const b = ch._paBox, shown = !!b && b.style.display !== 'none', blink = shown && b.querySelector('.palb').classList.contains('blink');
+    b.querySelector('.palb').click(); const rows = b.querySelectorAll('.palr').length; b.querySelector('.palall').click(); const on = !!(ch.indInfo('cdl') || {}).on && !!(ch.indInfo('ew') || {}).on;
+    ch.palertOn = false; ch.paint(); const off = b.style.display === 'none'; ch.patScan = scan; ch.palertOn = true; ch._paKey = null; res({real: real.length, same, shown, blink, rows, on, off}); }));
+  console.log('pattern alert', JSON.stringify(pal));
+  if (!(pal.same && pal.shown && pal.blink && pal.rows === 2 && pal.on && pal.off)) errs.push('pattern alert light failed');
   console.log('guide schools ctx', JSON.stringify(gctx).slice(0, 400));
   if (!(gctx.elliott && gctx.elliott.scenarios.length && gctx.trend_tools && gctx.trend_tools.ichimoku && gctx.trend_tools.supertrend && gctx.note && gctx.same_after_forming_change)) errs.push('guide schools context missing');
   console.log('X toggles', off === false && on === true ? 'ok' : 'FAIL', 'errors', errs.length, errs.slice(0, 3).join(' | '));

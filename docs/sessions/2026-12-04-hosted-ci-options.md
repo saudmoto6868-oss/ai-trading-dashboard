@@ -41,3 +41,11 @@ Find more than one free online CI option for the private GitLab repository, so t
 - Config files were authored but not yet executed on any provider.
 - No real hosted CI run has passed.
 - No provider account was connected.
+
+
+## Merge completed
+- MR !92 merged to main at 2026-12-04 02:09:33 UTC.
+- Merge commit: `ba62ac68a9680d0cd99d55f3b3a3a0de4c5e77e9`.
+- Provider templates and central matrix are now on main.
+- GitLab MR pipeline was blocked before runner start by `ci_quota_exceeded`; no test result was produced.
+- External providers remain inactive pending owner OAuth/account authorization.

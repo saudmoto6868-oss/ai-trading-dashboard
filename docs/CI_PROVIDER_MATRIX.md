@@ -98,3 +98,12 @@ The previous GitLab MR pipeline was rejected before any job started with `ci_quo
 - GitLab compute minutes: https://docs.gitlab.com/ci/pipelines/compute_minutes/
 - Harness pricing: https://www.harness.io/pricing/
 - Azure hosted agents: https://learn.microsoft.com/en-us/vsts/pipelines/agents/hosted?view=vsts
+
+
+## Merge status — 2026-12-04
+
+MR !92 was merged into `main` at 02:09:33 UTC. Merge commit: `ba62ac68a9680d0cd99d55f3b3a3a0de4c5e77e9`.
+
+The MR pipeline could not start its four jobs because the GitLab namespace compute quota was exhausted (`ci_quota_exceeded`; no runner started). This is not a passing test run. The provider configs are now on `main`, but remain dormant until the owner authorizes a provider account connection and creates/enables its trigger.
+
+**Immediate next step:** connect CircleCI to the private GitLab project and run the first hosted job. The same shared hard-gate script is ready for the other providers.

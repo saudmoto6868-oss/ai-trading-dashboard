@@ -79,8 +79,8 @@ srows = L.load(tmp2)
 assert {r["id"] for r in srows} == {"ew_w2", "cl_death"} and {r["verdict"] for r in srows} == {"buy", "sell"}
 sc = L.score(srows, {"GOLD": bars(T0 + timedelta(days=1), [100] * 60)}, now=T0 + timedelta(days=200))
 assert {r["id"] for r in sc} == {"ew_w2", "cl_death"}
-assert set(L.summary(sc)) == {"ew_w2", "cl_death"}
-assert L.summary(sc)["ew_w2"]["n"] == 1
+assert set(L.summary(sc)) == {"ew_w2|1w", "cl_death|1d"}
+assert L.summary(sc)["ew_w2|1w"]["n"] == 1
 
 # 10. stability: a group that keeps its sign in both halves 'holds'; a sign flip 'flips'; too few rows 'not yet'
 hold = [{"id": "x", "time": (T0 + timedelta(days=i)).isoformat(), "ret": 0.01 + 0.001 * i} for i in range(24)]
@@ -88,4 +88,12 @@ flip = [{"id": "y", "time": (T0 + timedelta(days=i)).isoformat(), "ret": (0.02 i
 few = [{"id": "z", "time": (T0 + timedelta(days=i)).isoformat(), "ret": 0.01} for i in range(5)]
 st = L.stability(hold + flip + few)
 assert st == {"x": "holds", "y": "flips", "z": "not yet"}, st
+
+# The same detector on different chart timeframes must not share an evidence bucket.
+mixed = [{"id": "same_detector", "horizon": "1d", "time": (T0 + timedelta(days=i)).isoformat(), "ret": 0.01}
+         for i in range(30)] + [{"id": "same_detector", "horizon": "1w", "time": (T0 + timedelta(days=i)).isoformat(), "ret": -0.01}
+                                for i in range(30)]
+assert set(L.summary(mixed)) == {"same_detector|1d", "same_detector|1w"}
+assert set(L.stability(mixed)) == {"same_detector|1d", "same_detector|1w"}
+
 print("test_spot_learn OK")

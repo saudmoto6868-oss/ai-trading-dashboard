@@ -1,6 +1,6 @@
 # H3 - 2.6 zone classifier (research spec)
 
-Status: research only. No edge is claimed. Not merged to main.
+Status: research only. No edge is claimed. Merged to main via MR !93; band follow-up on this branch.
 
 ## Definition
 For each confirmed impulse leg with range R:
@@ -22,7 +22,7 @@ The same division gives both zones; which one is relevant depends on state and H
 - Noise filter: R >= 1.5 x ATR(14) at confirmation.
 - HTF trend: SMA50 vs SMA200 on closed bars; FLAT blocks agreement.
 - Invalidation: any later close beyond the leg start.
-- Zone band (not implemented yet): +/- 0.1 x ATR around each level.
+- Zone band: +/- 0.1 x ATR around each level (field `band`).
 
 ## Unknown (creator rules)
 The creator's exact rules are UNKNOWN. The video transcript is partly unclear on anchor direction and reversal definition. Do not treat the video as a specification.

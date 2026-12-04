@@ -1,0 +1,35 @@
+name: Structural stop test
+
+on:
+  workflow_dispatch: {}          # manual only; not scheduled
+
+permissions:
+  contents: write                # commits STOP_STRUCT.md + data/stop_struct.json
+
+concurrency:
+  group: stop-struct
+  cancel-in-progress: false
+
+jobs:
+  stop-struct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install pandas numpy requests
+      - name: Structural stop vs fixed stop, four markets, train / test halves
+        run: python scripts/stop_struct_test.py
+      - name: Commit the results
+        run: |
+          git config user.name "strategy-lab bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -f STOP_STRUCT.md data/stop_struct.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Structural stop test results $(date -u +%F)"
+          TARGET="${GITHUB_REF_NAME:-main}"
+          ok=0; for i in 1 2 3; do git pull --rebase -X theirs origin "$TARGET" && git push origin HEAD:"$TARGET" && { ok=1; break; }; git rebase --abort 2>/dev/null || true; sleep 5; done
+          [ "$ok" = 1 ] || { echo "results NOT pushed"; exit 1; }

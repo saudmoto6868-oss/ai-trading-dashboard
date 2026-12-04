@@ -9,6 +9,7 @@ os.environ["SIGNAL_LEDGER_PATH"] = os.path.join(tempfile.mkdtemp(), "s.json")
 from modules import system_check as SC  # noqa: E402
 from modules import gh_store as G  # noqa: E402
 from modules import taker_flow as T  # noqa: E402
+from modules import page_bg as PB  # noqa: E402
 
 # GitHub store
 os.environ["DATA_STORE_TOKEN"] = ""
@@ -70,8 +71,20 @@ assert SC.check_taker()["ok"] is None
 T._CACHE.update(err="BTC SPOT 5m: HTTPError: 403")
 assert SC.check_taker()["ok"] is False and "403" in SC.check_taker()["detail"]
 import time  # noqa: E402
+T._CACHE.update(ok_t=time.time(), tried=24, got=20, err="ETH SPOT 1D: HTTPError: 429")
+r = SC.check_taker()
+assert r["ok"] is False and "20 من 24" in r["detail"], r
 T._CACHE.update(ok_t=time.time(), tried=24, got=24, err="")
 assert SC.check_taker()["ok"] is True and "24 من 24" in SC.check_taker()["detail"]
+
+# a completed scan with errors must not be shown as fully healthy
+old_scan = PB._scan_store
+PB._scan_store = lambda: {"payload": {"built": time.time(), "errs": ["OKX timeout", "Yahoo 429"]}}
+r = SC.check_scan()
+assert r["ok"] is False and "2 خطأ" in r["detail"], r
+PB._scan_store = lambda: {"payload": {"built": time.time(), "errs": []}}
+assert SC.check_scan()["ok"] is True
+PB._scan_store = old_scan
 
 # all together never raises, one row per check
 rows = SC.run(get=lambda u: Resp({"ok": True, "symbols": []}), gh_req=gh())

@@ -1175,7 +1175,7 @@ def _tab_chart(d, cr) -> None:
         pl = {}
     if pl.get("ok"):
         from modules import spot_plan_strip_view
-        st.iframe(spot_plan_strip_view.render(pl, asset), height=178, scrolling=False, height=178, alt="Spot plan strip")
+        st.iframe(spot_plan_strip_view.render(pl, asset), height=178, scrolling=False, alt="Spot plan strip")
     else:
         st.caption(T("Plan strip unavailable (data feed).", "شريط الخطة مش متاح (مصدر البيانات)."))
     st.markdown("**" + T(f"Live setups on {asset} (every school, with the lab verdict)", f"الإشارات الحية على {asset} (كل المدارس، مع حكم المعمل)") + "**")

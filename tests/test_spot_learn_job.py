@@ -83,10 +83,12 @@ def main():
     assert bl[1]["close"] == 2.5
     ok += 1
     # Explicit round-trip costs flow through the daily cycle and report net metrics.
+    # Record at T0 first; then score only after future bars have matured.
     with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "costed.jsonl"
+        J.cycle([brain()], p, {}, now=T0)
         far = {"GOLD": daily_bars(T0 + timedelta(days=1), [100 + (i % 7) for i in range(400)])}
-        r = J.cycle([brain()], Path(d) / "costed.jsonl", far,
-                    now=T0 + timedelta(days=400), cost_bps=25)
+        r = J.cycle([], p, far, now=T0 + timedelta(days=400), cost_bps=25)
         assert r["cost_bps"] == 25
         assert r["scored"] == 3 and all(x["costs_known"] for x in r["summary"].values()), r
         assert "تكلفة ذهاب وعودة مفترضة: 25" in r["text"]

@@ -1,48 +1,80 @@
-"""Our own order-flow measurements (not a copy of any vendor's indicator).
+"""Independent, auditable order-flow measurements for 6868 X.
 
-Everything here is a heuristic written for this dashboard. Each output carries
-its inputs so the numbers can be checked and measured later in the strategy lab.
-Strength values are percentages of the data inside the window, not win odds.
-
-Inputs
-------
-trades  : DataFrame with columns ts (seconds), price (float), size (float),
-          side ('buy' = aggressor bought, 'sell' = aggressor sold).
-candles : DataFrame with columns ts, open, high, low, close, volume (index order = time).
+These are descriptive heuristics, not trade signals or probabilities. The
+module consumes executed prints and OHLCV candles; it does not alter Footprint
+or the Workspace rendering pipeline.
 """
 from __future__ import annotations
 
 import math
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
 
-def volume_profile(trades: pd.DataFrame, tick: float, big_mult: float = 3.0) -> dict:
-    """Volume and delta per price bin, plus the 'big' bins.
+TRADE_COLUMNS = {"ts", "price", "size", "side"}
+CANDLE_COLUMNS = {"open", "high", "low", "close", "volume"}
 
-    A bin is big when its volume >= big_mult x the median non-zero bin volume.
-    Returns POC (highest-volume bin price), total volume, per-bin rows and the big bins.
-    """
-    if trades.empty or tick <= 0:
+
+def _require_columns(frame: pd.DataFrame, required: set[str], label: str) -> None:
+    missing = required.difference(frame.columns)
+    if missing:
+        raise ValueError(f"{label} missing columns: {', '.join(sorted(missing))}")
+
+
+def _positive(value: float, name: str) -> float:
+    value = float(value)
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError(f"{name} must be a finite positive number")
+    return value
+
+
+def _clean_trades(trades: pd.DataFrame) -> pd.DataFrame:
+    _require_columns(trades, TRADE_COLUMNS, "trades")
+    if trades.empty:
+        return trades.copy()
+    t = trades.copy()
+    for col in ("ts", "price", "size"):
+        t[col] = pd.to_numeric(t[col], errors="coerce")
+    t["side"] = t["side"].astype(str).str.lower()
+    valid = (
+        np.isfinite(t[["ts", "price", "size"]]).all(axis=1)
+        & (t["price"] > 0)
+        & (t["size"] > 0)
+        & t["side"].isin(("buy", "sell"))
+    )
+    return t.loc[valid].sort_values("ts").reset_index(drop=True)
+
+
+def volume_profile(trades: pd.DataFrame, tick: float, big_mult: float = 3.0) -> dict:
+    """Aggregate executed volume and signed delta into tick-sized price bins."""
+    tick = _positive(tick, "tick")
+    big_mult = _positive(big_mult, "big_mult")
+    t = _clean_trades(trades)
+    if t.empty:
         return {"poc": None, "total": 0.0, "bins": [], "big": []}
-    px = np.round(trades["price"].to_numpy() / tick) * tick
-    sz = trades["size"].to_numpy(dtype=float)
-    sgn = np.where(trades["side"].to_numpy() == "buy", 1.0, -1.0)
+
+    px = np.floor(t["price"].to_numpy(dtype=float) / tick + 0.5) * tick
+    sz = t["size"].to_numpy(dtype=float)
+    sgn = np.where(t["side"].to_numpy() == "buy", 1.0, -1.0)
     df = pd.DataFrame({"px": px, "vol": sz, "delta": sz * sgn})
-    g = df.groupby("px").agg(vol=("vol", "sum"), delta=("delta", "sum")).reset_index()
-    med = float(g["vol"][g["vol"] > 0].median()) if (g["vol"] > 0).any() else 0.0
-    g["big"] = g["vol"] >= big_mult * med if med > 0 else False
-    poc = float(g.loc[g["vol"].idxmax(), "px"])
+    grouped = df.groupby("px", sort=True).agg(
+        vol=("vol", "sum"), delta=("delta", "sum")
+    ).reset_index()
+    median = float(grouped.loc[grouped["vol"] > 0, "vol"].median())
+    grouped["big"] = grouped["vol"] >= big_mult * median
+    # idxmax is deterministic because bins are sorted ascending (lowest wins ties).
+    poc = float(grouped.loc[grouped["vol"].idxmax(), "px"])
     bins = [
         {"price": float(r.px), "vol": float(r.vol), "delta": float(r.delta), "big": bool(r.big)}
-        for r in g.itertuples()
+        for r in grouped.itertuples()
     ]
     return {
         "poc": poc,
-        "total": float(g["vol"].sum()),
+        "total": float(grouped["vol"].sum()),
         "bins": bins,
-        "big": [b for b in bins if b["big"]],
+        "big": [row for row in bins if row["big"]],
     }
 
 
@@ -54,148 +86,195 @@ def absorption_events(
     min_prints: int = 4,
     tick: float = 0.01,
 ) -> list[dict]:
-    """Heavy volume at one price while the window barely moved.
+    """Find heavy one-price trading in a low-range, non-overlapping time window.
 
-    Per window (window_s seconds, non-overlapping):
-      - level = price bin with the most volume in the window;
-      - it counts only if level volume >= vol_mult x median bin volume in the window,
-        the window range <= range_pct % of price, and there are >= min_prints prints;
-      - strength_pct = level volume / window volume x 100 (share of the window
-        traded at that one price);
-      - side: the aggressor side that was absorbed. If sells dominate the level
-        and price did not fall, buyers absorbed them ('bullish absorption'); if buys
-        dominate and price did not rise, 'bearish absorption'.
+    strength_pct is that level's share of window volume, never a win probability.
+    Aggressor direction is only a candidate interpretation; "unclear" is retained
+    whenever prints and price progress do not support a directional reading.
     """
-    if trades.empty:
+    window_s = _positive(window_s, "window_s")
+    vol_mult = _positive(vol_mult, "vol_mult")
+    range_pct = _positive(range_pct, "range_pct")
+    tick = _positive(tick, "tick")
+    if isinstance(min_prints, bool) or int(min_prints) != min_prints or min_prints < 1:
+        raise ValueError("min_prints must be a positive integer")
+
+    t = _clean_trades(trades)
+    if t.empty:
         return []
-    t = trades.sort_values("ts").copy()
-    t["bucket"] = np.floor(t["ts"].to_numpy() / window_s).astype(np.int64)
+    t["bucket"] = np.floor(t["ts"].to_numpy(dtype=float) / window_s).astype(np.int64)
     out: list[dict] = []
-    for b, w in t.groupby("bucket", sort=True):
-        if len(w) < min_prints:
+    for bucket, window in t.groupby("bucket", sort=True):
+        if len(window) < min_prints:
             continue
-        hi, lo = float(w["price"].max()), float(w["price"].min())
-        mid = (hi + lo) / 2
-        if mid <= 0 or (hi - lo) / mid * 100 > range_pct:
+        high, low = float(window["price"].max()), float(window["price"].min())
+        mid = (high + low) / 2
+        if mid <= 0 or (high - low) / mid * 100 > range_pct:
             continue
-        w = w.assign(px=np.round(w["price"].to_numpy() / tick) * tick)
-        lv = w.groupby("px")["size"].sum()
-        if lv.empty or lv.max() <= 0:
+        window = window.assign(
+            px=np.floor(window["price"].to_numpy(dtype=float) / tick + 0.5) * tick
+        )
+        level_volume = window.groupby("px")["size"].sum()
+        if level_volume.empty or float(level_volume.max()) <= 0:
             continue
-        med = float(lv.median())
-        if med <= 0 or lv.max() < vol_mult * med:
+        median = float(level_volume.median())
+        if median <= 0 or float(level_volume.max()) < vol_mult * median:
             continue
-        level = float(lv.idxmax())
-        at = w[w["px"] == level]
-        buy = float(at.loc[at["side"] == "buy", "size"].sum())
-        sell = float(at.loc[at["side"] == "sell", "size"].sum())
-        total = float(w["size"].sum())
-        first, last = float(w["price"].iloc[0]), float(w["price"].iloc[-1])
+
+        level = float(level_volume.idxmax())
+        at_level = window[window["px"] == level]
+        buy = float(at_level.loc[at_level["side"] == "buy", "size"].sum())
+        sell = float(at_level.loc[at_level["side"] == "sell", "size"].sum())
+        total = float(window["size"].sum())
+        first, last = float(window["price"].iloc[0]), float(window["price"].iloc[-1])
         if sell > buy and last >= first:
-            side = "bullish"  # sells hit a level, price held
+            side = "bullish"
         elif buy > sell and last <= first:
-            side = "bearish"  # buys hit a level, price did not rise
+            side = "bearish"
         else:
             side = "unclear"
         out.append({
-            "ts": float(b * window_s),
+            "ts": float(bucket * window_s),
             "level": level,
-            "strength_pct": round(100 * float(lv.max()) / total, 2) if total > 0 else 0.0,
-            "ratio_vs_median": round(float(lv.max()) / med, 2),
+            "strength_pct": round(100 * float(level_volume.max()) / total, 2) if total > 0 else 0.0,
+            "ratio_vs_median": round(float(level_volume.max()) / median, 2),
             "side": side,
-            "range_pct": round((hi - lo) / mid * 100, 4),
-            "prints": int(len(w)),
+            "range_pct": round((high - low) / mid * 100, 4),
+            "prints": int(len(window)),
         })
     return out
 
 
-def order_blocks(candles: pd.DataFrame, atr_n: int = 14, impulse_atr: float = 1.5,
-                 break_n: int = 10, rank_n: int = 100) -> list[dict]:
-    """Last opposite candle before an impulse that breaks the recent high/low.
+def order_blocks(
+    candles: pd.DataFrame,
+    atr_n: int = 14,
+    impulse_atr: float = 1.5,
+    break_n: int = 10,
+    rank_n: int = 100,
+) -> list[dict]:
+    """Find the last strictly opposite candle before a range-breaking impulse.
 
-    Bullish OB: the last bearish candle before a bullish candle whose body is
-    >= impulse_atr x ATR and whose close is above the prior break_n-bar high.
-    Bearish OB mirrors it. Strength = mean of two percentiles over the previous
-    rank_n bars: volume rank of the impulse candle and displacement rank
-    (body / ATR). 0 = weakest, 100 = strongest in that window.
-    'mitigated' turns True once a later close trades back through the zone.
+    Output indices refer to the input row order. Strength is a historical
+    percentile composite (volume and displacement), not a probability. The
+    mitigated flag is retrospective over bars following the impulse.
     """
-    c = candles.reset_index(drop=True)
+    _require_columns(candles, CANDLE_COLUMNS, "candles")
+    for name, value in (("atr_n", atr_n), ("break_n", break_n), ("rank_n", rank_n)):
+        if isinstance(value, bool) or int(value) != value or value < 1:
+            raise ValueError(f"{name} must be a positive integer")
+    impulse_atr = _positive(impulse_atr, "impulse_atr")
+    c = candles.reset_index(drop=True).copy()
+    if c.empty:
+        return []
+    for col in CANDLE_COLUMNS:
+        c[col] = pd.to_numeric(c[col], errors="coerce")
+    if not np.isfinite(c[list(CANDLE_COLUMNS)]).all().all():
+        raise ValueError("candles contain missing or non-finite OHLCV values")
+    if (c["volume"] < 0).any() or (c["high"] < c["low"]).any():
+        raise ValueError("candles contain invalid volume or OHLC ranges")
     if len(c) < max(atr_n, break_n) + 2:
         return []
-    h, lo_, cl, op, vol = c["high"], c["low"], c["close"], c["open"], c["volume"]
-    tr = pd.concat([h - lo_, (h - cl.shift()).abs(), (lo_ - cl.shift()).abs()], axis=1).max(axis=1)
-    atr = tr.rolling(atr_n).mean()
-    body = (cl - op).abs()
+
+    high, low, close, open_, volume = (
+        c["high"], c["low"], c["close"], c["open"], c["volume"]
+    )
+    true_range = pd.concat(
+        [high - low, (high - close.shift()).abs(), (low - close.shift()).abs()],
+        axis=1,
+    ).max(axis=1)
+    atr = true_range.rolling(atr_n, min_periods=atr_n).mean()
+    body = (close - open_).abs()
     out: list[dict] = []
+
     for i in range(max(atr_n, break_n) + 1, len(c)):
-        a = atr.iloc[i]
-        if not (a > 0) or math.isnan(a):
+        current_atr = float(atr.iloc[i])
+        if not math.isfinite(current_atr) or current_atr <= 0:
             continue
-        prev_hi = h.iloc[i - break_n:i].max()
-        prev_lo = lo_.iloc[i - break_n:i].min()
-        impulse = body.iloc[i] >= impulse_atr * a
+        prior_high = float(high.iloc[i - break_n:i].max())
+        prior_low = float(low.iloc[i - break_n:i].min())
+        impulse_body = float(body.iloc[i])
+        if impulse_body < impulse_atr * current_atr:
+            continue
+
         side = None
-        if impulse and cl.iloc[i] > op.iloc[i] and cl.iloc[i] > prev_hi:
-            side, ob_i = "bullish", _last_opposite(c, i, bearish=True)
-        elif impulse and cl.iloc[i] < op.iloc[i] and cl.iloc[i] < prev_lo:
-            side, ob_i = "bearish", _last_opposite(c, i, bearish=False)
+        if close.iloc[i] > open_.iloc[i] and close.iloc[i] > prior_high:
+            side = "bullish"
+            ob_index = _last_opposite(c, i, bearish=True)
+        elif close.iloc[i] < open_.iloc[i] and close.iloc[i] < prior_low:
+            side = "bearish"
+            ob_index = _last_opposite(c, i, bearish=False)
         else:
             continue
-        if ob_i is None:
+        if ob_index is None:
             continue
-        lo_w = max(0, i - rank_n)
-        vr = _pct_rank(vol.iloc[lo_w:i].to_numpy(), vol.iloc[i])
-        dr = _pct_rank((body / atr).iloc[lo_w:i].to_numpy(), body.iloc[i] / a)
-        zone_hi, zone_lo = float(h.iloc[ob_i]), float(lo_.iloc[ob_i])
+
+        rank_start = max(0, i - rank_n)
+        vol_rank = _pct_rank(volume.iloc[rank_start:i].to_numpy(), float(volume.iloc[i]))
+        atr_body = body / atr
+        disp_rank = _pct_rank(
+            atr_body.iloc[rank_start:i].replace([np.inf, -np.inf], np.nan).dropna().to_numpy(),
+            impulse_body / current_atr,
+        )
+        zone_high, zone_low = float(high.iloc[ob_index]), float(low.iloc[ob_index])
         out.append({
-            "ts_index": int(ob_i),
+            "ts_index": int(ob_index),
             "impulse_index": int(i),
             "side": side,
-            "zone_high": zone_hi,
-            "zone_low": zone_lo,
-            "strength_pct": round((vr + dr) / 2, 1),
-            "mitigated": _mitigated(c, ob_i, i, side, zone_hi, zone_lo),
+            "zone_high": zone_high,
+            "zone_low": zone_low,
+            "strength_pct": round((vol_rank + disp_rank) / 2, 1),
+            "mitigated": _mitigated(c, ob_index, i, side, zone_high, zone_low),
         })
     return out
 
 
-def nearest_target(price: float, direction: str, levels: list[float],
-                   atr: float, min_atr: float = 0.5) -> dict | None:
-    """Nearest level above (direction 'up') or below ('down') price, at least min_atr away."""
-    if atr <= 0:
+def nearest_target(
+    price: float, direction: str, levels: list[float], atr: float, min_atr: float = 0.5
+) -> dict | None:
+    """Return the closest finite level in the requested direction and ATR distance."""
+    price = float(price)
+    atr = _positive(atr, "atr")
+    min_atr = float(min_atr)
+    if not math.isfinite(price) or not math.isfinite(min_atr) or min_atr < 0:
+        raise ValueError("price must be finite and min_atr must be finite and non-negative")
+    if direction not in ("up", "down"):
+        raise ValueError("direction must be 'up' or 'down'")
+    finite_levels = [float(level) for level in levels if math.isfinite(float(level))]
+    if direction == "up":
+        candidates = [level for level in finite_levels if level - price >= min_atr * atr]
+    else:
+        candidates = [level for level in finite_levels if price - level >= min_atr * atr]
+    if not candidates:
         return None
-    cands = [x for x in levels if (x - price) >= min_atr * atr] if direction == "up" \
-        else [x for x in levels if (price - x) >= min_atr * atr]
-    if not cands:
-        return None
-    best = min(cands, key=lambda x: abs(x - price))
+    best = min(candidates, key=lambda level: abs(level - price))
     return {"level": float(best), "distance_atr": round(abs(best - price) / atr, 2)}
 
 
-# ---- helpers -------------------------------------------------------------
-
-def _last_opposite(c: pd.DataFrame, i: int, bearish: bool) -> int | None:
-    for j in range(i - 1, max(-1, i - 6), -1):
-        is_bear = c["close"].iloc[j] < c["open"].iloc[j]
-        if is_bear == bearish:
+def _last_opposite(candles: pd.DataFrame, index: int, bearish: bool) -> int | None:
+    for j in range(index - 1, max(-1, index - 6), -1):
+        is_bearish = candles["close"].iloc[j] < candles["open"].iloc[j]
+        is_bullish = candles["close"].iloc[j] > candles["open"].iloc[j]
+        if (bearish and is_bearish) or (not bearish and is_bullish):
             return j
     return None
 
 
-def _pct_rank(hist: np.ndarray, x: float) -> float:
-    if len(hist) == 0:
+def _pct_rank(history: np.ndarray, value: float) -> float:
+    values = np.asarray(history, dtype=float)
+    values = values[np.isfinite(values)]
+    if len(values) == 0:
         return 50.0
-    return 100.0 * float(np.mean(hist <= x))
+    return 100.0 * float(np.mean(values <= value))
 
 
-def _mitigated(c: pd.DataFrame, ob_i: int, imp_i: int, side: str, hi: float, lo: float) -> bool:
-    for j in range(imp_i + 1, len(c)):
-        cl = c["close"].iloc[j]
-        if side == "bullish" and cl <= lo:
+def _mitigated(
+    candles: pd.DataFrame, ob_index: int, impulse_index: int,
+    side: str, zone_high: float, zone_low: float
+) -> bool:
+    for j in range(impulse_index + 1, len(candles)):
+        close = float(candles["close"].iloc[j])
+        if side == "bullish" and close <= zone_high:
             return True
-        if side == "bearish" and cl >= hi:
-            return True
-        if lo <= cl <= hi:
+        if side == "bearish" and close >= zone_low:
             return True
     return False

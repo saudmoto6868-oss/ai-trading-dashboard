@@ -113,7 +113,7 @@ def append_log(snap: dict, path: str = LOG) -> int:
         if key in seen:
             continue
         seen.add(key)
-        new.append({"day": day, "asset": i.get("asset"), "kind": i.get("kind"), "horizon": i.get("horizon"),
+        new.append({"day": day, "asset": i.get("asset"), "kind": i.get("kind"), "horizon": i.get("horizon"), "hz": i.get("hz"),
                     "entry": i.get("entry"), "stop": i.get("stop"), "targets": i.get("targets"), "rr": i.get("rr"), "conf": i.get("conf")})
     if new:
         os.makedirs(os.path.dirname(path), exist_ok=True)

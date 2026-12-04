@@ -79,7 +79,7 @@ def school_calls_for(fetch, symbols, tf: str = "1d", now_utc=None) -> dict:
             df = _closed_daily_frame(fetch(s, tf), now_utc=now_utc)
             if df is None or len(df) < 60:
                 continue
-            rows = [{"o": float(o), "h": float(h), "l": float(lo), "c": float(c)} for o, h, l, lo, c in
+            rows = [{"o": float(o), "h": float(h), "l": float(lo), "c": float(c)} for o, h, lo, c in
                     zip(df["open"] if "open" in df else df["close"], df["high"], df["low"], df["close"])]
             got = {k: v for k, v in school_calls.calls(rows[-200:]).items() if v}
             if got:

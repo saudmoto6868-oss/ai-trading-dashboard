@@ -214,6 +214,13 @@ Object.assign(CandleChart.prototype, {
       c.fillStyle = "#f6465d"; c.textBaseline = "bottom"; c.fillText(Lg("count invalid past here: ", "العد يبوظ لو عدّى هنا: ") + why, PR - 4, yi - 2);
       c.textBaseline = "top"; c.fillStyle = "#8a94a3"; c.fillText(Lg("alternate: the move was an A-B-C correction, not 1-2-3", "البديل: الحركة كانت تصحيح A-B-C مش 1-2-3"), PR - 4, yi + 2); }
     const T = nx === 3 && P[2] ? [[P[2].p + s*1.618*w1, "w3 = 1.618 × w1"], [P[2].p + s*2.618*w1, "w3 = 2.618 × w1"]] : nx === 5 && P[4] ? [[P[4].p + s*w1, "w5 = w1"], [P[4].p + s*0.618*w1, "w5 = 0.618 × w1"], [P[4].p + s*0.618*Math.abs(P[3].p - P[0].p), "w5 = 0.618 × (w1→w3)"]] : [];
+    // Elliott channelling: wave 4 ends near the line through 2 parallel to 1-3; wave 5 ends near the line through 3 parallel to 2-4
+    const ch2 = nx === 4 && P[3] ? [P[1], P[3], P[2], Lg("Elliott channel: wave 4 target line (parallel to 1-3 through 2)", "قناة إليوت: خط هدف الموجة 4 (موازي 1-3 من 2)")]
+      : nx === 5 && P[4] ? [P[2], P[4], P[3], Lg("Elliott channel: wave 5 target line (parallel to 2-4 through 3)", "قناة إليوت: خط هدف الموجة 5 (موازي 2-4 من 3)")] : null;
+    if (ch2){ const [a, b, o, tx] = ch2, m = (b.p - a.p)/((b.i - a.i) || 1), ix = this.x.bind(this), xe = PR, ie = a.i + (xe - ix(a.i))/((ix(a.i + 1) - ix(a.i)) || 1), at = (p0, i0, i) => p0 + m*(i - i0);
+      c.strokeStyle = "#b57cff"; c.globalAlpha = .75; c.setLineDash([8,4]); c.lineWidth = 1.2; c.beginPath(); c.moveTo(ix(a.i), py(a.p)); c.lineTo(xe, py(at(a.p, a.i, ie))); c.stroke();
+      c.beginPath(); c.moveTo(ix(o.i), py(o.p)); c.lineTo(xe, py(at(o.p, o.i, ie))); c.stroke(); c.setLineDash([]); c.globalAlpha = .95; c.fillStyle = "#b57cff"; c.textBaseline = "bottom";
+      c.fillText(tx + "  " + Number(at(o.p, o.i, ie).toPrecision(6)), PR - 4, py(at(o.p, o.i, ie)) - 2); }
     c.textBaseline = "bottom"; T.forEach(([p, t]) => { const y = py(p); c.globalAlpha = .8; c.strokeStyle = "#0ecb81"; c.setLineDash([2,3]); c.beginPath(); c.moveTo(x0, y); c.lineTo(PR, y); c.stroke(); c.setLineDash([]); c.fillStyle = "#0ecb81"; c.fillText(Lg("target ", "هدف ") + t, x0 + 140, y - 1); });
     c.restore();
   }

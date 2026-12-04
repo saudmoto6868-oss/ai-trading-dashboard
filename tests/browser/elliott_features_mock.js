@@ -31,8 +31,8 @@ const { chromium } = require('playwright');
     const pt = (i, p) => ({ t: d[i].t, p }); const before = ch.draws.length;
     ['fibext', 'fibchan', 'fibtime', 'fibfan', 'gannfan', 'gann12', 'regch', 'fibarc', 'fibspiral', 'fibspeed', 'gannbox', 'pitchfork'].forEach((ty, k) => ch.draws.push({ id: 9e9 + k, type: ty,
       pts: [pt(n - 80, d[n - 80].l), pt(n - 50, d[n - 50].h), pt(n - 30, d[n - 30].l)].slice(0, ['fibext', 'fibchan', 'pitchfork'].includes(ty) ? 3 : 2), pfm: ty === 'pitchfork' ? 'mod' : undefined, lv: ty === 'fibfan' ? [0, .5, 1] : undefined }));
-    ch.afibOn = true; ch.cpOn = true; ch.cdlOn = true; ch.ewoOn = true; ch.calcEma();
-    ch.draw(); ch.draws.slice(before).forEach(x => { ch.openEditor(x); ch.closeEditor(); }); const ok = ch.draws.slice(before).every(x => ch.hit(x, -999, -999) === null); ch.draws.splice(before); ch.draw(); const ewo = !!(ch.ewoV && ch.ewoV.some(v => v != null)) && ch.subActive().includes('ewo'); ch.afibOn = false; ch.ewoOn = false; return ok && ewo; });
+    ch.afibOn = true; ch.cpOn = true; ch.cdlOn = true; ch.ewoOn = true; ch.kelOn = true; ch.supOn = true; ch.calcEma();
+    ch.draw(); ch.draws.slice(before).forEach(x => { ch.openEditor(x); ch.closeEditor(); }); const ok = ch.draws.slice(before).every(x => ch.hit(x, -999, -999) === null); ch.draws.splice(before); ch.draw(); const ewo = !!(ch.ewoV && ch.ewoV.some(v => v != null)) && ch.subActive().includes('ewo'); const kel = !!(ch.kelV && ch.kelV.up.some(v => v != null)), sup = !!(ch.supV && ch.supV.v.some(v => v != null)); ch.kelOn = false; ch.supOn = false; ch.afibOn = false; ch.ewoOn = false; return ok && ewo && kel && sup; });
   console.log('drawing tools (fib ext / channel / time / fan, gann fan / 12, regression) painted', tools ? 'ok' : 'FAIL');
   await p.keyboard.press('x'); const off = await p.evaluate(() => CandleChart.projOn); await p.keyboard.press('x'); const on = await p.evaluate(() => CandleChart.projOn);
   const scen = await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart' && q.chart && q.chart.data.length).chart; ch.ewOn = true; ch.draw();

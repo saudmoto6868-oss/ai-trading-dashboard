@@ -299,6 +299,17 @@ Object.assign(CandleChart.prototype, {
     c.fillStyle = "#c9d1d9"; lines.forEach((t, i) => c.fillText(t, x0 + 5, y0 + 13 + i*lh, W - 8));
     c.restore();
   },
+  paintCandlePat(c, py){   // candlestick patterns (cdlScan = candles.py) on the visible bars: short code above / below the candle; textbook bias, not tested
+    const d = this.data, n = d.length; if (n < 12) return; const k = n + ":" + d[n-1].c + ":" + d[n-1].o; if (!this._cdl || this._cdl.k !== k) this._cdl = {k, v:cdlScan(d, 300)};
+    const list = this._cdl.v; if (!list.length) return;
+    c.save(); c.beginPath(); c.rect(0, 0, this.PR, this.PB); c.clip(); c.font = "bold 9px ui-monospace,Menlo,Consolas,monospace"; c.textAlign = "center";
+    list.forEach(([i, ids]) => { const x = this.x(i); if (x < 0 || x > this.PR) return; let up = 0, dn = 0;
+      ids.forEach(id => { const m = CDL[id]; if (!m || (!m[2] && !this.cdlNeutral)) return; const sell = m[2] === "sell", col = m[2] === "buy" ? "#0ecb81" : sell ? "#f6465d" : "#9aa4ae";
+        c.fillStyle = col; if (sell){ c.fillText(m[3], x, py(d[i].h) - 6 - 10*up); up++; } else { c.fillText(m[3], x, py(d[i].l) + 12 + 10*dn); dn++; } }); });
+    c.restore();
+    const last = list[list.length - 1]; if (last && last[0] >= n - 3){ const names = last[1].filter(id => CDL[id] && (CDL[id][2] || this.cdlNeutral)).map(id => Lg(CDL[id][0], CDL[id][1]) + (CDL[id][2] ? (CDL[id][2] === "buy" ? " ▲" : " ▼") : ""));
+      if (names.length) this.indNote(c, 10, Lg("Candles: ", "الشموع: ") + names.join(" · ") + " · " + Lg("textbook, not tested", "من الكتب، مش متختبر")); }
+  },
   paintChartPat(c, py){   // chart patterns (cpFind = patterns.py): lines + name + textbook bias; not a tested edge
     const d = this.data, n = d.length; if (n < 60) return; const k = n + ":" + d[n-1].c; if (!this._cp || this._cp.k !== k) this._cp = {k, v:cpFind(d)};
     const ids = Object.keys(this._cp.v); if (!ids.length){ this.indNote(c, 9, Lg("Chart patterns: none on this timeframe now", "شارت باترنز: مفيش نموذج على الفريم ده دلوقتي")); return; }

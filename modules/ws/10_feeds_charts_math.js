@@ -329,6 +329,42 @@ function cpFind(d){   // -> {pattern id: [[i0, p0, i1, p1], ...]} in d's own bar
   const hs = cpHs(d, atr, a); if (hs) out.cp_hs = hs;
   const ih = cpHs(inv, atr, a); if (ih) out.cp_ihs = ih.map(([x, p, y, q]) => [x, -p, y, -q]);
   return out; }
+/* Candlestick patterns: port of modules/candles.py (keep in sync; tests/test_candles_js_parity.py). Textbook shapes, own thresholds; bias is the textbook one, not a tested edge. */
+const CDL = {doji:["Doji","دوجي",null,"Dj"], doji_dragonfly:["Dragonfly doji","دوجي اليعسوب","buy","DjD"], doji_gravestone:["Gravestone doji","دوجي شاهد القبر","sell","DjG"],
+  spinning_top:["Spinning top","سبينينج توب",null,"ST"], hammer:["Hammer","مطرقة","buy","Hm"], hanging_man:["Hanging man","الرجل المشنوق","sell","HM"],
+  inv_hammer:["Inverted hammer","مطرقة مقلوبة","buy","IH"], shooting_star:["Shooting star","الشهاب","sell","SS"], marubozu_bull:["Bullish marubozu","ماروبوزو صاعد","buy","Mb+"],
+  marubozu_bear:["Bearish marubozu","ماروبوزو هابط","sell","Mb-"], engulf_bull:["Bullish engulfing","ابتلاع شرائي","buy","En+"], engulf_bear:["Bearish engulfing","ابتلاع بيعي","sell","En-"],
+  harami_bull:["Bullish harami","هارامي صاعد","buy","Hr+"], harami_bear:["Bearish harami","هارامي هابط","sell","Hr-"], piercing:["Piercing line","خط الاختراق","buy","Pc"],
+  dark_cloud:["Dark cloud cover","السحابة السوداء","sell","DC"], morning_star:["Morning star","نجمة الصباح","buy","MS"], evening_star:["Evening star","نجمة المساء","sell","ES"],
+  three_soldiers:["Three white soldiers","الجنود الثلاثة البيض","buy","3W"], three_crows:["Three black crows","الغربان الثلاثة السود","sell","3B"],
+  tweezer_bottom:["Tweezer bottom","قاع الملقاط","buy","Tz+"], tweezer_top:["Tweezer top","قمة الملقاط","sell","Tz-"], inside_bar:["Inside bar","شمعة داخلية",null,"IB"], outside_bar:["Outside bar","شمعة خارجية",null,"OB"]};
+function cdlAt(d, i){ if (i < 10) return [];
+  const body = k => Math.abs(d[k].c - d[k].o), rng = k => d[k].h - d[k].l, upW = k => d[k].h - Math.max(d[k].o, d[k].c), loW = k => Math.min(d[k].o, d[k].c) - d[k].l, bull = k => d[k].c > d[k].o, bear = k => d[k].c < d[k].o;
+  let ab = 0, ar = 0; for (let k = i - 10; k < i; k++){ ab += body(k); ar += rng(k); } ab /= 10; ar /= 10;
+  const tr = d[i-1].c - d[i-6].c, b = body(i), r = rng(i), u = upW(i), w = loW(i), out = []; if (r <= 0) return out;
+  if (b <= .1*r){ if (u <= .1*r && w >= .6*r) out.push("doji_dragonfly"); else if (w <= .1*r && u >= .6*r) out.push("doji_gravestone"); else out.push("doji"); }
+  else { if (w >= 2*b && u <= .5*b){ if (tr < 0) out.push("hammer"); else if (tr > 0) out.push("hanging_man"); }
+    else if (u >= 2*b && w <= .5*b){ if (tr < 0) out.push("inv_hammer"); else if (tr > 0) out.push("shooting_star"); }
+    else if (b <= .3*r && u >= b && w >= b) out.push("spinning_top");
+    if (b >= .95*r && b >= ab) out.push(bull(i) ? "marubozu_bull" : "marubozu_bear"); }
+  const j = i - 1, bj = body(j), o = d[i].o, c = d[i].c, oj = d[j].o, cj = d[j].c;
+  if (bear(j) && bull(i) && o <= cj && c >= oj && b > bj) out.push("engulf_bull"); else if (bull(j) && bear(i) && o >= cj && c <= oj && b > bj) out.push("engulf_bear");
+  if (bear(j) && bj >= ab && bull(i) && Math.max(o, c) <= oj && Math.min(o, c) >= cj && b < .6*bj) out.push("harami_bull");
+  else if (bull(j) && bj >= ab && bear(i) && Math.max(o, c) <= cj && Math.min(o, c) >= oj && b < .6*bj) out.push("harami_bear");
+  if (bear(j) && bj >= ab && bull(i) && o <= cj && (oj + cj)/2 < c && c < oj) out.push("piercing");
+  else if (bull(j) && bj >= ab && bear(i) && o >= cj && oj < c && c < (oj + cj)/2) out.push("dark_cloud");
+  if (tr < 0 && bear(j) && bull(i) && Math.abs(d[i].l - d[j].l) <= .1*ar) out.push("tweezer_bottom");
+  else if (tr > 0 && bull(j) && bear(i) && Math.abs(d[i].h - d[j].h) <= .1*ar) out.push("tweezer_top");
+  if (d[i].h < d[j].h && d[i].l > d[j].l) out.push("inside_bar");
+  else if (d[i].h > d[j].h && d[i].l < d[j].l && !out.includes("engulf_bull") && !out.includes("engulf_bear")) out.push("outside_bar");
+  const k = i - 2, bk = body(k), ok = d[k].o, ck = d[k].c;
+  if (bear(k) && bk >= ab && body(j) <= .3*bk && bull(i) && c > (ok + ck)/2) out.push("morning_star");
+  else if (bull(k) && bk >= ab && body(j) <= .3*bk && bear(i) && c < (ok + ck)/2) out.push("evening_star");
+  const tri = [k, j, i];
+  if (tri.every(x => bull(x) && body(x) >= .6*ab && upW(x) <= .3*body(x)) && ck < cj && cj < c && ok <= oj && oj <= ck && oj <= o && o <= cj) out.push("three_soldiers");
+  else if (tri.every(x => bear(x) && body(x) >= .6*ab && loW(x) <= .3*body(x)) && ck > cj && cj > c && ck <= oj && oj <= ok && cj <= o && o <= oj) out.push("three_crows");
+  return out; }
+function cdlScan(d, last){ const n = d.length, res = []; for (let i = Math.max(10, n - (last || 150)); i < n; i++){ const ids = cdlAt(d, i); if (ids.length) res.push([i, ids]); } return res; }
 /* Volume profile: rows [{h,l,v}] -> POC / value area (70%) / bins. Volume of each candle is spread across the price bins it touched. */
 function vpCalc(rows, nb){
   nb = nb || 60; if (!rows.length) return null; const hasD = rows.some(r => r.d != null);

@@ -1,4 +1,4 @@
-// MOCK-TESTED ONLY. Pass = with Elliott, Gann, Harmonic, chart patterns and liquidity ON, the chart paints with no page errors, and the new
+// MOCK-TESTED ONLY. Pass = with Elliott, Gann, Harmonic, chart patterns, candlestick patterns and liquidity ON, the chart paints with no page errors, and the new
 // Elliott pieces answer: count, shape label, sub-count, frame box rows (1Y..1m), X key toggles the expected-zone box.
 // Build: python3 -c "from modules.workspace import build_workspace_html as b; open('/tmp/ws.html','w',encoding='utf8').write(b(['BTC-USDT','ETH-USDT']))"
 // Run:   NODE_PATH=$(npm root -g) node tests/browser/elliott_features_mock.js /tmp/ws.html
@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
   await p.goto('file://' + process.argv[2] + '?blank=1'); await p.waitForTimeout(1200);
   await p.evaluate(() => { Ws.build(Ws.defaults()); Ws.save(); }); await p.waitForTimeout(3500);
   const out = await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart' && q.chart && q.chart.data.length).chart;
-    ch.ewOn = true; ch.gannOn = true; ch.harmOn = true; ch.liqOn = true; ch.cpOn = true; ch.draw();
+    ch.ewOn = true; ch.gannOn = true; ch.harmOn = true; ch.liqOn = true; ch.cpOn = true; ch.cdlOn = true; ch.cdlNeutral = true; ch.draw();
     const list = ch.ewCount(), sub = ch.ewCount(1.0);
     return { bars: ch.data.length, count: list.length, top: list[0] ? list[0].pts.length + '/' + list[0].abc.length : '-', sub: sub.length,
              shape: ch.ewShapeLabel(), forming: !!ch._ewf, zz: ch.ewZZ().length, projOn: CandleChart.projOn }; });

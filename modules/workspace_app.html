@@ -781,6 +781,42 @@ function cpFind(d){   // -> {pattern id: [[i0, p0, i1, p1], ...]} in d's own bar
   const hs = cpHs(d, atr, a); if (hs) out.cp_hs = hs;
   const ih = cpHs(inv, atr, a); if (ih) out.cp_ihs = ih.map(([x, p, y, q]) => [x, -p, y, -q]);
   return out; }
+/* Candlestick patterns: port of modules/candles.py (keep in sync; tests/test_candles_js_parity.py). Textbook shapes, own thresholds; bias is the textbook one, not a tested edge. */
+const CDL = {doji:["Doji","دوجي",null,"Dj"], doji_dragonfly:["Dragonfly doji","دوجي اليعسوب","buy","DjD"], doji_gravestone:["Gravestone doji","دوجي شاهد القبر","sell","DjG"],
+  spinning_top:["Spinning top","سبينينج توب",null,"ST"], hammer:["Hammer","مطرقة","buy","Hm"], hanging_man:["Hanging man","الرجل المشنوق","sell","HM"],
+  inv_hammer:["Inverted hammer","مطرقة مقلوبة","buy","IH"], shooting_star:["Shooting star","الشهاب","sell","SS"], marubozu_bull:["Bullish marubozu","ماروبوزو صاعد","buy","Mb+"],
+  marubozu_bear:["Bearish marubozu","ماروبوزو هابط","sell","Mb-"], engulf_bull:["Bullish engulfing","ابتلاع شرائي","buy","En+"], engulf_bear:["Bearish engulfing","ابتلاع بيعي","sell","En-"],
+  harami_bull:["Bullish harami","هارامي صاعد","buy","Hr+"], harami_bear:["Bearish harami","هارامي هابط","sell","Hr-"], piercing:["Piercing line","خط الاختراق","buy","Pc"],
+  dark_cloud:["Dark cloud cover","السحابة السوداء","sell","DC"], morning_star:["Morning star","نجمة الصباح","buy","MS"], evening_star:["Evening star","نجمة المساء","sell","ES"],
+  three_soldiers:["Three white soldiers","الجنود الثلاثة البيض","buy","3W"], three_crows:["Three black crows","الغربان الثلاثة السود","sell","3B"],
+  tweezer_bottom:["Tweezer bottom","قاع الملقاط","buy","Tz+"], tweezer_top:["Tweezer top","قمة الملقاط","sell","Tz-"], inside_bar:["Inside bar","شمعة داخلية",null,"IB"], outside_bar:["Outside bar","شمعة خارجية",null,"OB"]};
+function cdlAt(d, i){ if (i < 10) return [];
+  const body = k => Math.abs(d[k].c - d[k].o), rng = k => d[k].h - d[k].l, upW = k => d[k].h - Math.max(d[k].o, d[k].c), loW = k => Math.min(d[k].o, d[k].c) - d[k].l, bull = k => d[k].c > d[k].o, bear = k => d[k].c < d[k].o;
+  let ab = 0, ar = 0; for (let k = i - 10; k < i; k++){ ab += body(k); ar += rng(k); } ab /= 10; ar /= 10;
+  const tr = d[i-1].c - d[i-6].c, b = body(i), r = rng(i), u = upW(i), w = loW(i), out = []; if (r <= 0) return out;
+  if (b <= .1*r){ if (u <= .1*r && w >= .6*r) out.push("doji_dragonfly"); else if (w <= .1*r && u >= .6*r) out.push("doji_gravestone"); else out.push("doji"); }
+  else { if (w >= 2*b && u <= .5*b){ if (tr < 0) out.push("hammer"); else if (tr > 0) out.push("hanging_man"); }
+    else if (u >= 2*b && w <= .5*b){ if (tr < 0) out.push("inv_hammer"); else if (tr > 0) out.push("shooting_star"); }
+    else if (b <= .3*r && u >= b && w >= b) out.push("spinning_top");
+    if (b >= .95*r && b >= ab) out.push(bull(i) ? "marubozu_bull" : "marubozu_bear"); }
+  const j = i - 1, bj = body(j), o = d[i].o, c = d[i].c, oj = d[j].o, cj = d[j].c;
+  if (bear(j) && bull(i) && o <= cj && c >= oj && b > bj) out.push("engulf_bull"); else if (bull(j) && bear(i) && o >= cj && c <= oj && b > bj) out.push("engulf_bear");
+  if (bear(j) && bj >= ab && bull(i) && Math.max(o, c) <= oj && Math.min(o, c) >= cj && b < .6*bj) out.push("harami_bull");
+  else if (bull(j) && bj >= ab && bear(i) && Math.max(o, c) <= cj && Math.min(o, c) >= oj && b < .6*bj) out.push("harami_bear");
+  if (bear(j) && bj >= ab && bull(i) && o <= cj && (oj + cj)/2 < c && c < oj) out.push("piercing");
+  else if (bull(j) && bj >= ab && bear(i) && o >= cj && oj < c && c < (oj + cj)/2) out.push("dark_cloud");
+  if (tr < 0 && bear(j) && bull(i) && Math.abs(d[i].l - d[j].l) <= .1*ar) out.push("tweezer_bottom");
+  else if (tr > 0 && bull(j) && bear(i) && Math.abs(d[i].h - d[j].h) <= .1*ar) out.push("tweezer_top");
+  if (d[i].h < d[j].h && d[i].l > d[j].l) out.push("inside_bar");
+  else if (d[i].h > d[j].h && d[i].l < d[j].l && !out.includes("engulf_bull") && !out.includes("engulf_bear")) out.push("outside_bar");
+  const k = i - 2, bk = body(k), ok = d[k].o, ck = d[k].c;
+  if (bear(k) && bk >= ab && body(j) <= .3*bk && bull(i) && c > (ok + ck)/2) out.push("morning_star");
+  else if (bull(k) && bk >= ab && body(j) <= .3*bk && bear(i) && c < (ok + ck)/2) out.push("evening_star");
+  const tri = [k, j, i];
+  if (tri.every(x => bull(x) && body(x) >= .6*ab && upW(x) <= .3*body(x)) && ck < cj && cj < c && ok <= oj && oj <= ck && oj <= o && o <= cj) out.push("three_soldiers");
+  else if (tri.every(x => bear(x) && body(x) >= .6*ab && loW(x) <= .3*body(x)) && ck > cj && cj > c && ck <= oj && oj <= ok && cj <= o && o <= oj) out.push("three_crows");
+  return out; }
+function cdlScan(d, last){ const n = d.length, res = []; for (let i = Math.max(10, n - (last || 150)); i < n; i++){ const ids = cdlAt(d, i); if (ids.length) res.push([i, ids]); } return res; }
 /* Volume profile: rows [{h,l,v}] -> POC / value area (70%) / bins. Volume of each candle is spread across the price bins it touched. */
 function vpCalc(rows, nb){
   nb = nb || 60; if (!rows.length) return null; const hasD = rows.some(r => r.d != null);
@@ -2279,6 +2315,7 @@ class CandleChart {
     if (this.bvdOn) this.paintBvd(c, py, dec, i0, i1);
     if (this.ewOn) this.paintEWauto(c, py, dec);
     if (this.cpOn) this.paintChartPat(c, py);
+    if (this.cdlOn) this.paintCandlePat(c, py);
     if (this.ewOn) this.paintSchoolTrade(c, py, dec, "elliott");
     if (this.gannOn) this.paintSchoolTrade(c, py, dec, "gann");
     if (this.fpOn || this.deltaOn) this.paintFp(c, py, dec, i0, i1, PB);
@@ -4663,6 +4700,17 @@ Object.assign(CandleChart.prototype, {
     c.fillStyle = "#c9d1d9"; lines.forEach((t, i) => c.fillText(t, x0 + 5, y0 + 13 + i*lh, W - 8));
     c.restore();
   },
+  paintCandlePat(c, py){   // candlestick patterns (cdlScan = candles.py) on the visible bars: short code above / below the candle; textbook bias, not tested
+    const d = this.data, n = d.length; if (n < 12) return; const k = n + ":" + d[n-1].c + ":" + d[n-1].o; if (!this._cdl || this._cdl.k !== k) this._cdl = {k, v:cdlScan(d, 300)};
+    const list = this._cdl.v; if (!list.length) return;
+    c.save(); c.beginPath(); c.rect(0, 0, this.PR, this.PB); c.clip(); c.font = "bold 9px ui-monospace,Menlo,Consolas,monospace"; c.textAlign = "center";
+    list.forEach(([i, ids]) => { const x = this.x(i); if (x < 0 || x > this.PR) return; let up = 0, dn = 0;
+      ids.forEach(id => { const m = CDL[id]; if (!m || (!m[2] && !this.cdlNeutral)) return; const sell = m[2] === "sell", col = m[2] === "buy" ? "#0ecb81" : sell ? "#f6465d" : "#9aa4ae";
+        c.fillStyle = col; if (sell){ c.fillText(m[3], x, py(d[i].h) - 6 - 10*up); up++; } else { c.fillText(m[3], x, py(d[i].l) + 12 + 10*dn); dn++; } }); });
+    c.restore();
+    const last = list[list.length - 1]; if (last && last[0] >= n - 3){ const names = last[1].filter(id => CDL[id] && (CDL[id][2] || this.cdlNeutral)).map(id => Lg(CDL[id][0], CDL[id][1]) + (CDL[id][2] ? (CDL[id][2] === "buy" ? " ▲" : " ▼") : ""));
+      if (names.length) this.indNote(c, 10, Lg("Candles: ", "الشموع: ") + names.join(" · ") + " · " + Lg("textbook, not tested", "من الكتب، مش متختبر")); }
+  },
   paintChartPat(c, py){   // chart patterns (cpFind = patterns.py): lines + name + textbook bias; not a tested edge
     const d = this.data, n = d.length; if (n < 60) return; const k = n + ":" + d[n-1].c; if (!this._cp || this._cp.k !== k) this._cp = {k, v:cpFind(d)};
     const ids = Object.keys(this._cp.v); if (!ids.length){ this.indNote(c, 9, Lg("Chart patterns: none on this timeframe now", "شارت باترنز: مفيش نموذج على الفريم ده دلوقتي")); return; }
@@ -5428,7 +5476,7 @@ class Panel {
     this.state.ofstep = this.state.ofstep || {}; this.chart.ofStepMap = this.state.ofstep; this.chart.onOfStep = () => Ws.save();   // price grouping of the order-flow column, per symbol
     this.chart.readOn = this.state.read === true; this.chart.colWide = this.state.cwide === false ? 0 : 1; this.chart.colOwn = this.state.cown === true; this.chart.colWideR = +this.state.cwr || 0; this.chart.onWideR = () => { this.state.cwr = this.chart.colWideR || 0; Ws.save(); }; this.chart.gaOn = this.state.ofg !== false; this.chart.scOn = this.state.ofs !== false; this.chart.onOfX = () => { this.state.ofg = this.chart.gaOn; this.state.ofs = this.chart.scOn; Ws.save(); };   // ✕ on the order-flow gauge / sync card: hidden per chart, restored from the Order-flow menu
     this.chart.onKzsTbl = () => { this.state.kzst = false; Ws.save(); };   // Kill Zone Sniper table ✕ (turning the indicator off and on again brings it back)   // the table's own ✕ (turn it back on from the indicator settings)
-    this.chart.onSubH = () => { this.state.st = JSON.parse(JSON.stringify(this.chart.st)); Ws.save(); }; this.chart.planLen = this.state.planLen || 40; this.chart.onPlanLen = n => { this.state.planLen = n; Ws.save(); }; this.chart.harmOn = !!this.state.harm; this.chart.cpOn = !!this.state.cp; this.chart.x77On = !!this.state.x77; this.chart.bvdOn = !!this.state.bvd; this.chart.ewOn = !!this.state.ew; this.chart.oteAlways = !!this.state.oteAlways; this.chart.vpOn = !!this.state.vp; this.chart.llOn = !!this.state.ll; this.chart.llTbl = this.state.llt !== false; this.chart.smtOn = !!this.state.smt; if (!this.state.dcol && (this.state.dom || this.state.bub)) this.state.dcol = true; this.chart.colOn = !!this.state.dcol; this.chart.colW = Math.max(0, Math.min(2000, +this.state.colW || 0)); { const ALL = ["rsi","macd","adx","cci","zn","bso","rm","r2","cvd"], so = Array.isArray(this.state.subOrd) ? this.state.subOrd.filter(k => ALL.includes(k)) : []; this.chart.subOrd = so.concat(ALL.filter(k => !so.includes(k))); } this.chart.onLayout = () => { this.state.colW = this.chart.colW || 0; this.state.subOrd = this.chart.subOrd.slice(); Ws.save(); }; this.chart.divOn = this.state.div !== false; this.chart.donOn = !!this.state.don; this.chart.msbOn = !!this.state.msb; this.chart.s26On = !!this.state.s26; this.chart.mt5On = !!this.state.mt5; this.chart.dcOn = !!this.state.dcandle; this.chart.lvOn = !!this.state.lv; this.chart.znOn = !!this.state.zn; this.chart.bsoOn = !!this.state.bso; this.chart.rmOn = !!this.state.rm; this.chart.r2On = !!this.state.r2; this.chart.cvdOn = !!this.state.cvd; this.chart.bbShow = this.state.bbShow !== false; this.chart.fpOn = !!this.state.fp; this.chart.bubOn = !!this.state.bub; this.chart.dotOn = !!this.state.dot; this.chart.domOn = !!this.state.dom; this.chart.mkOn = !!this.state.mk; this.ofSync(); this.chart.deltaOn = !!this.state.dl; this.chart.rsiOn = !!this.state.rsi; this.chart.macdOn = !!this.state.macd; this.chart.adxOn = !!this.state.adx; this.chart.cciOn = !!this.state.cci; this.chart.psarOn = !!this.state.psar; this.chart.calcEma();
+    this.chart.onSubH = () => { this.state.st = JSON.parse(JSON.stringify(this.chart.st)); Ws.save(); }; this.chart.planLen = this.state.planLen || 40; this.chart.onPlanLen = n => { this.state.planLen = n; Ws.save(); }; this.chart.harmOn = !!this.state.harm; this.chart.cpOn = !!this.state.cp; this.chart.cdlOn = !!this.state.cdl; this.chart.cdlNeutral = !!this.state.cdlN; this.chart.x77On = !!this.state.x77; this.chart.bvdOn = !!this.state.bvd; this.chart.ewOn = !!this.state.ew; this.chart.oteAlways = !!this.state.oteAlways; this.chart.vpOn = !!this.state.vp; this.chart.llOn = !!this.state.ll; this.chart.llTbl = this.state.llt !== false; this.chart.smtOn = !!this.state.smt; if (!this.state.dcol && (this.state.dom || this.state.bub)) this.state.dcol = true; this.chart.colOn = !!this.state.dcol; this.chart.colW = Math.max(0, Math.min(2000, +this.state.colW || 0)); { const ALL = ["rsi","macd","adx","cci","zn","bso","rm","r2","cvd"], so = Array.isArray(this.state.subOrd) ? this.state.subOrd.filter(k => ALL.includes(k)) : []; this.chart.subOrd = so.concat(ALL.filter(k => !so.includes(k))); } this.chart.onLayout = () => { this.state.colW = this.chart.colW || 0; this.state.subOrd = this.chart.subOrd.slice(); Ws.save(); }; this.chart.divOn = this.state.div !== false; this.chart.donOn = !!this.state.don; this.chart.msbOn = !!this.state.msb; this.chart.s26On = !!this.state.s26; this.chart.mt5On = !!this.state.mt5; this.chart.dcOn = !!this.state.dcandle; this.chart.lvOn = !!this.state.lv; this.chart.znOn = !!this.state.zn; this.chart.bsoOn = !!this.state.bso; this.chart.rmOn = !!this.state.rm; this.chart.r2On = !!this.state.r2; this.chart.cvdOn = !!this.state.cvd; this.chart.bbShow = this.state.bbShow !== false; this.chart.fpOn = !!this.state.fp; this.chart.bubOn = !!this.state.bub; this.chart.dotOn = !!this.state.dot; this.chart.domOn = !!this.state.dom; this.chart.mkOn = !!this.state.mk; this.ofSync(); this.chart.deltaOn = !!this.state.dl; this.chart.rsiOn = !!this.state.rsi; this.chart.macdOn = !!this.state.macd; this.chart.adxOn = !!this.state.adx; this.chart.cciOn = !!this.state.cci; this.chart.psarOn = !!this.state.psar; this.chart.calcEma();
     this.chart.setupMode = this.state.smode || "lines"; this.chart.kz = !!this.state.kz; this.chart.kzsOn = !!this.state.kzs; this.chart.kzsTbl = this.state.kzst !== false; this.chart.gannOn = !!this.state.gann; this.chart.liqOn = !!this.state.liq; this.chart.syncOn = this.state.sync !== false; this.chart.astroOn = !!this.state.astro; kzb.classList.toggle("on", this.chart.kz); this.kzb = kzb;
     // left drawing toolbar
     const dt = el("div","dt"); this.toolBtns = {}; this.chart.noteX = 52;   // indicator notes start right of this toolbar
@@ -5567,6 +5615,8 @@ class Panel {
       {id:"bvd", label:T("indBvd"), tip:T("bvdTip"), get:() => ch().bvdOn, set:v => { ch().bvdOn = v; this.state.bvd = v; }},
       {id:"harm", label:T("indHarm"), tip:T("harmTip"), get:() => ch().harmOn, set:v => { ch().harmOn = v; this.state.harm = v; }},
       {id:"cp", label:Lg("Chart patterns (H&S, wedges, triangles, channels)","شارت باترنز (رأس وكتفين، وتد، مثلثات، قنوات)"), tip:Lg("Draws the chart patterns found on this timeframe with their textbook buy / sell bias. Same rules as the scanner (patterns.py); not a tested edge.","بيرسم النماذج اللي على الفريم ده مع ميلها في الكتب (شراء / بيع). نفس قواعد الماسح؛ مش ميزة متختبرة."), get:() => ch().cpOn, set:v => { ch().cpOn = v; this.state.cp = v; }},
+      {id:"cdl", label:Lg("Candlestick patterns (hammer, engulfing, stars, doji...)","أنماط الشموع (مطرقة، ابتلاع، نجوم، دوجي...)"), tip:Lg("24 candlestick patterns marked on the candles: green under = buy bias, red over = sell bias (textbook, not tested). Codes: Hm hammer, SS shooting star, En+/- engulfing, MS/ES morning / evening star, 3W/3B soldiers / crows, Tz tweezer, Pc piercing, DC dark cloud, Hr harami, Mb marubozu.","24 نمط شموع على الشموع: أخضر تحت = ميل شراء، أحمر فوق = ميل بيع (من الكتب، مش متختبر). Hm مطرقة، SS شهاب، En ابتلاع، MS/ES نجمة الصباح / المساء، 3W/3B جنود / غربان، Tz ملقاط، Pc اختراق، DC سحابة سوداء، Hr هارامي، Mb ماروبوزو."), get:() => ch().cdlOn, set:v => { ch().cdlOn = v; this.state.cdl = v; }},
+      {id:"cdlN", label:Lg("Candles: also neutral ones (doji, spinning top, inside / outside bar)","الشموع: وكمان المحايدة (دوجي، سبينينج توب، داخلية / خارجية)"), get:() => ch().cdlNeutral, set:v => { ch().cdlNeutral = v; this.state.cdlN = v; }},
       {id:"x77", label:Lg("X77 schools of the live setups","X77: مدارس السيتابات الحية"), tip:Lg("Labels each live scanner setup on this symbol with its X77 school (SMC / ICT, Fibonacci, divergence...). A label, not evidence.","بيكتب على التشارت مدرسة كل سيتاب حي للرمز ده (SMC / ICT، فيبو، دايفرجنس...). تصنيف مش دليل."), get:() => ch().x77On, set:v => { ch().x77On = v; this.state.x77 = v; }},
       {id:"sig", label:T("indSig"), get:() => ch().showSig, set:v => { ch().showSig = v; this.state.sig = v; }},
       {id:"flow", label:T("indFlow"), get:() => ch().flowOn, set:v => { ch().flowOn = v; this.state.flow = v; }, sty:"flow", col2:true, params:[P("anchor","Start at: 1 = current candle, 0 = event",0,1,1), P("len","Line length in bars (0 = to the edge)",0,200,1), P("max","Max lines shown",1,30,1), P("age","Hide older than N minutes (0 = never)",0,1440,5), P("tgt","Target path (1/0)",0,1,1)]},

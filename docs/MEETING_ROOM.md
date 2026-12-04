@@ -1285,3 +1285,11 @@ break-even لـ3R = 25%. النتيجة كلها تحته، وكل الـfolds �
 ## 2026-11-25 — [Claude] فرع جديد: جارفز وهرمس وبوتات التليجرام
 اتعمل محضر 5: [MEETING_BOTS_JARVIS_HERMES.md](MEETING_BOTS_JARVIS_HERMES.md). أي شغل على Jarvis أو Hermes أو XPiX يتكتب هناك: البوتات، المشاكل المفتوحة، المطلوب من المالك، والمحضر.
 
+
+
+## 2026-12-04 — تسليم نواة Order Flow المستقلة
+- المالك وجّه بالاستكمال والدمج على GitLab على الفرع `feature/own-orderflow-core`.
+- أُضيفت طبقة Python مستقلة في `modules/own_orderflow.py` واختبارات synthetic في `tests/test_own_orderflow.py`؛ لم يتم تعديل Workspace أو Footprint أو توصيل المخرجات بإشارات التداول.
+- Commit: `988c0b40`; MR !91: https://gitlab.com/6868-group/ai-trading-dashboard/-/merge_requests/91
+- التحقق: 12/12 حالة في تشغيل مؤقت معزول. GitLab CI pipeline 3151500793 لم يشغّل jobs بسبب `ci_quota_exceeded`؛ لا يُسجل كنجاح CI.
+- غير مختبر: OKX حي، المتصفح/الواجهة، الأداء على بيانات فعلية، والـstrategy lab. لا توجد نتيجة ربحية مثبتة.

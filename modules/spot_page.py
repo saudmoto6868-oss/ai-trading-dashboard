@@ -1302,9 +1302,8 @@ def _tab_signals(d, px) -> None:
         by.setdefault(r["asset"], []).append(r)
     st.markdown("**" + T(f"{len(show)} live setups on {len(by)} markets", f"{len(show)} إشارة حية على {len(by)} سوق") + "**")
     if show:
-        st.dataframe(pd.DataFrame([{T("Market", "السوق"): r["asset"], T("School", "المدرسة"): r["school"], T("Setup", "السيت أب"): r["name"], T("Use", "الاستخدام"): r["side"],
-                                    "TF": r["tf"], T("Entry", "دخول"): _n(r["entry"]), T("Stop", "وقف"): _n(r["stop"]), T("Target", "هدف"): _n(r["target"]),
-                                    T("Lab", "المعمل"): r["ev_label"], T("Why", "السبب"): r["why"]} for r in show]), hide_index=True, width="stretch", height=340)
+        from modules import spot_signals_view
+        st.iframe(spot_signals_view.render(show, T("Scan ran now; cached 15 min", "المسح دلوقتي؛ بيتخزن 15 دقيقة")), height=640, alt="Spot signals")
         buys = [r for r in show if r["side"] == "buy" and r.get("entry")]
         if buys:
             a2 = st.columns([3, 1])

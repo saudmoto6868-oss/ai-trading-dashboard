@@ -152,7 +152,7 @@ def _welch_t(xs: list[float]) -> float | None:
 def _group_key(row: dict) -> str:
     """Keep setup evidence separate by detector and timeframe; brain verdicts stay grouped by horizon/verdict."""
     if row.get("id"):
-        return f"{row['id']}|{row.get('horizon', '')}"
+        return f"{row['id']}|{row['horizon']}" if row.get("horizon") else str(row["id"])
     return f"{row.get('horizon')}|{row.get('verdict')}"
 
 

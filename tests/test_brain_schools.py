@@ -51,4 +51,31 @@ got = T.school_calls_for(lambda s, tf: df, ["X", "Y"])
 for sym, sch in got.items():
     assert set(sch) <= set(SC.SCHOOLS) and all(v["side"] in ("long", "short") for v in sch.values())
 assert T.school_calls_for(lambda s, tf: None, ["X"]) == {}
+
+# Regression: changing an in-progress daily candle must not change school calls.
+closed_times = pd.date_range("2026-10-06", periods=60, freq="D")
+rng2 = np.random.default_rng(77)
+base_close = 150 + np.cumsum(rng2.normal(0, 1.0, 60))
+closed_df = pd.DataFrame({
+    "time": closed_times,
+    "open": base_close - 0.2,
+    "high": base_close + 1.0,
+    "low": base_close - 1.0,
+    "close": base_close,
+})
+forming = pd.DataFrame([{
+    "time": pd.Timestamp("2026-12-04T00:00:00Z"),
+    "open": 150.0, "high": 151.0, "low": 149.0, "close": 150.0,
+}])
+live_a = pd.concat([closed_df, forming], ignore_index=True)
+live_b = live_a.copy()
+live_b.loc[live_b.index[-1], ["open", "high", "low", "close"]] = [150.0, 180.0, 120.0, 175.0]
+fixed_now = pd.Timestamp("2026-12-04T12:00:00Z")
+calls_a = T.school_calls_for(lambda s, tf: live_a, ["X"], now_utc=fixed_now)
+calls_b = T.school_calls_for(lambda s, tf: live_b, ["X"], now_utc=fixed_now)
+assert calls_a == calls_b, (calls_a, calls_b)
+
+# Missing candle-open timestamps fail closed instead of trusting an unknown last bar.
+no_time = live_a.drop(columns=["time"])
+assert T.school_calls_for(lambda s, tf: no_time, ["X"], now_utc=fixed_now) == {}
 print("ok brain schools", {k: sorted(v) for k, v in got.items()})

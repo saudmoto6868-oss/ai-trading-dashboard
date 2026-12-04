@@ -40,6 +40,7 @@ Full state + priority table: `PROJECT_STATUS.md` (read only the rows you need, n
 - Footprint recorder hosting: Oracle Always Free + DuckDNS + Caddy, one script `recorder/setup_vm.sh`, guide `docs/HOSTING_RECORDER.md`.
 - **Signal ledger** `modules/signal_ledger.py` (+ page `ledger_page.py`, chart hooks `ws/21f_ledger_hooks.js`, doc `docs/SIGNAL_LEDGER.md`): every strategy's plans, forward only, replayed on candles + explained + ranked with gradual advice.
 - **BPR** (Balanced Price Range: opposite FVGs overlapping) `modules/bpr.py` + chart `ws/21g_bpr.js` (parity test), ledger src `bpr`, doc `docs/BPR.md`.
+- **Own order flow** (descriptive only, no entry / size / orders / ledger) `modules/own_orderflow.py` + chart `ws/21h_own_of.js` (parity test `tests/test_own_orderflow_js_parity.py`): indicators OOB order blocks, OLV nearest level in ATR, OVP profile from live prints, OAB absorption; read-out panel top right.
 - Signals `modules/signals.py` (+ `sig_filters`, `scorer`, `mtf`), patterns `modules/patterns.py`, scanner `modules/chart_scan.py`.
 - Server data: `market_cache.get_klines` routes OKX / `Y:` Yahoo / `HL:` `hl_feed.py`; asset classes `asset_classes.py`.
 - Tests: `for t in tests/test_*.py; do PYTHONPATH=. python3 $t; done` (plain scripts; `PYTHONPATH=.` needed). App smoke test: Streamlit AppTest with `requests` patched to fail fast.

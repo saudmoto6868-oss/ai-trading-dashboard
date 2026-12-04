@@ -389,6 +389,7 @@ class CandleChart {
     if (this.donOn) this.paintDon(c, py, i0, i1);
     if (this.msbOn) this.paintMsb(c, py, i0, i1);
     if (this.bprOn) this.paintBpr(c, py, i0, i1);   // BPR: opposite FVGs overlapping (21g_bpr.js, owner 2026-12-04)
+    if (this.oofAny && this.oofAny()) this.paintOof(c, py, i0, i1);   // own order flow: OB / nearest levels / profile / absorption, descriptive only (21h_own_of.js)
     if (this.s26On) this.paintS26(c, py);
     if (this.stratOn !== false) this.paintStrat(c, py);
     if (this.mt5On) this.paintMt5(c, py, i0, i1);

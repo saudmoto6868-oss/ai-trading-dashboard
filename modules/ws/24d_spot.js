@@ -51,9 +51,11 @@ Panel.prototype.build_spot = function(){
     const A = S.asset; let h = "";
     if (S.view === "ideas"){
       const L = ideas.filter(i => (!A || i.asset === A) && (!S.cls || clsOf(i.asset) === S.cls) && (S.hz === "all" || i.hz === S.hz));
-      h = L.length ? L.map(i => `<div class="cd" style="--vc:${i.kind === "avoid" ? "#f85149" : "#2ea043"}"><div class="hd"><b>${esc(i.name || i.asset)}</b><span class="vb">${esc(i.title || i.kind || "")}</span><span class="mut">${esc(i.conf || "")}</span></div>`
-        + `<div>${ar ? "دخول" : "Entry"}: ${tg(i.entry)} | ${ar ? "وقف" : "Stop"}: ${fp(i.stop)} | ${ar ? "أهداف" : "Targets"}: ${tg(i.targets)} | R:R ${fp(i.rr)}</div>`
-        + list(i.pros || i.why) + list(i.cons || i.against) + "</div>").join("")
+      h = L.length ? L.map(i => whyCard({
+          title: (i.name || i.asset) + " - " + (i.title || i.kind || ""), verdict: i.kind === "avoid" ? (ar ? "تجنّب / خد ربح" : "avoid / take profit") : (ar ? "فكرة شراء سبوت" : "spot long idea"),
+          grade: i.conf, rr: i.rr, entry: i.entry, stop: i.stop, targets: i.targets, forList: i.pros || i.why, againstList: i.cons || i.against,
+          evidence: null, horizon: i.horizon, source: ar ? "ديسك السبوت" : "Spot desk", note: i.alt }, ar))
+        .join("")
         : `<div class="mut">${ar ? "مفيش أفكار للسوق ده دلوقتي (الديسك بيقول كده بصراحة)" : "No ideas for this market right now (the desk says so openly)"}</div>`;
     } else if (S.view === "brain"){
       const B = brains.filter(b => (!A || b.asset === A) && (!S.cls || clsOf(b.asset) === S.cls));

@@ -59,7 +59,7 @@ def render(rows: list[dict], note: str = "") -> str:
     exits = sum(1 for r in rows if r["side"] != "buy")
     good = sum(1 for r in rows if str(r.get("ev_label", "")).startswith("اشتغل"))
     stats = "".join(f'<div class="st"><b>{v}</b><span>{k}</span></div>' for k, v in [
-        ("إشارة حية", len(rows)), ("سوق", len(by)), ("شراء", buys), ("خروج", exits), ("اشتغلت (n≥30, t≥3)", good)])
+        ("إشارة", len(rows)), ("سوق", len(by)), ("شراء", buys), ("خروج", exits), ("اشتغلت (n≥30, t≥3)", good)])
     cards = []
     for asset in sorted(by, key=lambda a: -len(by[a])):
         items = sorted(by[asset], key=lambda r: (r["side"] != "buy", r["tf"]))

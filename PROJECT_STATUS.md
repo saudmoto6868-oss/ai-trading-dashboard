@@ -166,3 +166,5 @@ New last tab "Budget plan" on the Spot page (`modules/spot_page.py` `_tab_budget
 - 2026-12-04 (Spot plan): `_show_plan()` now wires budget + account-equity sizing, 1% risk / 25% cap / 20% max-stop rules, 30/30/40 staged buys, 1/3 + 1/3 + trailing take-profit units, weekly invalidation rules, and a pass/fail/unknown pre-trade checklist. All sizing/ladder rules are labelled not evidence; synthetic test added, CI pending.
 
 - 2026-12-04 (Spot learning): preserved legacy ID-only stability groups when no timeframe is present; actual setup rows still separate by detector + timeframe. This keeps older synthetic fixtures and brain verdict groups compatible.
+
+- 2026-12-04 (Spot horizons): each selected timeframe now returns its own entry zone, invalidation, and up to three structural targets; the key/full views and Arabic report show the ladder. Synthetic level fixture added; runtime tests pending.

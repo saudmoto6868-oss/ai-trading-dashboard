@@ -386,13 +386,15 @@ def render_workspace(symbols: list, news: list | None = None, lang: str = "en", 
             doc = (workspace_cfg if lite else build_workspace_html)(symbols, news, lang, alerts=alerts, seed=seed, scan=scan, links=links, filters=filters, ready=ready, smt=smt, scanning=scanning, asset_cls=asset_cls, meme=meme, world=world, tfstats=tfstats, cmc=cmc, macrof=macrof, stockf=stockf, world_errs=world_errs, yf=yf, fh_token=_fh_token(), cal=cal, ui_theme=ui_theme, ui_bg=ui_bg, ui_mat=ui_mat, solo=solo)
         st.session_state["ws_html_sent"] = (fp, doc, time.time())
     if lite:   # same page data, but the 1.2 MB script comes from the browser's cache (M1 phase 2 / P4)
-        _lite_component()(cfg=doc, stamp=str(st.session_state["ws_html_sent"][2]), height=height, key="ws_lite_" + (solo or "main"), default=None)
+        _lite_component()(cfg=doc, stamp=str(st.session_state["ws_html_sent"][2]), js=_LITE.get("js", ""), height=height, key="ws_lite_" + (solo or "main"), default=None)
         return
     st.iframe(doc, height=height, alt="Live market workspace")
 
 
 def ws_lite() -> bool:
-    """WS_LITE (env or Streamlit Secrets; default off): serve the Workspace as a component whose script the browser keeps.
+    """WS_LITE (env or Streamlit Secrets; default ON since 2026-12-04): serve the Workspace as a component whose script the browser keeps.
+    Owner 2026-12-04 "slow, data not right": the classic page re-sent 1.4 MB and rebuilt every chart on each data refresh (every 3-10 min),
+    each rebuild re-loaded every chart's candles from OKX (rate limits -> old saved candles). WS_LITE=0 or ?ws_lite=0 = the classic page.
     A link with ?ws_lite=1 or ?ws_lite=0 overrides it, so the owner can compare both on the same app."""
     try:
         import streamlit as st
@@ -402,7 +404,7 @@ def ws_lite() -> bool:
         v = os.environ.get("WS_LITE", "") or str(st.secrets.get("WS_LITE", "") or "")
     except Exception:
         v = os.environ.get("WS_LITE", "")
-    return v.strip().lower() in ("1", "true", "on", "yes")
+    return v.strip().lower() not in ("0", "false", "off", "no")
 
 
 # Loader of the lite page: asks Streamlit for the page data, then runs the script from the browser's Cache API (Streamlit
@@ -411,14 +413,15 @@ def ws_lite() -> bool:
 _LITE_LOADER = """<script>
 (function(){
   const JS = "__JS__", send = (type, x) => window.parent.postMessage(Object.assign({isStreamlitMessage:true, type}, x || {}), "*");
-  let stamp = null;
-  const code = async () => { try { const c = await caches.open("xpix-ws-lite"); let r = await c.match(JS);
-      if (!r){ const f = await fetch(JS); if (!f.ok) throw new Error("HTTP " + f.status); await c.put(JS, f.clone()); r = f;
-        (await c.keys()).forEach(k => { if (!k.url.endsWith("/" + JS)) c.delete(k); }); }
+  let stamp = null, CUR = JS;   // CUR: the script the server names now (args.js), JS: the one this index.html was written with
+  const code = async () => { try { const c = await caches.open("xpix-ws-lite"); let r = await c.match(CUR);
+      if (!r){ const f = await fetch(CUR); if (!f.ok) throw new Error("HTTP " + f.status); await c.put(CUR, f.clone()); r = f;
+        (await c.keys()).forEach(k => { if (!k.url.endsWith("/" + CUR)) c.delete(k); }); }
       return await r.text(); }
-    catch(e){ const f = await fetch(JS); return await f.text(); } };   // no Cache API (plain http): normal fetch
+    catch(e){ const f = await fetch(CUR); return await f.text(); } };   // no Cache API (plain http): normal fetch
   window.addEventListener("message", async ev => { const d = ev.data || {}; if (d.type !== "streamlit:render") return; const a = d.args || {};
     send("streamlit:setFrameHeight", {height: a.height || 860});
+    if (a.js && /^app[.][0-9a-f]{8}[.]js$/.test(a.js)) CUR = a.js;   // the server names the current script: an index.html the browser kept from an older build still runs the new code
     if (stamp === null){ stamp = a.stamp; window.__WS_CFG__ = a.cfg || {}; const s = document.createElement("script"); s.textContent = await code(); document.body.appendChild(s); }
     else if (a.stamp !== stamp){ stamp = a.stamp; let ok = false;   // new page data: applied in place when only data changed (Ws.applyCfg), else a reload
       try { ok = typeof Ws !== "undefined" && !!Ws.applyCfg && Ws.applyCfg(a.cfg || {}); } catch(e){ console.error(e); }
@@ -450,7 +453,7 @@ def _lite_component():
         if "fn" not in _LITE:
             from streamlit.components.v1 import declare_component
             _LITE["fn"] = declare_component("xpix_ws_lite", path=str(d))
-        _LITE["mt"] = _TPL_CACHE["mt"]
+        _LITE["mt"], _LITE["js"] = _TPL_CACHE["mt"], name
     return _LITE["fn"]
 
 

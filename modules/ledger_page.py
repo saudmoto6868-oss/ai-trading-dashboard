@@ -52,6 +52,7 @@ def render():
         "خطط كل استراتيجية، كل واحدة لوحدها. كل خطة بتتعاد على الشموع اللي بعدها: التنفيذ، الأهداف / الستوب بالترتيب، راحت قد إيه معانا / ضدنا، حصل إيه بعد الخروج، "
         "أحسن دخول كان موجود، ونفس الصفقة بأحجام ستوب / هدف تانية. للأمام بس (من غير تاريخ متعاد). R = مخاطرة الخطة نفسها؛ التكاليف %.2fR للصفقة مخصومة؛ شمعة لمست الستوب "
         "والهدف = ستوب. تحت 30 صفقة مفيش دليل. النصيحة اقتراح للمعمل، مش بتغيّر الاستراتيجية لوحدها." % SL.COST_R))
+    _system_check()
     try:   # where the permanent copy stands (modules/gh_store.py)
         from modules import gh_store as GS
         if GS.cfg()["token"]:   # the page itself also restores / saves (the background scan may not have run yet)
@@ -194,3 +195,20 @@ def _ready_bpr():
                   "inside a higher-timeframe zone +2 (A+ >= 7, A >= 5, B >= 3). Which grade really pays is measured in the ledger above (group by strategy + detail).",
                   "قاعدة مش نصيحة: التقييم = سحب سيولة +2، اندفاع +1، خصم / بريميوم +1، مقاس +1، الفريم الأكبر معاها +2 / ضدها -2، جوه منطقة على الفريم الأكبر +2 "
                   "(A+ من 7، A من 5، B من 3). أنهي تقييم بيكسب فعلًا بيتقاس في الدفتر فوق (اختار التجميع: الاستراتيجية + التفصيل)."))
+
+
+def _system_check():
+    """Is everything the owner linked actually working? (modules/system_check.py) - results kept 2 min per session, a button re-checks."""
+    from modules import system_check as SC
+    key = "sc_res"
+    if st.session_state.get(key) is None or time.time() - st.session_state.get(key + "_t", 0) > 120:
+        st.session_state[key], st.session_state[key + "_t"] = SC.run(), time.time()
+    res = st.session_state[key]
+    bad = sum(1 for r in res if r["ok"] is False)
+    with st.expander(_t("System check", "فحص النظام") + (" ✅" if not bad else f" ❌ {bad}"), expanded=bool(bad)):
+        for r in res:
+            icon = "✅" if r["ok"] else "⏳" if r["ok"] is None else "❌"
+            st.markdown(f"{icon} **{r['name']}** - {r['detail']}")
+        if st.button(_t("Check now", "افحص دلوقتي"), key="sc_now"):
+            st.session_state[key] = None
+            st.rerun()

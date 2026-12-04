@@ -20,7 +20,7 @@ PACE_S = 0.45
 TTL_S = 300
 KEEP = 150              # newest rows kept per coin and period (5m = 12.5 h, 1H = 6 days, 1D = 5 months)
 _lock = threading.Lock()
-_CACHE: dict = {"t": 0.0, "data": {}}
+_CACHE: dict = {"t": 0.0, "data": {}, "ok_t": 0.0, "err": "", "tried": 0, "got": 0}   # ok_t / err / tried / got: for the system check
 
 
 def coin_of(symbol: str):
@@ -71,14 +71,27 @@ def refresh(symbols, fetch=None, now: float | None = None, sleep=time.sleep) -> 
         for p in PERIODS:
             try:
                 rows = parse(fetch(ccy, inst, p))
-            except Exception:
+            except Exception as e:
                 rows = None
+                with _lock:
+                    _CACHE["err"] = f"{ccy} {inst} {p}: {type(e).__name__}: {e}"[:200]
             if rows:
                 with _lock:
                     _CACHE["data"].setdefault(f"{ccy}|{inst}", {})[p] = rows
                 n += 1
             sleep(PACE_S)
+    with _lock:
+        _CACHE["tried"], _CACHE["got"] = len(coins) * len(PERIODS), n
+        if n:
+            _CACHE["ok_t"] = now
+            if n == len(coins) * len(PERIODS):
+                _CACHE["err"] = ""
     return n
+
+
+def status() -> dict:
+    with _lock:
+        return {"last_ok": _CACHE["ok_t"], "err": _CACHE["err"], "tried": _CACHE["tried"], "got": _CACHE["got"], "series": sum(len(v) for v in _CACHE["data"].values())}
 
 
 def _sig(x: float) -> float:

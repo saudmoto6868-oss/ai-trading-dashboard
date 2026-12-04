@@ -50,6 +50,8 @@ for lg in ("en", "ar"):
     if lg == "en":
         assert "Stops too tight" in md and "Server scanner" in rank.to_string() and "Kill Zone Sniper" in rank.to_string(), md[:400]
         assert "Best chance that existed" in md, md[:600]
+        assert any("System check" in e.label for e in at.expander), [e.label for e in at.expander]   # the self-check (modules/system_check.py)
+        assert "DATA_STORE_TOKEN" in md and "FOOTPRINT_SERVER_URL" in md, "the check says what is missing"
         assert any("A+" in d.value.to_string() and "BTC-USDT" in d.value.to_string() for d in at.dataframe), "ready BPR table"
         at.radio(key="sl_by").set_value("why").run()
         assert not at.exception and "bos" in at.dataframe[0].value.to_string()

@@ -235,7 +235,8 @@ def render_key(br: dict) -> str:
     fl = br.get("raw_flow") or {}
     ct = br.get("raw_cot") or {}
     asked = br.get("horizons_asked") or [k for k, _ in HZ]
-    best = max((hz[k] for k in asked), key=lambda h: h["score"])
+    asked_tfs = {hz[k]["tf"] for k in asked if k in hz}
+    best = max((hz[k] for k in asked if k in hz), key=lambda h: h["score"])
     w1 = R.get("1w") or {}
     wkchg = (float(w1["c"][-1] / w1["c"][-2] - 1) * 100) if w1.get("ok") else None
     plan = b.get("plan") or {}
@@ -278,8 +279,9 @@ def render_key(br: dict) -> str:
     gbars = "".join(f'<div class="kl">{e(x.get("action_ar", ""))} · <span style="color:{D}">{e(x.get("why", "")[:60])}</span></div>' for x in (br.get("guard") or [])[:3])
     out.append(f'<div class="kc"><div class="kt">اللي معاك · الحماية</div>{gbars or "<div class=kl style=color:%s>مفيش مركز للسوق ده</div>" % D}</div>')
     # setups (span 2)
+    live_setups = [x for x in (br.get("setups") or []) if x.get("tf") in asked_tfs]
     sets = "".join(f'<div class="kl">{"🟢" if x.get("side") == "buy" else "🔴"} <b>{e(x.get("tf", ""))}</b> {e(str(x.get("name", ""))[:56])} '
-                   f'<span style="color:{D}">· {e(str(x.get("ev_label", ""))[:40])}</span></div>' for x in (br.get("setups") or [])[:4])
+                   f'<span style="color:{D}">· {e(str(x.get("ev_label", ""))[:40])}</span></div>' for x in live_setups[:4])
     out.append(f'<div class="kc" style="grid-column:span 2"><div class="kt">أقوى الـ setups (قواعد، مش باك تيست)</div>{sets or "<div class=kl style=color:%s>مفيش setup دلوقتي</div>" % D}</div>')
     # news
     nws = (br.get("news") or {}).get("items", [])[:2]

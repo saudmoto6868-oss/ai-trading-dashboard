@@ -1,6 +1,6 @@
 """Spot brain screen - a mosaic of small tiles like the owner's reference picture (2026-11-06): charcoal tiles, amber line
 charts, amber rings and a solid amber disc, big numbers, amber bars on the right, a row of small tiles at the bottom.
-render(brain, markets) -> HTML (components.html / Telegram image). Pure SVG + CSS."""
+render(brain) / render_key(brain) -> HTML. Pure SVG + CSS; no data access."""
 from __future__ import annotations
 
 import html as _h
@@ -124,7 +124,7 @@ def render(br: dict) -> str:
     for k, lab in HZ:
         if k not in hz:
             continue
-        h
+        h = hz[k]
         ent = h.get("entry")
         lv = (f'<div class="s" dir="ltr">دخول {f(ent[0])}-{f(ent[1])} · وقف {f(h.get("stop"))} · هدف {f(h.get("target"))}' + (f' · {h["rr"]:.1f}R' if h.get("rr") else "") + "</div>") if ent else ""
         rs = "".join(f'<div class="ln">• {e(x)}</div>' for x in h["reasons"][:3])
@@ -174,6 +174,7 @@ def render(br: dict) -> str:
                    for x in live[:7]) or f'<div class="ln">{e(pats)}</div>', f"{len(live)}") + "</div>")
     out.append('</div><div class="col">')
     # right column: KPI tiles 2 cols + rings + amber bars
+    d1 = R.get("1d") or {}
     dv = fl.get("deriv") or {}
     bk = fl.get("book") or {}
     pr = fl.get("premium") or {}

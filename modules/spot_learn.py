@@ -186,8 +186,8 @@ def summary(scored: list[dict]) -> dict:
             "costs_known": costs_known,
             "t": t,
             "label": label,
-            "targets": sum(1 for x in rs if x["outcome"] == "target"),
-            "stops": sum(1 for x in rs if x["outcome"] == "stop"),
+            "targets": sum(1 for x in rs if x.get("outcome") == "target"),
+            "stops": sum(1 for x in rs if x.get("outcome") == "stop"),
         }
     return res
 

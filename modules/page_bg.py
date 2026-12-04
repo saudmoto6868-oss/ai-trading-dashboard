@@ -166,6 +166,7 @@ def _scan_worker(store, ws_tf, ws_key):
             if time.time() - store.get("ledger_setups_t", 0) >= 900:
                 store["ledger_setups_t"] = time.time()
                 _SL.record_setups(syms_[:int(os.environ.get("LEDGER_SETUP_SYMBOLS", "20") or 20)], lambda s_, t_: get_klines(s_, t_, 300))
+                _SL.record_bpr(syms_[:int(os.environ.get("LEDGER_SETUP_SYMBOLS", "20") or 20)], lambda s_, t_: get_klines(s_, t_, 300))   # BPR (owner 2026-12-04)
         except Exception:
             pass
         try:   # real per-candle taker buy / sell history from OKX for the CVD pane (modules/taker_flow.py); at most once per 5 min, paced

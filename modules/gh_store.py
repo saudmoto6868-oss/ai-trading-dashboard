@@ -177,9 +177,7 @@ def sync(req=None, now: float | None = None, force: bool = False) -> bool:
     with _lock:
         if not _state["restored"] or (not force and now - _state["last_push"] < SYNC_S):
             return False
-    local = {sp: lp.read_bytes() for sp, lp in files().items() if lp.exists()}
-    if not local:
-        return False
+    local = {sp: lp.read_bytes() for sp, lp in files().items() if lp.exists()}   # may be empty on a brand-new app: the branch is still created (INDEX + summary) so it visibly works
     try:
         local["ledger/summary.json"] = json.dumps(summary(), ensure_ascii=False, indent=1).encode()
     except Exception:
@@ -213,6 +211,24 @@ def sync(req=None, now: float | None = None, force: bool = False) -> bool:
         return False
 
 
+def hint_ar(err: str) -> str:
+    """The error in plain Arabic, with what to change."""
+    e = str(err or "")
+    if not e:
+        return ""
+    if "401" in e:
+        return "المفتاح غلط أو انتهى: اعمل مفتاح جديد وحطه في DATA_STORE_TOKEN."
+    if "403" in e:
+        return "المفتاح مالوش صلاحية كتابة: في إعدادات المفتاح اختار Contents: Read and write، وتأكد إنه على ريبو ai-trading-dashboard."
+    if "404" in e:
+        return "الريبو مش ظاهر للمفتاح: تأكد إن المفتاح مختار له ريبو ai-trading-dashboard (Only select repositories)."
+    if "422" in e:
+        return "GitHub رفض الطلب (422): ابعت الرسالة دي لـ Claude."
+    return "مشكلة اتصال بـ GitHub، هيحاول تاني لوحده: " + e[:120]
+
+
 def status() -> dict:
     with _lock:
-        return {"configured": bool(cfg()["token"]), **dict(_state)}
+        st = {"configured": bool(cfg()["token"]), **dict(_state)}
+    st["hint_ar"] = hint_ar(st.get("err"))
+    return st

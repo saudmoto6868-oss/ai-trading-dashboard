@@ -271,54 +271,69 @@ def _brain(asset: str, cls: str, name: str, holdings_key: str, horizons: tuple =
     return spot_brain.run(asset, cls, name, holdings=_j.loads(holdings_key), horizons=horizons or None)
 
 
-def _tab_brain(d, px, met, cr, fx):
-    """Spot brain: one market -> day / week / month / year verdicts, order flow, institutions, holdings guard (mosaic)."""
+def _tab_brain(d, px=None, met=None, cr=None, fx=None):
+    """The brain runs only after an explicit user request; rendering is read-only."""
     from modules.spot_ideas import UNIVERSE
-    uni = list(UNIVERSE) + [(r["base"], "crypto", r["base"]) for r in cr[:30] if r["base"] not in {u[0] for u in UNIVERSE}]
+    uni = list(UNIVERSE)
     a, b = st.columns([4, 1])
-    pick = a.selectbox(T("Market", "السوق"), range(len(uni)), format_func=lambda i: f"{uni[i][2]} · {uni[i][0]}", key="sp_br_pick")
-    if b.button(T("Refresh", "تحديث"), key="sp_br_ref"):
-        _brain.clear()
+    pick = a.selectbox(T("Market", "السوق"), range(len(uni)),
+                       format_func=lambda i: f"{uni[i][2]} · {uni[i][0]}", key="sp_br_pick")
     asset, cls, name = uni[pick]
-    import json as _j
-    pos = [{k: p.get(k) for k in ("asset", "qty", "avg_usd", "unreal_pct")} for p in C.positions(d["txs"], px, fx)]
     from modules import spot_skills as SK
-    labels = {k: f'{v["ar"]}' for k, v in SK.SKILLS.items()}
+    labels = {k: v["ar"] for k, v in SK.SKILLS.items()}
     picked = st.multiselect(T("Timeframe skills", "مهارات الفريمات"), list(SK.SKILLS), default=list(SK.DEFAULT),
-                            format_func=lambda k: labels[k] + ("" if SK.available(k) else " (مش متاح)"), key="sp_br_skills")
+                            format_func=lambda k: labels[k] + ("" if SK.available(k) else " (مش متاح)"),
+                            key="sp_br_skills")
     hz_asked = SK.horizons_for(picked)
     if not hz_asked:
         st.info(T("Pick at least one available timeframe skill.", "اختار مهارة فريم واحدة على الأقل."))
         return
-    with st.spinner(T("Thinking: schools, order flow, institutions, news ...", "بفكر: المدارس والأوردر فلو والمؤسسات والأخبار ...")):
+
+    result_key = (asset, tuple(hz_asked))
+    cached_key = st.session_state.get("sp_br_result_key")
+    cached_result = st.session_state.get("sp_br_result")
+    run_now = b.button(T("Analyze", "حلّل"), key="sp_br_run")
+    refresh = a.button(T("Refresh", "تحديث"), key="sp_br_ref")
+    if refresh:
+        _brain.clear()
+        run_now = True
+    if run_now:
+        import json as _j
         try:
-            br = _brain(asset, cls, name, _j.dumps(pos, default=str), hz_asked)
+            # These supporting prices are requested only after the owner asks the brain to run.
+            live_px, _met, _cr = _prices()
+            live_fx, _fx_src = _fx(d)
+            pos = [{k: p.get(k) for k in ("asset", "qty", "avg_usd", "unreal_pct")}
+                   for p in C.positions(d["txs"], live_px, live_fx)]
+            with st.spinner(T("Thinking: requested tools only ...", "العقل بيحلل الأدوات المطلوبة بس ...")):
+                br = _brain(asset, cls, name, _j.dumps(pos, default=str), hz_asked)
+            st.session_state["sp_br_result"] = br
+            st.session_state["sp_br_result_key"] = result_key
+            cached_result, cached_key = br, result_key
         except Exception as e:
             st.error(f"{type(e).__name__}: {e}")
             return
-    marks = []
-    for u in UNIVERSE:
-        if u[0] in met and met[u[0]].get("prev"):
-            marks.append({"name": u[2], "price": met[u[0]]["px"], "wk": (met[u[0]]["px"] / met[u[0]]["prev"] - 1) * 100, "score": 0})
-        r = next((r for r in cr if r["base"] == u[0]), None)
-        if r:
-            marks.append({"name": u[2], "price": r["last"], "wk": r["chg24"] or 0, "score": 0})
-    for m in marks:
-        m["score"] = 20 if m["wk"] > 0.3 else -20 if m["wk"] < -0.3 else 0
+    if cached_result is None or cached_key != result_key:
+        st.info(T("Choose the market and timeframe skills, then press Analyze. No data is fetched before that.",
+                  "اختار السوق ومهارات الفريمات واضغط حلّل. مفيش داتا بتتسحب قبل كده."))
+        return
+
     from modules import spot_brain_view
-    # owner 2026-11-27: the key view fits one 1440x900 screen with no page scroll; the full mosaic is one click away.
-    view = st.radio(T("View", "العرض"), [T("Key view (one screen)", "العرض الأساسي (شاشة واحدة)"), T("Full detail", "التفاصيل الكاملة")],
+    view = st.radio(T("View", "العرض"),
+                    [T("Key view (one screen)", "العرض الأساسي (شاشة واحدة)"),
+                     T("Full detail", "التفاصيل الكاملة")],
                     horizontal=True, key="sp_br_view", label_visibility="collapsed")
+    # The visual layer receives only the brain result; it never downloads or derives market data.
     if view == T("Full detail", "التفاصيل الكاملة"):
-        st.iframe(spot_brain_view.render(br, marks), height=1400, alt="Spot brain analysis")
+        st.iframe(spot_brain_view.render(cached_result, []), height=1400, alt="Spot brain analysis")
     else:
-        st.iframe(spot_brain_view.render_key(br, marks), height=620, alt="Spot brain key view")
+        st.iframe(spot_brain_view.render_key(cached_result, []), height=620, alt="Spot brain key view")
     with st.expander(T("How it decided (thinking log)", "فكّر إزاي (سجل التفكير)")):
-        for k, h in br["horizons"].items():
+        for h in cached_result["horizons"].values():
             st.markdown(f"**{h['label']}: {h['verdict_ar']} ({h['score']:+d})** - " + " · ".join(h["reasons"]))
-        st.markdown("\n".join(br.get("log", [])))
-    st.caption(T("24 h change used for the market list (weekly in the brain). Rules, not backtested per horizon yet.",
-                 "قايمة الأسواق بتغير 24 ساعة (العقل نفسه بالأسبوعي). قواعد، لسه من غير باك تيست لكل مدة."))
+        st.markdown("\n".join(cached_result.get("log", [])))
+    st.caption(T("Rules only; each horizon is not yet independently backtested. No orders are placed.",
+                 "قواعد تحليلية فقط؛ كل مدة لسه مش متعملهاش باك تيست مستقل. مفيش أوامر بتتنفذ."))
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
@@ -1281,11 +1296,12 @@ def render() -> None:
              T("Signals & alarms", "الإشارات والتنبيهات"), T("Spot Radar", "رادار السبوت")]
     pick = st.segmented_control(" ", list(range(len(names))), default=0, format_func=lambda i: names[i], key="sp_tab", label_visibility="collapsed")
     idx = 0 if pick is None else pick
-    # load prices only for the tabs that use them (maintenance plan M5 / 2026-11-09 item)
-    fx, fx_src = _fx(d) if idx in (0, 2, 3, 4, 7) else (None, "")
-    px, met, cr = _prices() if idx in (0, 2, 3, 4, 5, 7, 8, 10, 12) else ({}, {}, [])
+    # The brain tab is render-only until the user explicitly requests an analysis.
     if idx == 0:
-        _tab_brain(d, px, met, cr, fx)
+        _tab_brain(d)
+    else:
+        fx, fx_src = _fx(d) if idx in (2, 3, 4, 7) else (None, "")
+        px, met, cr = _prices() if idx in (2, 3, 4, 5, 7, 8, 10, 12) else ({}, {}, [])
     elif idx == 1:
         _tab_ideas()
     elif idx == 2:

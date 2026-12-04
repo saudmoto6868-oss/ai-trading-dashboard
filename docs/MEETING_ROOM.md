@@ -115,3 +115,6 @@
 - 2026-12-04 (Claude): workspace_app.html size budget 1.35 MB -> 1.40 MB (now 1.359 MB). Why: chart patterns (cpFind, port of patterns.py) and Elliott / Gann trade boxes on the chart, asked by the owner. Next shrink candidate: move cpFind / schoolCall to a lazy part.
 
 - 2026-12-04 (Spot desk page 11): Brain-only execution now requires an explicit Analyze click; only requested horizons are scored, supporting tools are loaded on demand and derived results use TTL caching. Scalp is 5m–1H but unavailable until 5m candles are implemented. Current CI rerun is pending; no live data was checked.
+
+- 2026-12-04 (Spot page 11): full and key visual renderers now consume only the brain result, show only requested horizon panels, and do not import the daily-forecast tools. Post-change Playwright layout check is still outstanding.
+- 2026-12-04 (Spot learning): evidence buckets now separate the same setup detector by timeframe (e.g. 1D vs 1W); this avoids combining unlike horizons. Regression test added, execution pending.

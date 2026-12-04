@@ -16,8 +16,7 @@ tsb = importlib.util.module_from_spec(spec)
 with contextlib.redirect_stdout(io.StringIO()):
     spec.loader.exec_module(tsb)
 
-markets = [{"name": "الدهب", "price": tsb.px, "wk": 1.0, "score": 20}]
-h = V.render_key(tsb.br, markets)
+h = V.render_key(tsb.br)
 assert h.count('class="kc"') >= 8, h.count('class="kc"')
 for lab in ("يوم-3", "أسبوع-4", "شهر-3", "6-12 شهر"):
     assert lab in h, lab
@@ -29,14 +28,16 @@ with open(out, "w", encoding="utf8") as fh:
     fh.write(h)
 print("test_spot_key_view OK")
 
-# Timeframe skills: unavailable scalp is dropped, the mapping to brain horizons is fixed, and the key view shows only
-# the asked horizons (the brain computes all four, but a hidden horizon may use missing inputs).
+# Timeframe skills: unavailable scalp is dropped, and only the requested horizons are computed and rendered.
 from modules import spot_brain, spot_skills as SK
 assert SK.horizons_for(("scalp", "day", "yearly")) == ("day", "year"), SK.horizons_for(("scalp", "day", "yearly"))
 assert SK.horizons_for(SK.DEFAULT) == ("day", "week", "month", "year")
 assert not SK.available("scalp") and SK.horizons_for(("scalp",)) == ()
 with contextlib.redirect_stdout(io.StringIO()):
     br2 = spot_brain.run("GOLD", "metals", "الدهب", candles=tsb.get, flow=tsb.flow, news_items=[], horizons=("day", "week"))
-h2 = V.render_key(br2, markets)
+assert set(br2["horizons"]) == {"day", "week"}
+h2 = V.render_key(br2)
+full2 = V.render(br2)
+assert "شهر-3" not in full2 and "6-12 شهر" not in full2, "unrequested full-view horizons leaked"
 assert "يوم-3" in h2 and "أسبوع-4" in h2 and "شهر-3" not in h2 and "6-12 شهر" not in h2, "hidden horizons leaked"
 print("test_spot_key_view: skills + asked horizons OK")

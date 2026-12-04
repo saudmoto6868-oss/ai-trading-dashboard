@@ -73,8 +73,11 @@ def check_taker() -> dict:
     name = "بيانات الشراء / البيع الحقيقية من OKX (لوحة CVD)"
     s = T.status()
     if s["last_ok"] and time.time() - s["last_ok"] < 1800:
-        extra = f" (آخر غلط: {s['err']})" if s["err"] else ""
-        return {"name": name, "ok": True, "detail": f"شغال: {s['got']} من {s['tried']} سلسلة اتجابت {_ago(s['last_ok'])}{extra}."}
+        complete = s["tried"] > 0 and s["got"] == s["tried"] and not s["err"]
+        if complete:
+            return {"name": name, "ok": True, "detail": f"شغال: {s['got']} من {s['tried']} سلسلة اتجابت {_ago(s['last_ok'])}."}
+        extra = f" · آخر غلط: {s['err']}" if s["err"] else ""
+        return {"name": name, "ok": False, "detail": f"وصلت بيانات جزئية: {s['got']} من {s['tried']} سلسلة {_ago(s['last_ok'])}{extra}."}
     if s["err"]:
         return {"name": name, "ok": False, "detail": "OKX رفض الطلب: " + s["err"] + " - ابعت الرسالة دي لـ Claude."}
     return {"name": name, "ok": None, "detail": "لسه ماتجابتش: بتتجاب مع مسح الخلفية (افتح الـ Workspace واستنى دقيقتين)."}
@@ -90,7 +93,9 @@ def check_scan() -> dict:
     if not p.get("built"):
         return {"name": name, "ok": None, "detail": "لسه مااشتغلش على السيرفر ده: بيبدأ لما حد يفتح الـ Workspace."}
     errs = p.get("errs") or []
-    return {"name": name, "ok": True, "detail": "آخر دورة خلصت " + _ago(p["built"]) + (f" · ملاحظات: {'; '.join(map(str, errs[:2]))}" if errs else "") + "."}
+    if errs:
+        return {"name": name, "ok": False, "detail": "آخر دورة خلصت " + _ago(p["built"]) + f" لكن فيها {len(errs)} خطأ: " + "; ".join(map(str, errs[:2]))}
+    return {"name": name, "ok": True, "detail": "آخر دورة خلصت " + _ago(p["built"]) + " من غير أخطاء."}
 
 
 def check_ledger() -> dict:

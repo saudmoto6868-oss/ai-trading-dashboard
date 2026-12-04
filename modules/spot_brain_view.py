@@ -243,7 +243,7 @@ details{{margin-top:3px}} summary{{cursor:pointer;color:{D};font-size:10.5px}} s
 .scroll{{overflow:hidden;height:100%}}
 .updated{{display:inline-block;width:7px;height:7px;border-radius:50%;background:{A};margin-inline-end:5px;box-shadow:0 0 0 3px rgba(255,194,26,.18)}}
 .kfoot{{grid-column:1/-1;font-size:10px;color:{D};align-self:end}}
-@media(max-width:1000px){{html,body{{overflow:auto}}.kg{{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:auto}}}}</style>"""
+@media(max-width:1000px){{html,body{{height:auto;min-height:100%;overflow:auto}}.kg{{display:flex;flex-direction:column;height:auto;min-height:100vh;overflow:visible}}.kg>*{{width:100%;flex:0 0 auto}}.kc{{overflow:visible;min-height:auto}}.chart-card{{min-height:320px}}.chart-area{{height:260px!important;min-height:260px!important;flex:0 0 260px!important}}.horizon-stack{{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}}.horizon-stack>.kc{{min-height:150px!important;flex:0 0 auto!important}}.kpis{{grid-template-columns:repeat(2,minmax(0,1fr))!important}}.setup-card{{overflow-x:auto}}.setup-card table{{min-width:620px}}}}</style>"""
 
 
 def _pct(x, nd=2):
@@ -314,9 +314,9 @@ def render_key(br: dict) -> str:
                f'<span style="margin-inline-start:auto;font-size:14px;font-weight:800">القرار: {e(best["verdict_ar"])}</span>'
                f'<span>{hz_chips}</span></div>')
     # 2. chart (spans 8) + four horizon cards (span 4, stacked)
-    out.append(f'<div class="kc" style="grid-column:span 8;display:flex;flex-direction:column"><div class="kt"><span>يومي · شموع + EMA + SMC + RSI/MACD</span>'
+    out.append(f'<div class="kc chart-card" style="grid-column:span 8;display:flex;flex-direction:column"><div class="kt"><span>يومي · شموع + EMA + SMC + RSI/MACD</span>'
                f'<span dir="ltr">{e("مستويات الخطة: " + ", ".join(lab for _, lab, _, _ in wl[:3]))}</span></div>'
-               f'<div style="flex:1;min-height:0;overflow:hidden">{chart or "<div class=kl>مفيش داتا</div>"}</div></div>')
+               f'<div class="chart-area" style="flex:1;min-height:0;overflow:hidden">{chart or "<div class=kl>مفيش داتا</div>"}</div></div>')
     hc = []
     for k, lab in HZ:
         if k not in asked or k not in hz:
@@ -334,7 +334,7 @@ def render_key(br: dict) -> str:
                   f'<div class="kl" dir="ltr" title="{e(lv + rr)}">{e(lv + rr)}</div>'
                   f'<div class="kl" dir="ltr">{e(tgt)}</div>'
                   f'<div class="kl dim">{e(" · ".join(h["reasons"][:3]))}</div></div>')
-    out.append(f'<div style="grid-column:span 4;display:flex;flex-direction:column;gap:8px;min-height:0">{"".join(hc)}</div>')
+    out.append(f'<div class="horizon-stack" style="grid-column:span 4;display:flex;flex-direction:column;gap:8px;min-height:0">{"".join(hc)}</div>')
     # 3. KPI row: six data tiles
     dvs = [("التمويل", _pct(dv.get("funding"), 4) if dv.get("funding") is not None else "—"),
            ("OI 7 أيام", _pct(dv.get("oi_chg_7d"), 1) if dv.get("oi_chg_7d") is not None else "—"),
@@ -343,7 +343,7 @@ def render_key(br: dict) -> str:
            ("Mayer", f'{stats["mayer"]:.2f}' if stats.get("mayer") else "—"),
            ("ADX يومي", f'{(d1.get("adx") or 0):.0f}' if d1.get("adx") else "—")]
     tiles = "".join(f'<div class="kc"><div class="kt">{e(a)}</div><div class="kbig" dir="ltr">{e(v)}</div></div>' for a, v in dvs)
-    out.append(f'<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">{tiles}</div>')
+    out.append(f'<div class="kpis" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">{tiles}</div>')
     # 4. bottom row: setups table (span 5), flow + institutions (span 4), strategies + bots + news (span 3)
     live_setups = [x for x in (br.get("setups") or []) if x.get("tf") in asked_tfs][:8]
     rows = "".join(f'<tr><td>{"🟢" if x.get("side") == "buy" else "🔴"} {e(x.get("tf", ""))}</td><td>{e(str(x.get("name", ""))[:34])}</td>'
@@ -351,7 +351,7 @@ def render_key(br: dict) -> str:
                    f'<td class="num">{f(x.get("target"))}</td><td class="dim">{e(str(x.get("ev_label", ""))[:22])}</td></tr>' for x in live_setups)
     setup_tbl = (f'<table><tr><th>TF</th><th>setup</th><th class="num">دخول</th><th class="num">وقف</th><th class="num">هدف</th><th>دليل</th></tr>{rows}</table>'
                  if rows else '<div class="kl dim">مفيش setup دلوقتي</div>')
-    out.append(f'<div class="kc" style="grid-column:span 5;min-height:0"><div class="kt"><span>آخر Setups (قواعد، مش باك تيست)</span><span>{len(live_setups)}</span></div>{setup_tbl}</div>')
+    out.append(f'<div class="kc setup-card" style="grid-column:span 5;min-height:0"><div class="kt"><span>آخر Setups (قواعد، مش باك تيست)</span><span>{len(live_setups)}</span></div>{setup_tbl}</div>')
     fr_lines = (br.get("flow") or {}).get("lines", [])[:5]
     in_lines = (br.get("inst") or {}).get("lines", [])[:3]
     flow_html = "".join(f'<div class="kl">{e(x.strip())}</div>' for x in fr_lines + in_lines) or '<div class="kl dim">مفيش فلو دلوقتي</div>'

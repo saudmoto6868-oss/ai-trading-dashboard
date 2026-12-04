@@ -18,6 +18,7 @@ Which zone is relevant is decided by the leg state and the higher-timeframe
     - HTF agrees with leg      -> role "target_outside"
     - HTF opposes leg          -> role "reversal_candidate" (side = HTF)
 
+Each level is a band of +/- 0.1 x ATR around the exact price.
 Every leg is invalidated if a close trades beyond its start. Pivots are
 confirmed only after `right` later bars, and ATR is computed from bars up to
 the confirmation bar, so nothing uses future data.
@@ -64,6 +65,7 @@ class Zone:
     outside: float
     role: str
     action_side: str       # "BUY" | "SELL"
+    band: float            # +/- half-width around each level (0.1 x ATR)
     invalidation: float
     atr: float
 
@@ -195,6 +197,7 @@ def classify_zones(bars, left=3, right=3, atr_k=1.5, atr_len=14, ratio=RATIO,
             known_at_dt=bars[known_at].dt, state=state, htf_trend=trend,
             inside=round(inside, 10), outside=round(outside, 10),
             role=role, action_side=action_side,
+            band=round(0.1 * atr, 10),
             invalidation=start_price, atr=round(atr, 10),
         ))
     return zones

@@ -53,6 +53,7 @@ class ZoneMath(unittest.TestCase):
         self.assertIsNotNone(z, "expected the 90->130 up leg")
         self.assertAlmostEqual(z.inside, z.leg_end - z.leg_range / RATIO, places=6)
         self.assertAlmostEqual(z.outside, z.leg_end + z.leg_range / RATIO, places=6)
+        self.assertAlmostEqual(z.band, round(0.1 * z.atr, 10), places=9)
 
     def test_invalidation_drops_leg_when_close_breaks_start(self):
         bars = path_bars([110, 90, 130, 80]) + tail(80)

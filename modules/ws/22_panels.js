@@ -558,9 +558,13 @@ class Panel {
   liveTick(row){
     const ch = this.chart; if (!ch.data.length) return;
     const last = ch.data[ch.data.length-1];
+    const st = (TFSEC[this.state.tf] || 60)*1000;
+    if (row.t > last.t + 2*st){ this.liveGap(); return; }   // the chart holds old candles (saved / stale) and the live candle is far after them: reload, never stitch across the hole
     if (row.t === last.t) Object.assign(last, row); else if (row.t > last.t) ch.data.push(row); else return;
     ch.calcEma(); ch.drawSoon(); this.showPx(row.c, "ws");
   }
+  liveGap(){ const now = Date.now(); this._lgAt = (this._lgAt || []).filter(x => now - x < 600000); if (this._lgAt.length >= 3) return; this._lgAt.push(now);
+    CandleCache.drop(this.state.sym, this.state.tf); this.chart.data = []; this.msg.textContent = T("loading"); this.chart.draw(); this.kick && this.kick(); }
   parseC(rows){ return rows.map(x => ({t:+x[0], o:+x[1], h:+x[2], l:+x[3], c:+x[4], v:+x[5]})).reverse(); }
   resub(){
     if (this.type !== "chart") return;
@@ -668,6 +672,7 @@ class Panel {
       if (tok !== this.tok || !this.chart.data.length) return;
       const px = +data[0].last, ch = this.chart, last = ch.data[ch.data.length-1];
       if (!(px > 0)) return;
+      if (Date.now() - last.t > 3*(TFSEC[tf] || 60)*1000 + 60000){ this.showPx(px, "ws"); return; }   // the last candle is old (saved / not refreshed): the live price must not be painted onto it (it drew a 60k -> 51.9k wick on BTC, owner 2026-12-04)
       last.c = px; last.h = Math.max(last.h, px); last.l = Math.min(last.l, px); ch.calcEma(); ch.drawSoon(); this.showPx(px, "ws");
     }));
     this.unwatch = () => { (this.wsUnsubs||[]).forEach(u => u()); this.wsUnsubs = []; };

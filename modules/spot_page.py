@@ -1173,13 +1173,8 @@ def _tab_chart(d, cr) -> None:
     except Exception:
         pl = {}
     if pl.get("ok"):
-        k = st.columns(6)
-        k[0].metric(T("Plan score", "درجة الخطة"), pl.get("score"))
-        k[1].metric(T("Action", "الإجراء"), str(pl.get("action", "—")))
-        k[2].metric(T("Buy 1", "شراء 1"), _n(pl["buys"][0]) if pl.get("buys") else "—")
-        k[3].metric(T("Buy 2", "شراء 2"), _n(pl["buys"][1]) if len(pl.get("buys") or []) > 1 else "—")
-        k[4].metric(T("Target 1", "هدف 1"), _n(pl["sells"][0]) if pl.get("sells") else "—")
-        k[5].metric(T("Invalidation", "الإلغاء"), _n(pl.get("invalidation")))
+        from modules import spot_plan_strip_view
+        st.iframe(spot_plan_strip_view.render(pl, asset), height=178, scrolling=False, height=178, alt="Spot plan strip")
     else:
         st.caption(T("Plan strip unavailable (data feed).", "شريط الخطة مش متاح (مصدر البيانات)."))
     st.markdown("**" + T(f"Live setups on {asset} (every school, with the lab verdict)", f"الإشارات الحية على {asset} (كل المدارس، مع حكم المعمل)") + "**")

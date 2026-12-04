@@ -1302,3 +1302,5 @@ break-even لـ3R = 25%. النتيجة كلها تحته، وكل الـfolds �
 
 ## 2026-11-25 — [Claude] فرع جديد: جارفز وهرمس وبوتات التليجرام
 اتعمل محضر 5: [MEETING_BOTS_JARVIS_HERMES.md](MEETING_BOTS_JARVIS_HERMES.md). أي شغل على Jarvis أو Hermes أو XPiX يتكتب هناك: البوتات، المشاكل المفتوحة، المطلوب من المالك، والمحضر.
+
+- 2026-12-04 (Claude): workspace_app.html size budget 1.35 MB -> 1.40 MB (now 1.359 MB). Why: chart patterns (cpFind, port of patterns.py) and Elliott / Gann trade boxes on the chart, asked by the owner. Next shrink candidate: move cpFind / schoolCall to a lazy part.

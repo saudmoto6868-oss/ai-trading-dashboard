@@ -16,13 +16,13 @@ def frame(path, vol=None):
 
 
 def build(stage):
-    """stage: 'A' (SC+AR only) ... 'E'. The climax bar is wide, so the ATR is a few points; the range is about 88-100."""
+    """stage: 'A' (SC+AR only) ... 'E'. Price scale: ATR is ~1, range 90-100."""
     rng = np.random.default_rng(3)
     pre = np.linspace(125, 100, 50) + rng.normal(0, 0.2, 50)           # long decline into the climax
     sc = [96.0, 90.0, 93.0]                                              # SC: big drop bar then a bounce
     ar = [97.0, 99.0, 100.0, 99.0, 97.0]                                 # AR to ~100 then back in the range
     rangeA = [96, 94, 92.5, 93, 95, 96.5, 95, 93.5, 92.2, 93.5, 95, 97, 96, 94.5, 93, 92.4, 94, 96, 98, 97]   # range, tests near 90-92
-    sp = [91.5, 87.0, 91.0, 93.0]                                        # spring: dips below the SC low and closes back
+    sp = [91.5, 87.0, 91.0, 93.0]                                        # spring: dips below 90 and closes back
     mid = [95, 97, 98, 99, 98.5, 99.5]
     sos = [101.5, 103.0, 104.5]                                          # close above R
     lps = [102.0, 101.0, 102.5, 103.5, 105, 107, 108.5]                  # LPS holds above R then trend

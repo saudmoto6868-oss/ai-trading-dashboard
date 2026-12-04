@@ -126,7 +126,9 @@ def render(br: dict) -> str:
             continue
         h = hz[k]
         ent = h.get("entry")
-        lv = (f'<div class="s" dir="ltr">دخول {f(ent[0])}-{f(ent[1])} · وقف {f(h.get("stop"))} · هدف {f(h.get("target"))}' + (f' · {h["rr"]:.1f}R' if h.get("rr") else "") + "</div>") if ent else ""
+        targets = h.get("targets") or ([h["target"]] if h.get("target") is not None else [])
+        target_text = " / ".join(f"T{i + 1} {f(x)}" for i, x in enumerate(targets)) or "—"
+        lv = (f'<div class="s" dir="ltr">دخول {f(ent[0])}-{f(ent[1])} · وقف {f(h.get("stop"))} · أهداف {target_text}' + (f' · {h["rr"]:.1f}R' if h.get("rr") else "") + "</div>") if ent else ""
         rs = "".join(f'<div class="ln">• {e(x)}</div>' for x in h["reasons"][:3])
         cells.append(f'<div class="t"><div class="h"><span>{e(lab)}</span><b>{e(h["verdict_ar"])}</b></div><div style="display:flex;gap:8px;align-items:center">'
                      f'{ring(h["score"], 84, h["tf"])}<div style="min-width:0">{lv}{rs}</div></div></div>')
@@ -256,7 +258,9 @@ def render_key(br: dict) -> str:
             continue
         h = hz[k]
         ent = h.get("entry")
-        lv = f'دخول {f(ent[0])}-{f(ent[1])} · وقف {f(h.get("stop"))} · هدف {f(h.get("target"))}' if ent else "مفيش مستوى دخول"
+        targets = h.get("targets") or ([h["target"]] if h.get("target") is not None else [])
+        target_text = " / ".join(f"T{i + 1} {f(x)}" for i, x in enumerate(targets)) or "—"
+        lv = f'دخول {f(ent[0])}-{f(ent[1])} · وقف {f(h.get("stop"))} · أهداف {target_text}' if ent else "مفيش مستوى دخول"
         rr = f' · {h["rr"]:.1f}R' if h.get("rr") else ""
         out.append(f'<div class="kc"><div class="kt">{e(lab)}</div><div style="display:flex;justify-content:space-between;align-items:baseline">'
                    f'<b style="font-size:14px">{e(h["verdict_ar"])}</b><span class="kl" dir="ltr">{h["score"]:+d}</span></div>'

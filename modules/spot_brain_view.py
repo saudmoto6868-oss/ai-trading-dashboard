@@ -229,6 +229,7 @@ KEY_CSS = f"""<style>*{{box-sizing:border-box}}html,body{{margin:0;height:100%;o
 
 KEY2_CSS = f"""<style>*{{box-sizing:border-box}}html,body{{margin:0;height:100%;overflow:hidden;background:{BG};color:{T};font-family:Inter,Segoe UI,Tahoma,Arial,sans-serif;font-size:12px}}
 .kg{{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:44px 330px 74px minmax(0,1fr);gap:8px;padding:8px;height:100vh;overflow:hidden}}
+.horizon-stack{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}}
 .kc{{background:{P};border:1px solid {L};border-radius:4px;padding:7px 9px;min-width:0;min-height:0;overflow:hidden}}
 .kt{{font-size:10px;color:{D};letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;gap:6px}}
 .kt b{{color:{A};font-weight:700}} .kl{{font-size:11.5px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
@@ -334,7 +335,7 @@ def render_key(br: dict) -> str:
                   f'<div class="kl" dir="ltr" title="{e(lv + rr)}">{e(lv + rr)}</div>'
                   f'<div class="kl" dir="ltr">{e(tgt)}</div>'
                   f'<div class="kl dim">{e(" · ".join(h["reasons"][:3]))}</div></div>')
-    out.append(f'<div class="horizon-stack" style="grid-column:span 4;display:flex;flex-direction:column;gap:8px;min-height:0">{"".join(hc)}</div>')
+    out.append(f'<div class="horizon-stack" style="grid-column:span 4;min-height:0">{"".join(hc)}</div>')
     # 3. KPI row: six data tiles
     dvs = [("التمويل", _pct(dv.get("funding"), 4) if dv.get("funding") is not None else "—"),
            ("OI 7 أيام", _pct(dv.get("oi_chg_7d"), 1) if dv.get("oi_chg_7d") is not None else "—"),

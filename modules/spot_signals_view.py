@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html as _h
+import math
 from collections import defaultdict
 
 from modules.spot_library_view import A, BG, D, L, P, RED, T

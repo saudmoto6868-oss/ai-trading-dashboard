@@ -1,0 +1,464 @@
+{
+ "rule": {
+  "piv_k": 3,
+  "lookback": 60,
+  "buf_atr": 0.2,
+  "floor_atr": 0.5,
+  "cap_atr": 3.0,
+  "rr": 1.5,
+  "cost_r": 0.1
+ },
+ "rows": [
+  {
+   "symbol": "HL:xyz:GOLD",
+   "tf": "1h",
+   "bars": 1500,
+   "signals": 1404,
+   "with_struct": 1373,
+   "base_all": {
+    "n": 1404,
+    "avgR": 0.046,
+    "net": -0.054,
+    "win": 42.4
+   },
+   "train": {
+    "base": {
+     "n": 631,
+     "avgR": -0.079,
+     "net": -0.179,
+     "win": 37.7
+    },
+    "struct": {
+     "n": 631,
+     "avgR": -0.106,
+     "net": -0.206,
+     "win": 37.2
+    }
+   },
+   "test": {
+    "base": {
+     "n": 742,
+     "avgR": 0.161,
+     "net": 0.061,
+     "win": 46.8
+    },
+    "struct": {
+     "n": 742,
+     "avgR": 0.198,
+     "net": 0.098,
+     "win": 49.3
+    }
+   }
+  },
+  {
+   "symbol": "HL:xyz:GOLD",
+   "tf": "4h",
+   "bars": 1200,
+   "signals": 1093,
+   "with_struct": 1075,
+   "base_all": {
+    "n": 1093,
+    "avgR": 0.158,
+    "net": 0.058,
+    "win": 46.6
+   },
+   "train": {
+    "base": {
+     "n": 444,
+     "avgR": 0.048,
+     "net": -0.052,
+     "win": 41.9
+    },
+    "struct": {
+     "n": 444,
+     "avgR": 0.142,
+     "net": 0.042,
+     "win": 46.6
+    }
+   },
+   "test": {
+    "base": {
+     "n": 631,
+     "avgR": 0.224,
+     "net": 0.124,
+     "win": 49.3
+    },
+    "struct": {
+     "n": 631,
+     "avgR": 0.124,
+     "net": 0.024,
+     "win": 46.8
+    }
+   }
+  },
+  {
+   "symbol": "HL:xyz:GOLD",
+   "tf": "1d",
+   "bars": 348,
+   "signals": 205,
+   "with_struct": 201,
+   "base_all": {
+    "n": 205,
+    "avgR": 0.357,
+    "net": 0.257,
+    "win": 57.6
+   },
+   "train": {
+    "base": {
+     "n": 29,
+     "avgR": 0.552,
+     "net": 0.452,
+     "win": 62.1
+    },
+    "struct": {
+     "n": 29,
+     "avgR": 0.436,
+     "net": 0.336,
+     "win": 62.1
+    }
+   },
+   "test": {
+    "base": {
+     "n": 172,
+     "avgR": 0.356,
+     "net": 0.256,
+     "win": 58.1
+    },
+    "struct": {
+     "n": 172,
+     "avgR": 0.306,
+     "net": 0.206,
+     "win": 55.8
+    }
+   }
+  },
+  {
+   "symbol": "BTC-USDT",
+   "tf": "1h",
+   "bars": 1500,
+   "signals": 1410,
+   "with_struct": 1385,
+   "base_all": {
+    "n": 1410,
+    "avgR": 0.057,
+    "net": -0.043,
+    "win": 43.1
+   },
+   "train": {
+    "base": {
+     "n": 629,
+     "avgR": -0.027,
+     "net": -0.127,
+     "win": 39.3
+    },
+    "struct": {
+     "n": 629,
+     "avgR": -0.06,
+     "net": -0.16,
+     "win": 38.5
+    }
+   },
+   "test": {
+    "base": {
+     "n": 756,
+     "avgR": 0.122,
+     "net": 0.022,
+     "win": 46.0
+    },
+    "struct": {
+     "n": 756,
+     "avgR": 0.124,
+     "net": 0.024,
+     "win": 45.8
+    }
+   }
+  },
+  {
+   "symbol": "BTC-USDT",
+   "tf": "4h",
+   "bars": 1200,
+   "signals": 1137,
+   "with_struct": 1117,
+   "base_all": {
+    "n": 1137,
+    "avgR": -0.035,
+    "net": -0.135,
+    "win": 40.2
+   },
+   "train": {
+    "base": {
+     "n": 479,
+     "avgR": -0.023,
+     "net": -0.123,
+     "win": 40.1
+    },
+    "struct": {
+     "n": 479,
+     "avgR": -0.17,
+     "net": -0.27,
+     "win": 34.7
+    }
+   },
+   "test": {
+    "base": {
+     "n": 638,
+     "avgR": -0.044,
+     "net": -0.144,
+     "win": 40.3
+    },
+    "struct": {
+     "n": 638,
+     "avgR": -0.042,
+     "net": -0.142,
+     "win": 40.6
+    }
+   }
+  },
+  {
+   "symbol": "BTC-USDT",
+   "tf": "1d",
+   "bars": 900,
+   "signals": 790,
+   "with_struct": 777,
+   "base_all": {
+    "n": 790,
+    "avgR": 0.03,
+    "net": -0.07,
+    "win": 43.4
+   },
+   "train": {
+    "base": {
+     "n": 316,
+     "avgR": -0.075,
+     "net": -0.175,
+     "win": 38.3
+    },
+    "struct": {
+     "n": 316,
+     "avgR": -0.1,
+     "net": -0.2,
+     "win": 39.2
+    }
+   },
+   "test": {
+    "base": {
+     "n": 461,
+     "avgR": 0.093,
+     "net": -0.007,
+     "win": 46.4
+    },
+    "struct": {
+     "n": 461,
+     "avgR": -0.058,
+     "net": -0.158,
+     "win": 40.8
+    }
+   }
+  },
+  {
+   "symbol": "HL:xyz:SP500",
+   "tf": "1h",
+   "bars": 1500,
+   "signals": 1390,
+   "with_struct": 1341,
+   "base_all": {
+    "n": 1390,
+    "avgR": 0.036,
+    "net": -0.064,
+    "win": 41.7
+   },
+   "train": {
+    "base": {
+     "n": 611,
+     "avgR": 0.049,
+     "net": -0.051,
+     "win": 42.2
+    },
+    "struct": {
+     "n": 611,
+     "avgR": 0.036,
+     "net": -0.064,
+     "win": 42.2
+    }
+   },
+   "test": {
+    "base": {
+     "n": 730,
+     "avgR": 0.015,
+     "net": -0.085,
+     "win": 40.8
+    },
+    "struct": {
+     "n": 730,
+     "avgR": 0.057,
+     "net": -0.043,
+     "win": 43.3
+    }
+   }
+  },
+  {
+   "symbol": "HL:xyz:SP500",
+   "tf": "4h",
+   "bars": 1200,
+   "signals": 1113,
+   "with_struct": 1090,
+   "base_all": {
+    "n": 1113,
+    "avgR": -0.032,
+    "net": -0.132,
+    "win": 39.2
+   },
+   "train": {
+    "base": {
+     "n": 437,
+     "avgR": -0.047,
+     "net": -0.147,
+     "win": 39.1
+    },
+    "struct": {
+     "n": 437,
+     "avgR": -0.149,
+     "net": -0.249,
+     "win": 36.4
+    }
+   },
+   "test": {
+    "base": {
+     "n": 653,
+     "avgR": -0.025,
+     "net": -0.125,
+     "win": 39.1
+    },
+    "struct": {
+     "n": 653,
+     "avgR": -0.189,
+     "net": -0.289,
+     "win": 32.8
+    }
+   }
+  },
+  {
+   "symbol": "HL:xyz:XYZ100",
+   "tf": "1h",
+   "bars": 1500,
+   "signals": 1380,
+   "with_struct": 1334,
+   "base_all": {
+    "n": 1380,
+    "avgR": 0.034,
+    "net": -0.066,
+    "win": 42.0
+   },
+   "train": {
+    "base": {
+     "n": 618,
+     "avgR": 0.135,
+     "net": 0.035,
+     "win": 45.6
+    },
+    "struct": {
+     "n": 618,
+     "avgR": 0.011,
+     "net": -0.089,
+     "win": 40.6
+    }
+   },
+   "test": {
+    "base": {
+     "n": 716,
+     "avgR": -0.035,
+     "net": -0.135,
+     "win": 39.5
+    },
+    "struct": {
+     "n": 716,
+     "avgR": 0.054,
+     "net": -0.046,
+     "win": 44.0
+    }
+   }
+  },
+  {
+   "symbol": "HL:xyz:XYZ100",
+   "tf": "4h",
+   "bars": 1200,
+   "signals": 1127,
+   "with_struct": 1108,
+   "base_all": {
+    "n": 1127,
+    "avgR": 0.022,
+    "net": -0.078,
+    "win": 41.9
+   },
+   "train": {
+    "base": {
+     "n": 467,
+     "avgR": 0.019,
+     "net": -0.081,
+     "win": 42.4
+    },
+    "struct": {
+     "n": 467,
+     "avgR": -0.07,
+     "net": -0.17,
+     "win": 39.8
+    }
+   },
+   "test": {
+    "base": {
+     "n": 641,
+     "avgR": 0.034,
+     "net": -0.066,
+     "win": 41.8
+    },
+    "struct": {
+     "n": 641,
+     "avgR": -0.026,
+     "net": -0.126,
+     "win": 41.7
+    }
+   }
+  },
+  {
+   "symbol": "HL:xyz:XYZ100",
+   "tf": "1d",
+   "bars": 418,
+   "signals": 299,
+   "with_struct": 286,
+   "base_all": {
+    "n": 299,
+    "avgR": 0.093,
+    "net": -0.007,
+    "win": 45.5
+   },
+   "train": {
+    "base": {
+     "n": 59,
+     "avgR": 0.483,
+     "net": 0.383,
+     "win": 59.3
+    },
+    "struct": {
+     "n": 59,
+     "avgR": 0.158,
+     "net": 0.058,
+     "win": 45.8
+    }
+   },
+   "test": {
+    "base": {
+     "n": 227,
+     "avgR": -0.001,
+     "net": -0.101,
+     "win": 42.3
+    },
+    "struct": {
+     "n": 227,
+     "avgR": -0.124,
+     "net": -0.224,
+     "win": 35.2
+    }
+   }
+  }
+ ]
+}

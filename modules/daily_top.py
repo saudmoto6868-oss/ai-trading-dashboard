@@ -35,18 +35,31 @@ def _smt_side(sym, direction, smt_events):
     return n
 
 
-def school_calls_for(fetch, symbols, tf: str = "1d") -> dict:
-    """{symbol: {school: call}} from modules/school_calls on the daily candles (Elliott, Harmonic, Gann, chart patterns, candles).
-    Only schools that have a setup today are kept. A symbol that fails to load is skipped; one school failing never stops the others."""
+def school_calls_for(fetch, symbols, tf: str = "1d", now_utc=None) -> dict:
+    """Daily school calls use only candles whose full 24-hour interval has elapsed.
+
+    Feed timestamps are candle-open times. Requiring open + 24h <= now is
+    deliberately conservative for session-based daily feeds: it may delay a
+    call, but it cannot turn an intraday, still-forming daily candle into a
+    supposedly final daily signal. A missing/unparseable timestamp fails closed.
+    """
+    import pandas as pd
     from modules import school_calls
+
+    now = pd.Timestamp.now(tz="UTC") if now_utc is None else pd.Timestamp(now_utc)
+    now = now.tz_localize("UTC") if now.tzinfo is None else now.tz_convert("UTC")
     out = {}
     for s in symbols:
         try:
             df = fetch(s, tf)
-            if df is None or len(df) < 60:
+            if df is None or len(df) < 60 or "time" not in df:
+                continue
+            times = pd.to_datetime(df["time"], utc=True, errors="coerce")
+            closed = df.loc[times + pd.Timedelta(days=1) <= now]
+            if len(closed) < 60:
                 continue
             rows = [{"o": float(o), "h": float(h), "l": float(lo), "c": float(c)} for o, h, lo, c in
-                    zip(df["open"] if "open" in df else df["close"], df["high"], df["low"], df["close"])]
+                    zip(closed["open"] if "open" in closed else closed["close"], closed["high"], closed["low"], closed["close"])]
             got = {k: v for k, v in school_calls.calls(rows[-200:]).items() if v}
             if got:
                 out[s] = got

@@ -1193,9 +1193,8 @@ def _tab_chart(d, cr) -> None:
         return
     side = st.radio(T("Side", "النوع"), ["all", "buy", "exit"], horizontal=True, key="spc_side", label_visibility="collapsed")
     rows = [r for r in rows if side == "all" or r["side"] == side]
-    st.dataframe(pd.DataFrame([{T("School", "المدرسة"): r["school"], T("Setup", "الإشارة"): r["name"], T("Use", "الاستخدام"): r["side"], "TF": r["tf"],
-                                T("Entry", "دخول"): _n(r["entry"]), T("Stop", "وقف"): _n(r["stop"]), T("Target", "هدف"): _n(r["target"]),
-                                T("Lab", "المعمل"): r["ev_label"], T("Why", "السبب"): r["why"]} for r in rows]), hide_index=True, width="stretch", height=260)
+    from modules import spot_signals_view
+    st.iframe(spot_signals_view.render([{**r, "asset": asset} for r in rows], T("Signals on this market, live", "الإشارات على السوق ده، لحظية")), height=420, alt="Spot chart signals")
     buys = [r for r in rows if r["side"] == "buy" and r.get("entry")]
     if buys:
         pick = st.selectbox(T("Make alerts from", "اعمل تنبيهات من"), range(len(buys)), format_func=lambda i: f"{buys[i]['name']} · {buys[i]['tf']} · {_n(buys[i]['entry'])}", key="spc_pick")

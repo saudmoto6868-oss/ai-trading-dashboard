@@ -139,9 +139,15 @@ Object.assign(CandleChart.prototype, {
     if (!w || !w.pts || w.pts.length < 2) return;
     const k = String(w.pts.length - 1);
     const t = EW_WAVE_TEXT[k]; if (!t) return;
-    this.indNote(c, n, Lg("Now: ", "دلوقتي: ") + Lg(t[0], t[1]));
+    const dg = ewDegree(this.tf), sub = ewDegree(this.tf, 1);
+    this.indNote(c, n, "[" + Lg(dg[0], dg[1]) + "] " + Lg("Now: ", "دلوقتي: ") + Lg(t[0], t[1]) + Lg(" · waves inside: ", " · الموجات جوه: ") + Lg(sub[0], sub[1]));
   }
 });
+/* Elliott degrees by chart timeframe (a common mapping, not a fixed standard): the main count gets the degree of its timeframe, the waves inside it one degree lower. */
+const EW_DEGREES = [["Subminuette","سب مينيوت"],["Minuette","مينيوت"],["Minute","مينت"],["Minor","ماينور"],["Intermediate","إنترميديت"],["Primary","برايماري"],["Cycle","سايكل"],["Supercycle","سوبر سايكل"]];
+function ewDegree(tf, lower){ const r = String(tf || ""), t = r.toLowerCase();
+  const i = r === "1M" || /^(1mo|1mth|1month)$/.test(t) ? 6 : /^1y$/.test(t) ? 7 : t === "1w" ? 5 : /^(1d|3d)$/.test(t) ? 4 : /^(2|4|6|12)h$/.test(t) ? 3 : /^1h$/.test(t) ? 2 : /^(15|30)m$/.test(t) ? 1 : /^(1|3|5)m$/.test(t) ? 0 : 3;
+  return EW_DEGREES[Math.max(0, i - (lower ? 1 : 0))]; }
 /* EWEXPL-END */
 Object.assign(CandleChart.prototype, {
   ewZZ(){   // zig-zag pivots of the main Elliott swing size, cached per data state (length, last close, timeframe)
@@ -291,6 +297,17 @@ Object.assign(CandleChart.prototype, {
     c.globalAlpha = .82; c.fillStyle = "#0b0e11"; c.fillRect(x0, y0, W, H); c.globalAlpha = 1;
     c.textAlign = "left"; c.textBaseline = "top"; c.fillStyle = "#f0b90b"; c.fillText(title, x0 + 5, y0 + 2);
     c.fillStyle = "#c9d1d9"; lines.forEach((t, i) => c.fillText(t, x0 + 5, y0 + 13 + i*lh, W - 8));
+    c.restore();
+  },
+  paintChartPat(c, py){   // chart patterns (cpFind = patterns.py): lines + name + textbook bias; not a tested edge
+    const d = this.data, n = d.length; if (n < 60) return; const k = n + ":" + d[n-1].c; if (!this._cp || this._cp.k !== k) this._cp = {k, v:cpFind(d)};
+    const ids = Object.keys(this._cp.v); if (!ids.length){ this.indNote(c, 9, Lg("Chart patterns: none on this timeframe now", "شارت باترنز: مفيش نموذج على الفريم ده دلوقتي")); return; }
+    c.save(); c.beginPath(); c.rect(0, 0, this.PR, this.PB); c.clip(); c.lineWidth = 1.6; c.font = "bold 10px sans-serif"; c.textAlign = "right";
+    ids.forEach((id, q) => { const nm = CP_NAMES[id] || [id, id, null], col = nm[2] === "buy" ? "#0ecb81" : nm[2] === "sell" ? "#f6465d" : "#ffc107";
+      c.strokeStyle = col; c.globalAlpha = .85; this._cp.v[id].forEach(([i0, p0, i1, p1]) => { c.beginPath(); c.moveTo(this.x(i0), py(p0)); c.lineTo(this.x(i1), py(p1)); c.stroke(); });
+      const L = this._cp.v[id][this._cp.v[id].length - 1]; c.fillStyle = col; c.globalAlpha = 1;
+      c.fillText(Lg(nm[0], nm[1]) + (nm[2] ? " · " + (nm[2] === "buy" ? Lg("buy bias", "ميل شراء") : Lg("sell bias", "ميل بيع")) : "") + " · " + Lg("textbook, not tested", "من الكتب، مش متختبر"),
+        Math.min(this.PR - 4, this.x(L[2])), py(L[3]) - 6 - 12*q); });
     c.restore();
   },
   paintSchoolTrade(c, py, dec, school){   // Elliott / Gann daily-call rule on this chart's bars (same rules as modules/school_calls.py); a rule to test, not evidence

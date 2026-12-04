@@ -697,6 +697,90 @@ function harmFind(d, maxN){   // newest-first list of {name, dir, state:"done"|"
   }
   return res.slice(0, maxN);
 }
+/* Chart patterns: port of modules/patterns.py (keep both in sync; tests/test_chart_patterns_js_parity.py). Channels, wedges, triangles, head & shoulders,
+   multiple tops / bottoms, trendline support / resistance. The buy / sell bias is the textbook one, NOT a tested edge. */
+const CP_W = 100, CP_TOL = .6, CP_FLAT = 2;
+const CP_NAMES = {cp_channel_up:["Channel up","قناة صاعدة","buy"], cp_channel_dn:["Channel down","قناة هابطة","sell"], cp_channel_h:["Range channel","قناة عرضية (رينج)",null],
+  cp_wedge_up:["Rising wedge","وتد صاعد","sell"], cp_wedge_dn:["Falling wedge","وتد هابط","buy"], cp_tri_asc:["Ascending triangle","مثلث صاعد","buy"],
+  cp_tri_desc:["Descending triangle","مثلث هابط","sell"], cp_tri_sym:["Symmetrical triangle","مثلث متماثل",null], cp_hs:["Head & shoulders","رأس وكتفين","sell"],
+  cp_ihs:["Inverse head & shoulders","رأس وكتفين مقلوب","buy"], cp_multi_top:["Multiple top","قمة متعددة","sell"], cp_multi_bottom:["Multiple bottom","قاع متعدد","buy"],
+  cp_tl_support:["Trendline support","دعم خط ترند","buy"], cp_tl_resist:["Trendline resistance","مقاومة خط ترند","sell"],
+  cp_dbl_top:["Double top","قمة مزدوجة","sell"], cp_dbl_bottom:["Double bottom","قاع مزدوج","buy"], cp_flag_bull:["Bull flag","علم صاعد","buy"], cp_flag_bear:["Bear flag","علم هابط","sell"],
+  cp_pennant_bull:["Bull pennant","بيننت صاعد","buy"], cp_pennant_bear:["Bear pennant","بيننت هابط","sell"], cp_cup_handle:["Cup and handle","كوب وهاندل","buy"], cp_round_bottom:["Rounding bottom","قاع دائري","buy"]};
+function cpAtr(d, n){ n = n || 14; const out = []; let s = 0, tr = [];
+  for (let i = 0; i < d.length; i++){ const b = d[i]; const t = i ? Math.max(b.h - b.l, Math.abs(b.h - d[i-1].c), Math.abs(b.l - d[i-1].c)) : b.h - b.l; tr.push(t); s += t; if (i >= n) s -= tr[i-n]; out.push(s/Math.min(i+1, n)); }
+  return out; }
+function cpFractal(d, n){ const out = [];
+  for (let i = n; i < d.length - n; i++){ let H = true, L = true;
+    for (let k = i - n; k <= i + n; k++){ if (k === i) continue; if (k < i ? d[k].h >= d[i].h : d[k].h > d[i].h) H = false; if (k < i ? d[k].l <= d[i].l : d[k].l < d[i].l) L = false; }
+    if (H) out.push([i, d[i].h, "H"]); if (L) out.push([i, d[i].l, "L"]); }
+  return out; }
+function cpZigzag(d, a){ const zz = [];
+  for (const [i, p, k] of cpFractal(d, 3)){ const L = zz[zz.length-1];
+    if (L && L[2] === k){ if ((k === "H" && p > L[1]) || (k === "L" && p < L[1])) zz[zz.length-1] = [i, p, k]; continue; }
+    if (L && Math.abs(p - L[1]) < 1.5*a[i]) continue; zz.push([i, p, k]); }
+  return zz; }
+function cpFit(pts){ if (pts.length === 2){ const k = (pts[1][1] - pts[0][1])/(pts[1][0] - pts[0][0]); return [k, pts[0][1] - k*pts[0][0]]; }
+  const m = pts.length; let sx = 0, sy = 0, sxx = 0, sxy = 0; pts.forEach(([x, y]) => { sx += x; sy += y; sxx += x*x; sxy += x*y; });
+  const k = (m*sxy - sx*sy)/(m*sxx - sx*sx); return [k, (sy - k*sx)/m]; }
+function cpLine(d, piv, kind, atr){ const n = d.length;
+  for (const m of [3, 2]){ const pts = piv.filter(q => q[2] === kind).slice(-m).map(q => [q[0], q[1]]); if (pts.length < m) continue;
+    const [k, b] = cpFit(pts); if (Math.max(...pts.map(([i, p]) => Math.abs(p - (k*i + b)))) > CP_TOL*atr) continue;
+    const i0 = pts[0][0]; let bad = false; for (let j = i0; j < n; j++){ const ln = k*j + b, bey = kind === "H" ? d[j].c - ln : ln - d[j].c; if (bey > CP_TOL*atr){ bad = true; break; } }
+    if (!bad) return [k, b, i0]; }
+  return null; }
+function cpHs(d, atr, a){ const zz = cpZigzag(d, a), seq = zz.length && zz[zz.length-1][2] === "H" ? zz.slice(-5) : zz.slice(-6, -1);
+  if (seq.length < 5 || seq.map(q => q[2]).join("") !== "HLHLH") return null;
+  const [[i1, ls], [j1, n1], [i2, hd], [j2, n2], [i3, rs]] = seq, neck = i => n1 + (n2 - n1)*(i - j1)/(j2 - j1), height = hd - neck(i2), last = d.length - 1;
+  if (!(hd - Math.max(ls, rs) >= .5*atr && Math.abs(ls - rs) <= Math.max(atr, .25*height) && height > 0 && last - i3 <= 25 && d[last].c > neck(last) - atr)) return null;
+  return [[i1, ls, i2, hd], [i2, hd, i3, rs], [j1, n1, last, neck(last)]]; }
+function cpArg(d, f, a, b, mx){ let k = a; for (let i = a + 1; i < b; i++){ const v = d[i][f]; if (mx ? v > d[k][f] : v < d[k][f]) k = i; } return k; }   // first max / min, like numpy argmax
+function cpDouble(d, zz, atr, kind){ let t = -1; for (let j = 2; j < zz.length; j++) if (zz[j][2] === kind) t = j; if (t < 0) return null;
+  const [i0, p0] = zz[t-2], [i1, p1] = zz[t-1], [i2, p2] = zz[t], last = d.length - 1, c = d[last].c, s = kind === "H" ? 1 : -1;
+  if (Math.abs(p2 - p0) > .4*atr || i2 - i0 < 10 || last - i2 > 30) return null;
+  const ext = s > 0 ? Math.max(p0, p2) : Math.min(p0, p2), height = s*(ext - p1), v = s*(p1 - c); if (!(v > 0 && v < height)) return null;
+  return [[i0, p0, i2, p2], [i1, p1, last, p1]]; }
+function cpFlag(d, atr){ const n = d.length, last = n - 1; if (n < 40) return null; const iq = cpArg(d, "h", n - 21, n - 5, true), a0 = Math.max(0, iq - 12);
+  if (iq - a0 < 2) return null; const ip = cpArg(d, "l", a0, iq, false), pole = d[iq].h - d[ip].l; if (pole < 4*atr || iq - ip < 2) return null;
+  let mh = -Infinity, ml = Infinity; const H = [], L = []; for (let j = iq + 1; j < n; j++){ mh = Math.max(mh, d[j].h); ml = Math.min(ml, d[j].l); H.push([j, d[j].h]); L.push([j, d[j].l]); }
+  if (mh > d[iq].h + .2*atr || ml < d[iq].h - .5*pole || d[last].c < d[iq].h - .5*pole) return null;
+  const [ku, bu] = cpFit(H), [kl, bl] = cpFit(L); if ((ku + kl)/2 > .05*atr) return null;
+  const g0 = (ku - kl)*(iq + 1) + bu - bl, g1 = (ku - kl)*last + bu - bl, kind = g0 > 0 && g1 < .6*g0 ? "pennant" : "flag";
+  return [kind, [[ip, d[ip].l, iq, d[iq].h], [iq + 1, ku*(iq + 1) + bu, last, ku*last + bu], [iq + 1, kl*(iq + 1) + bl, last, kl*last + bl]]]; }
+function cpCup(d, atr){ const n = d.length, last = n - 1, c = d[last].c, w0 = Math.max(0, n - 120), ib = cpArg(d, "l", w0, n, false);
+  if (ib - 10 < 0 || ib + 10 > last) return null; const il = cpArg(d, "h", Math.max(0, ib - 80), ib, true), ir = cpArg(d, "h", ib + 1, n, true);
+  if (ib - il < 10 || ir - ib < 10) return null; const depth = Math.min(d[il].h, d[ir].h) - d[ib].l, rt = (ir - ib)/(ib - il);
+  if (depth < 4*atr || Math.abs(d[il].h - d[ir].h) > .15*depth || rt < .5 || rt > 2) return null;
+  let cnt = 0; for (let j = il; j <= ir; j++) if (d[j].l <= d[ib].l + depth/3) cnt++; if (cnt < .25*(ir - il)) return null;
+  const lines = [[il, d[il].h, ir, d[ir].h], [il, d[il].h, ib, d[ib].l], [ib, d[ib].l, ir, d[ir].h]], m = last - ir;
+  if (m <= 2) return ["round_bottom", lines];
+  let ml = Infinity; for (let j = ir + 1; j < n; j++) ml = Math.min(ml, d[j].l);
+  if (m >= 3 && m <= 20 && ml >= d[ir].h - .5*depth && c <= d[ir].h + .5*atr) return ["cup_handle", lines.concat([[ir, d[ir].h, last, c]])];
+  return null; }
+function cpFind(d){   // -> {pattern id: [[i0, p0, i1, p1], ...]} in d's own bar indices (same as patterns.find)
+  const n = d.length, out = {}; if (n < 60) return out; const a = cpAtr(d), atr = a[n-1] || 1e-12;
+  const piv = cpFractal(d, 3).filter(q => q[0] >= n - CP_W), up = cpLine(d, piv, "H", atr), lo = cpLine(d, piv, "L", atr), last = n - 1, c = d[last].c;
+  const seg = (L, i0) => [i0, L[0]*i0 + L[1], last, L[0]*last + L[1]], cls = k => { const mv = k*CP_W/atr; return Math.abs(mv) < CP_FLAT ? "flat" : mv > 0 ? "up" : "down"; };
+  if (up && lo){ const i0 = Math.max(Math.min(up[2], lo[2]), n - CP_W);
+    if (last - i0 >= 15){ const g0 = (up[0] - lo[0])*i0 + up[1] - lo[1], g1 = (up[0] - lo[0])*last + up[1] - lo[1], key = cls(up[0]) + "," + cls(lo[0]); let pid = null;
+      if (g0 > 0 && g1 > 0){ const r = g1/g0;
+        if (r >= .7 && r <= 1.3) pid = {"up,up":"cp_channel_up", "down,down":"cp_channel_dn", "flat,flat":"cp_channel_h"}[key] || null;
+        else if (r < .75) pid = {"up,up":"cp_wedge_up", "down,down":"cp_wedge_dn", "flat,up":"cp_tri_asc", "down,flat":"cp_tri_desc", "down,up":"cp_tri_sym"}[key] || null; }
+      if (pid) out[pid] = [seg(up, i0), seg(lo, i0)]; } }
+  if (lo && piv.filter(q => q[2] === "L" && q[0] >= lo[2]).length >= 2){ const v = c - (lo[0]*last + lo[1]); if (v >= 0 && v <= CP_TOL*atr) out.cp_tl_support = [seg(lo, lo[2])]; }
+  if (up && piv.filter(q => q[2] === "H" && q[0] >= up[2]).length >= 2){ const v = (up[0]*last + up[1]) - c; if (v >= 0 && v <= CP_TOL*atr) out.cp_tl_resist = [seg(up, up[2])]; }
+  const zzw = cpZigzag(d, a).filter(z => z[0] >= n - CP_W);
+  for (const [kind, pid] of [["H", "cp_multi_top"], ["L", "cp_multi_bottom"]]){ const ps = zzw.filter(z => z[2] === kind);
+    if (ps.length >= 3){ const ref = ps[ps.length-1][1], same = ps.filter(z => Math.abs(z[1] - ref) <= .4*atr);
+      if (same.length >= 3 && same[same.length-1][0] - same[0][0] >= 20 && (kind === "H" ? c < ref - .3*atr : c > ref + .3*atr)){ const lvl = same.reduce((t, z) => t + z[1], 0)/same.length; out[pid] = [[same[0][0], lvl, last, lvl]]; } } }
+  const zf = cpZigzag(d, a), inv = d.map(b => ({h:-b.l, l:-b.h, c:-b.c}));
+  for (const [kind, pid, multi] of [["H", "cp_dbl_top", "cp_multi_top"], ["L", "cp_dbl_bottom", "cp_multi_bottom"]]){ const d2 = out[multi] ? null : cpDouble(d, zf, atr, kind); if (d2) out[pid] = d2; }
+  const fl = cpFlag(d, atr); if (fl) out["cp_" + fl[0] + "_bull"] = fl[1];
+  const fb = cpFlag(inv, atr); if (fb) out["cp_" + fb[0] + "_bear"] = fb[1].map(([x, p, y, q]) => [x, -p, y, -q]);
+  const cu = cpCup(d, atr); if (cu) out["cp_" + cu[0]] = cu[1];
+  const hs = cpHs(d, atr, a); if (hs) out.cp_hs = hs;
+  const ih = cpHs(inv, atr, a); if (ih) out.cp_ihs = ih.map(([x, p, y, q]) => [x, -p, y, -q]);
+  return out; }
 /* Volume profile: rows [{h,l,v}] -> POC / value area (70%) / bins. Volume of each candle is spread across the price bins it touched. */
 function vpCalc(rows, nb){
   nb = nb || 60; if (!rows.length) return null; const hasD = rows.some(r => r.d != null);
@@ -2194,6 +2278,7 @@ class CandleChart {
     if (this.vpOn) this.paintVp(c, py, dec, PR, PB, i0, i1);
     if (this.bvdOn) this.paintBvd(c, py, dec, i0, i1);
     if (this.ewOn) this.paintEWauto(c, py, dec);
+    if (this.cpOn) this.paintChartPat(c, py);
     if (this.ewOn) this.paintSchoolTrade(c, py, dec, "elliott");
     if (this.gannOn) this.paintSchoolTrade(c, py, dec, "gann");
     if (this.fpOn || this.deltaOn) this.paintFp(c, py, dec, i0, i1, PB);
@@ -4418,9 +4503,15 @@ Object.assign(CandleChart.prototype, {
     if (!w || !w.pts || w.pts.length < 2) return;
     const k = String(w.pts.length - 1);
     const t = EW_WAVE_TEXT[k]; if (!t) return;
-    this.indNote(c, n, Lg("Now: ", "دلوقتي: ") + Lg(t[0], t[1]));
+    const dg = ewDegree(this.tf), sub = ewDegree(this.tf, 1);
+    this.indNote(c, n, "[" + Lg(dg[0], dg[1]) + "] " + Lg("Now: ", "دلوقتي: ") + Lg(t[0], t[1]) + Lg(" · waves inside: ", " · الموجات جوه: ") + Lg(sub[0], sub[1]));
   }
 });
+/* Elliott degrees by chart timeframe (a common mapping, not a fixed standard): the main count gets the degree of its timeframe, the waves inside it one degree lower. */
+const EW_DEGREES = [["Subminuette","سب مينيوت"],["Minuette","مينيوت"],["Minute","مينت"],["Minor","ماينور"],["Intermediate","إنترميديت"],["Primary","برايماري"],["Cycle","سايكل"],["Supercycle","سوبر سايكل"]];
+function ewDegree(tf, lower){ const r = String(tf || ""), t = r.toLowerCase();
+  const i = r === "1M" || /^(1mo|1mth|1month)$/.test(t) ? 6 : /^1y$/.test(t) ? 7 : t === "1w" ? 5 : /^(1d|3d)$/.test(t) ? 4 : /^(2|4|6|12)h$/.test(t) ? 3 : /^1h$/.test(t) ? 2 : /^(15|30)m$/.test(t) ? 1 : /^(1|3|5)m$/.test(t) ? 0 : 3;
+  return EW_DEGREES[Math.max(0, i - (lower ? 1 : 0))]; }
 /* EWEXPL-END */
 Object.assign(CandleChart.prototype, {
   ewZZ(){   // zig-zag pivots of the main Elliott swing size, cached per data state (length, last close, timeframe)
@@ -4570,6 +4661,17 @@ Object.assign(CandleChart.prototype, {
     c.globalAlpha = .82; c.fillStyle = "#0b0e11"; c.fillRect(x0, y0, W, H); c.globalAlpha = 1;
     c.textAlign = "left"; c.textBaseline = "top"; c.fillStyle = "#f0b90b"; c.fillText(title, x0 + 5, y0 + 2);
     c.fillStyle = "#c9d1d9"; lines.forEach((t, i) => c.fillText(t, x0 + 5, y0 + 13 + i*lh, W - 8));
+    c.restore();
+  },
+  paintChartPat(c, py){   // chart patterns (cpFind = patterns.py): lines + name + textbook bias; not a tested edge
+    const d = this.data, n = d.length; if (n < 60) return; const k = n + ":" + d[n-1].c; if (!this._cp || this._cp.k !== k) this._cp = {k, v:cpFind(d)};
+    const ids = Object.keys(this._cp.v); if (!ids.length){ this.indNote(c, 9, Lg("Chart patterns: none on this timeframe now", "شارت باترنز: مفيش نموذج على الفريم ده دلوقتي")); return; }
+    c.save(); c.beginPath(); c.rect(0, 0, this.PR, this.PB); c.clip(); c.lineWidth = 1.6; c.font = "bold 10px sans-serif"; c.textAlign = "right";
+    ids.forEach((id, q) => { const nm = CP_NAMES[id] || [id, id, null], col = nm[2] === "buy" ? "#0ecb81" : nm[2] === "sell" ? "#f6465d" : "#ffc107";
+      c.strokeStyle = col; c.globalAlpha = .85; this._cp.v[id].forEach(([i0, p0, i1, p1]) => { c.beginPath(); c.moveTo(this.x(i0), py(p0)); c.lineTo(this.x(i1), py(p1)); c.stroke(); });
+      const L = this._cp.v[id][this._cp.v[id].length - 1]; c.fillStyle = col; c.globalAlpha = 1;
+      c.fillText(Lg(nm[0], nm[1]) + (nm[2] ? " · " + (nm[2] === "buy" ? Lg("buy bias", "ميل شراء") : Lg("sell bias", "ميل بيع")) : "") + " · " + Lg("textbook, not tested", "من الكتب، مش متختبر"),
+        Math.min(this.PR - 4, this.x(L[2])), py(L[3]) - 6 - 12*q); });
     c.restore();
   },
   paintSchoolTrade(c, py, dec, school){   // Elliott / Gann daily-call rule on this chart's bars (same rules as modules/school_calls.py); a rule to test, not evidence
@@ -5326,7 +5428,7 @@ class Panel {
     this.state.ofstep = this.state.ofstep || {}; this.chart.ofStepMap = this.state.ofstep; this.chart.onOfStep = () => Ws.save();   // price grouping of the order-flow column, per symbol
     this.chart.readOn = this.state.read === true; this.chart.colWide = this.state.cwide === false ? 0 : 1; this.chart.colOwn = this.state.cown === true; this.chart.colWideR = +this.state.cwr || 0; this.chart.onWideR = () => { this.state.cwr = this.chart.colWideR || 0; Ws.save(); }; this.chart.gaOn = this.state.ofg !== false; this.chart.scOn = this.state.ofs !== false; this.chart.onOfX = () => { this.state.ofg = this.chart.gaOn; this.state.ofs = this.chart.scOn; Ws.save(); };   // ✕ on the order-flow gauge / sync card: hidden per chart, restored from the Order-flow menu
     this.chart.onKzsTbl = () => { this.state.kzst = false; Ws.save(); };   // Kill Zone Sniper table ✕ (turning the indicator off and on again brings it back)   // the table's own ✕ (turn it back on from the indicator settings)
-    this.chart.onSubH = () => { this.state.st = JSON.parse(JSON.stringify(this.chart.st)); Ws.save(); }; this.chart.planLen = this.state.planLen || 40; this.chart.onPlanLen = n => { this.state.planLen = n; Ws.save(); }; this.chart.harmOn = !!this.state.harm; this.chart.x77On = !!this.state.x77; this.chart.bvdOn = !!this.state.bvd; this.chart.ewOn = !!this.state.ew; this.chart.oteAlways = !!this.state.oteAlways; this.chart.vpOn = !!this.state.vp; this.chart.llOn = !!this.state.ll; this.chart.llTbl = this.state.llt !== false; this.chart.smtOn = !!this.state.smt; if (!this.state.dcol && (this.state.dom || this.state.bub)) this.state.dcol = true; this.chart.colOn = !!this.state.dcol; this.chart.colW = Math.max(0, Math.min(2000, +this.state.colW || 0)); { const ALL = ["rsi","macd","adx","cci","zn","bso","rm","r2","cvd"], so = Array.isArray(this.state.subOrd) ? this.state.subOrd.filter(k => ALL.includes(k)) : []; this.chart.subOrd = so.concat(ALL.filter(k => !so.includes(k))); } this.chart.onLayout = () => { this.state.colW = this.chart.colW || 0; this.state.subOrd = this.chart.subOrd.slice(); Ws.save(); }; this.chart.divOn = this.state.div !== false; this.chart.donOn = !!this.state.don; this.chart.msbOn = !!this.state.msb; this.chart.s26On = !!this.state.s26; this.chart.mt5On = !!this.state.mt5; this.chart.dcOn = !!this.state.dcandle; this.chart.lvOn = !!this.state.lv; this.chart.znOn = !!this.state.zn; this.chart.bsoOn = !!this.state.bso; this.chart.rmOn = !!this.state.rm; this.chart.r2On = !!this.state.r2; this.chart.cvdOn = !!this.state.cvd; this.chart.bbShow = this.state.bbShow !== false; this.chart.fpOn = !!this.state.fp; this.chart.bubOn = !!this.state.bub; this.chart.dotOn = !!this.state.dot; this.chart.domOn = !!this.state.dom; this.chart.mkOn = !!this.state.mk; this.ofSync(); this.chart.deltaOn = !!this.state.dl; this.chart.rsiOn = !!this.state.rsi; this.chart.macdOn = !!this.state.macd; this.chart.adxOn = !!this.state.adx; this.chart.cciOn = !!this.state.cci; this.chart.psarOn = !!this.state.psar; this.chart.calcEma();
+    this.chart.onSubH = () => { this.state.st = JSON.parse(JSON.stringify(this.chart.st)); Ws.save(); }; this.chart.planLen = this.state.planLen || 40; this.chart.onPlanLen = n => { this.state.planLen = n; Ws.save(); }; this.chart.harmOn = !!this.state.harm; this.chart.cpOn = !!this.state.cp; this.chart.x77On = !!this.state.x77; this.chart.bvdOn = !!this.state.bvd; this.chart.ewOn = !!this.state.ew; this.chart.oteAlways = !!this.state.oteAlways; this.chart.vpOn = !!this.state.vp; this.chart.llOn = !!this.state.ll; this.chart.llTbl = this.state.llt !== false; this.chart.smtOn = !!this.state.smt; if (!this.state.dcol && (this.state.dom || this.state.bub)) this.state.dcol = true; this.chart.colOn = !!this.state.dcol; this.chart.colW = Math.max(0, Math.min(2000, +this.state.colW || 0)); { const ALL = ["rsi","macd","adx","cci","zn","bso","rm","r2","cvd"], so = Array.isArray(this.state.subOrd) ? this.state.subOrd.filter(k => ALL.includes(k)) : []; this.chart.subOrd = so.concat(ALL.filter(k => !so.includes(k))); } this.chart.onLayout = () => { this.state.colW = this.chart.colW || 0; this.state.subOrd = this.chart.subOrd.slice(); Ws.save(); }; this.chart.divOn = this.state.div !== false; this.chart.donOn = !!this.state.don; this.chart.msbOn = !!this.state.msb; this.chart.s26On = !!this.state.s26; this.chart.mt5On = !!this.state.mt5; this.chart.dcOn = !!this.state.dcandle; this.chart.lvOn = !!this.state.lv; this.chart.znOn = !!this.state.zn; this.chart.bsoOn = !!this.state.bso; this.chart.rmOn = !!this.state.rm; this.chart.r2On = !!this.state.r2; this.chart.cvdOn = !!this.state.cvd; this.chart.bbShow = this.state.bbShow !== false; this.chart.fpOn = !!this.state.fp; this.chart.bubOn = !!this.state.bub; this.chart.dotOn = !!this.state.dot; this.chart.domOn = !!this.state.dom; this.chart.mkOn = !!this.state.mk; this.ofSync(); this.chart.deltaOn = !!this.state.dl; this.chart.rsiOn = !!this.state.rsi; this.chart.macdOn = !!this.state.macd; this.chart.adxOn = !!this.state.adx; this.chart.cciOn = !!this.state.cci; this.chart.psarOn = !!this.state.psar; this.chart.calcEma();
     this.chart.setupMode = this.state.smode || "lines"; this.chart.kz = !!this.state.kz; this.chart.kzsOn = !!this.state.kzs; this.chart.kzsTbl = this.state.kzst !== false; this.chart.gannOn = !!this.state.gann; this.chart.liqOn = !!this.state.liq; this.chart.syncOn = this.state.sync !== false; this.chart.astroOn = !!this.state.astro; kzb.classList.toggle("on", this.chart.kz); this.kzb = kzb;
     // left drawing toolbar
     const dt = el("div","dt"); this.toolBtns = {}; this.chart.noteX = 52;   // indicator notes start right of this toolbar
@@ -5464,6 +5566,7 @@ class Panel {
       {id:"ote", label:Lg("OTE: show waiting zone","OTE: إظهار المنطقة قبل دخول السعر"), tip:Lg("Off by default: the active 62–79% OTE zone appears only after a later confirmed candle trades inside it. Turn on to keep the active zone visible while waiting. Historical completed zones remain visible either way.","مقفول افتراضيًا: منطقة OTE النشطة (62–79%) تظهر فقط بعد دخول شمعة لاحقة مؤكدة إليها. شغّله لإظهار المنطقة أثناء الانتظار. المناطق التاريخية المكتملة تظل ظاهرة في الحالتين."), get:() => !!ch().oteAlways, set:v => { ch().oteAlways = v; this.state.oteAlways = v; ch().draw(); }},
       {id:"bvd", label:T("indBvd"), tip:T("bvdTip"), get:() => ch().bvdOn, set:v => { ch().bvdOn = v; this.state.bvd = v; }},
       {id:"harm", label:T("indHarm"), tip:T("harmTip"), get:() => ch().harmOn, set:v => { ch().harmOn = v; this.state.harm = v; }},
+      {id:"cp", label:Lg("Chart patterns (H&S, wedges, triangles, channels)","شارت باترنز (رأس وكتفين، وتد، مثلثات، قنوات)"), tip:Lg("Draws the chart patterns found on this timeframe with their textbook buy / sell bias. Same rules as the scanner (patterns.py); not a tested edge.","بيرسم النماذج اللي على الفريم ده مع ميلها في الكتب (شراء / بيع). نفس قواعد الماسح؛ مش ميزة متختبرة."), get:() => ch().cpOn, set:v => { ch().cpOn = v; this.state.cp = v; }},
       {id:"x77", label:Lg("X77 schools of the live setups","X77: مدارس السيتابات الحية"), tip:Lg("Labels each live scanner setup on this symbol with its X77 school (SMC / ICT, Fibonacci, divergence...). A label, not evidence.","بيكتب على التشارت مدرسة كل سيتاب حي للرمز ده (SMC / ICT، فيبو، دايفرجنس...). تصنيف مش دليل."), get:() => ch().x77On, set:v => { ch().x77On = v; this.state.x77 = v; }},
       {id:"sig", label:T("indSig"), get:() => ch().showSig, set:v => { ch().showSig = v; this.state.sig = v; }},
       {id:"flow", label:T("indFlow"), get:() => ch().flowOn, set:v => { ch().flowOn = v; this.state.flow = v; }, sty:"flow", col2:true, params:[P("anchor","Start at: 1 = current candle, 0 = event",0,1,1), P("len","Line length in bars (0 = to the edge)",0,200,1), P("max","Max lines shown",1,30,1), P("age","Hide older than N minutes (0 = never)",0,1440,5), P("tgt","Target path (1/0)",0,1,1)]},

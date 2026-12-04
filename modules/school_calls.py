@@ -12,6 +12,8 @@ of the review holds. These are rules to test, not claims of edge: n < 30 is not 
 - Gann (1x1 cross): the 1x1 angle drawn from the newest swing low rises one unit per bar (unit = the mean bar range of
   the last 50 bars). A close back above it within the last 3 bars after being below = long, stop = that swing low.
   Mirror from the newest swing high for shorts.
+- Chart patterns (modules/patterns.find): the strongest pattern found today with a textbook bias (head & shoulders first,
+  then multiple top / bottom, wedges, triangles, channels). Trade the bias; stop 0.25 ATR beyond the pattern's extreme.
 """
 import numpy as np
 import pandas as pd
@@ -19,7 +21,7 @@ import pandas as pd
 from modules import harmonic as hm
 
 RISK_MULT = 1.5
-SCHOOLS = ("elliott", "harmonic", "gann")
+SCHOOLS = ("elliott", "harmonic", "gann", "patterns")
 GOLDEN = (0.618, 0.786)
 TOL = 0.03
 
@@ -101,7 +103,34 @@ def gann_call(rows, recent=3):
     return None
 
 
-CALLS = {"elliott": elliott_call, "harmonic": harmonic_call, "gann": gann_call}
+PATTERN_ORDER = ("cp_hs", "cp_ihs", "cp_multi_top", "cp_multi_bottom", "cp_dbl_top", "cp_dbl_bottom", "cp_cup_handle",
+                 "cp_round_bottom", "cp_flag_bull", "cp_flag_bear", "cp_pennant_bull", "cp_pennant_bear", "cp_wedge_up", "cp_wedge_dn",
+                 "cp_tri_asc", "cp_tri_desc", "cp_channel_up", "cp_channel_dn")
+
+
+def pattern_call(rows):
+    from modules import patterns
+    from modules.signals import atr_series
+    df = _df(rows)
+    df["open"] = df["close"].shift(1).fillna(df["close"])
+    found = patterns.find(df)
+    atr = float(atr_series(df).iloc[-1]) or 0.0
+    close = float(df["close"].iloc[-1])
+    for pid in PATTERN_ORDER:
+        if pid not in found:
+            continue
+        label, bias = patterns.PATTERNS[pid]
+        ps = [p for ln in found[pid] for p in (ln[1], ln[3])]
+        if bias == "buy":
+            c = _plan("long", close, min(ps) - 0.25 * atr, f"{label}: textbook buy bias")
+        else:
+            c = _plan("short", close, max(ps) + 0.25 * atr, f"{label}: textbook sell bias")
+        if c:
+            return c
+    return None
+
+
+CALLS = {"elliott": elliott_call, "harmonic": harmonic_call, "gann": gann_call, "patterns": pattern_call}
 
 
 def calls(rows):

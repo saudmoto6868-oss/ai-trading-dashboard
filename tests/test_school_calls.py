@@ -42,14 +42,14 @@ assert g and g["side"] == "long" and abs(g["stop"] - 100 * 0.999) < 0.5, g
 # every call: 1.5 R, and calls() never raises
 for x in (c, s, h, g):
     assert abs(abs(x["target"] - x["entry"]) / abs(x["entry"] - x["stop"]) - 1.5) < 1e-9
-assert set(sc.calls(rows)) == {"elliott", "harmonic", "gann"}
+assert set(sc.calls(rows)) == set(sc.SCHOOLS)
 
 # daily_forecast.record_schools writes one record per school with a setup, id symbol|day|school, scored on its own
 tmp = Path(tempfile.mkdtemp())
 long_rows = path_rows([130, 100, 150, 119], per=25)
 assert sc.elliott_call(long_rows)
 written = df_.record_schools(lambda s_, tf, n: long_rows, today="2026-12-03", folder=tmp)
-assert written and all(w["id"].endswith("|elliott") or w["id"].endswith("|harmonic") or w["id"].endswith("|gann") for w in written)
+assert written and all(w["id"].endswith("|elliott") or w["id"].endswith("|harmonic") or w["id"].endswith("|gann") or w["id"].endswith("|patterns") for w in written)
 assert all(w["school"] in sc.SCHOOLS and "why" in w for w in written)
 later = [{"day": f"2026-12-{d:02d}", "h": 200, "l": 118, "c": 199} for d in range(4, 4 + df_.HORIZON)]
 new = df_.score_due(lambda s_, tf, n: later, today="2026-12-31", folder=tmp)
@@ -57,3 +57,20 @@ assert new and all(r["school"] in sc.SCHOOLS for r in new), new[:2]
 txt = df_.write_summary(folder=tmp, out=tmp / "S.md")
 assert "elliott ·" in txt, txt
 print("test_school_calls: OK", len(written), "school calls")
+
+# chart patterns school: a pattern with a textbook bias -> a call on that side, stop past the pattern's extreme
+import numpy as np  # noqa: E402
+rng = np.random.default_rng(11)
+hits = 0
+for _ in range(120):
+    n = 160
+    t = np.arange(n)
+    cl = 100 * np.exp(np.cumsum(rng.normal(rng.choice([-1, 0, 1]) * 0.002, 0.006, n)) + 0.03 * np.sin(t / rng.uniform(5, 14)) * (1 - t / n * rng.uniform(0, .9)))
+    r_ = [{"h": float(x * 1.003), "l": float(x * 0.997), "c": float(x)} for x in cl]
+    pc = sc.pattern_call(r_)
+    if pc:
+        hits += 1
+        assert (pc["side"] == "long" and pc["stop"] < pc["entry"]) or (pc["side"] == "short" and pc["stop"] > pc["entry"]), pc
+assert hits >= 3, hits
+assert "patterns" in sc.calls(rows)
+print("test_school_calls patterns: OK", hits, "calls")

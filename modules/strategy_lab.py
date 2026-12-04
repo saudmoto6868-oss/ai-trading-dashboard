@@ -61,8 +61,9 @@ SCHOOL = {
 SCHOOL.update({"harm_deepcrab": "Harmonic: Deep Crab", "harm_altbat": "Harmonic: Alternate Bat",
                "harm_deepcrab_tight": "Harmonic: Deep Crab", "harm_altbat_tight": "Harmonic: Alternate Bat",
                "harm_shark": "Harmonic: Shark", "harm_shark_tight": "Harmonic: Shark",
-               "harm_threedrives": "Harmonic: Three Drives", "harm_threedrives_tight": "Harmonic: Three Drives"})   # added 2026-12-03
-for _n in ("gartley", "bat", "butterfly", "crab", "cypher", "deepcrab", "altbat", "shark", "threedrives"):   # harmonic on volatility-scaled swings (added 2026-10-19)
+               "harm_threedrives": "Harmonic: Three Drives", "harm_threedrives_tight": "Harmonic: Three Drives",
+               "harm_abcd": "Harmonic: AB=CD", "harm_abcd_tight": "Harmonic: AB=CD", "harm_fiveo": "Harmonic: 5-0", "harm_fiveo_tight": "Harmonic: 5-0"})   # added 2026-12-03 / 04
+for _n in ("gartley", "bat", "butterfly", "crab", "cypher", "deepcrab", "altbat", "shark", "threedrives", "abcd", "fiveo"):   # harmonic on volatility-scaled swings (added 2026-10-19)
     SCHOOL.update({f"harm_vol_{_n}": f"Harmonic: {_n.title()} (vol swings)", f"harm_vol_{_n}_tight": f"Harmonic: {_n.title()} (vol swings)"})
 for _d in EW_DEGREES:   # Elliott keys: all three hard rules (r3) or two of three (r2), per degree
     SCHOOL.update({f"ew_r3_{_d}": "Elliott wave", f"ew_r2_{_d}": "Elliott wave"})

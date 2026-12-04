@@ -36,7 +36,7 @@ for k in range(len(path) - 1):
         v = path[k] + (path[k + 1] - path[k]) * j / 12
         rows.append(dict(high=v * 1.001, low=v * 0.999, close=v))
 found = hm.find_harmonics(pd.DataFrame(rows), max_age=40, vol=True)
-assert [f["name"] for f in found] == ["ThreeDrives"] and found[0]["dir"] == "bull", found
+assert found[0]["name"] == "ThreeDrives" and found[0]["dir"] == "bull", found   # its last four pivots are also an AB=CD
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(os.path.join(ROOT, "modules", "ws", "10_feeds_charts_math.js"), encoding="utf8").read()
 block = src[src.index("const HARM_TOL"):src.index("/* Volume profile")].replace("const ", "var ")
@@ -44,5 +44,35 @@ js = ("var TFSEC={}, nowS=()=>0;\n" + block + "\nconst d=JSON.parse(require('fs'
       "console.log(JSON.stringify([harmCheck(100,120,110,124,100), harmCheck(200,180,190,176,200), harmFind(d,5).map(x=>x.name+':'+x.dir)]));")
 out = subprocess.run(["node", "-e", js], input=json.dumps(rows), capture_output=True, text=True, timeout=60)
 assert out.returncode == 0, out.stderr
-assert json.loads(out.stdout) == ["Shark", "Shark", ["ThreeDrives:bull"]], out.stdout
+jo = json.loads(out.stdout)
+assert jo[:2] == ["Shark", "Shark"] and "ThreeDrives:bull" in jo[2], out.stdout
 print("test_harmonic_shark_3drives finder + JS: OK")
+
+# AB=CD and 5-0 (added 2026-12-04): ratio functions, Python finder and the chart JS finder on the same bars
+assert hm.abcd(120, 100, 112, 92)[0] == "bull" and hm.abcd(-120, -100, -112, -92)[0] == "bear"
+assert hm.abcd(120, 100, 112, 100) is None                      # CD too short (does not pass B)
+assert hm.five_o(130, 100, 120, 92, 148, 120)[0] == "bull"
+assert hm.five_o(130, 100, 120, 92, 148, 100) is None           # D 86 % of BC, not 50 %
+
+
+def bars_of(path, per=12):
+    out = []
+    for k in range(len(path) - 1):
+        for j in range(per):
+            v = path[k] + (path[k + 1] - path[k]) * j / per
+            out.append(dict(high=v * 1.001, low=v * 0.999, close=v))
+    return out
+
+
+for name, path in (("ABCD", [110, 120, 100, 112, 92, 95, 97, 96]), ("FiveO", [125, 130, 100, 120, 92, 148, 120, 123, 125, 124])):
+    b = bars_of(path)
+    got = [f["name"] for f in hm.find_harmonics(pd.DataFrame(b), max_age=40, vol=True)]
+    assert name in got, (name, got)
+    out = subprocess.run(["node", "-e", ("var TFSEC={}, nowS=()=>0;\n" + block + "\nconst d=JSON.parse(require('fs').readFileSync(0,'utf8')).map((r,i)=>({t:i,o:r.close,h:r.high,l:r.low,c:r.close}));\n"
+                                         "console.log(JSON.stringify(harmFind(d,5).map(x=>x.name)));")], input=json.dumps(b), capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    assert name in json.loads(out.stdout), (name, out.stdout)
+    p = [f for f in hm.find_harmonics(pd.DataFrame(b), max_age=40, vol=True) if f["name"] == name][0]
+    pl = hm.plan(p)
+    assert pl["side"] == "long" and pl["stop"] < pl["entry"] < pl["tps"][0], pl
+print("test_harmonic_shark_3drives ABCD + 5-0: OK")

@@ -27,6 +27,12 @@ const { chromium } = require('playwright');
   const box = await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart' && q.chart && q.chart.data.length).chart; ch.draw();
     const st = ch._ewMtf || {}; return Object.keys(st).filter(k => st[k] && st[k].v).map(k => k.split('|')[1] + ':' + st[k].v.line); });
   console.log('frame rows', box.length, JSON.stringify(box.slice(0, 9)));
+  const tools = await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart' && q.chart && q.chart.data.length).chart, d = ch.data, n = d.length;
+    const pt = (i, p) => ({ t: d[i].t, p }); const before = ch.draws.length;
+    ['fibext', 'fibchan', 'fibtime', 'fibfan', 'gannfan', 'gann12', 'regch'].forEach((ty, k) => ch.draws.push({ id: 9e9 + k, type: ty,
+      pts: [pt(n - 80, d[n - 80].l), pt(n - 50, d[n - 50].h), pt(n - 30, d[n - 30].l)].slice(0, ty === 'fibext' || ty === 'fibchan' ? 3 : 2) }));
+    ch.draw(); const ok = ch.draws.slice(before).every(x => ch.hit(x, -999, -999) === null); ch.draws.splice(before); ch.draw(); return ok; });
+  console.log('drawing tools (fib ext / channel / time / fan, gann fan / 12, regression) painted', tools ? 'ok' : 'FAIL');
   await p.keyboard.press('x'); const off = await p.evaluate(() => CandleChart.projOn); await p.keyboard.press('x'); const on = await p.evaluate(() => CandleChart.projOn);
   console.log('X toggles', off === false && on === true ? 'ok' : 'FAIL', 'errors', errs.length, errs.slice(0, 3).join(' | '));
   await b.close(); process.exit(errs.length || off !== false || on !== true ? 1 : 0);

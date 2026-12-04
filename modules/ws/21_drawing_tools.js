@@ -919,19 +919,19 @@ Object.assign(CandleChart.prototype, {
       // task 21: a pattern whose trade already ended (target hit or stop hit) is drawn muted (yellow, faded); older ended ones are hidden unless "show history" is on
       const endedQ = !!harmHit(h.plan, this.data, h.pts[h.pts.length-1].i);
       if (endedQ && q > 0 && !this.harmHist) return;
-      const bull = h.dir === "bull", col = bull ? "#0ecb81" : "#f6465d", forming = h.state === "forming", P = h.pts.map(t => ({x:this.x(t.i), y:py(t.p), p:t.p})), m = P.length, bw = Math.max(this.bw, 4), td = h.name === "ThreeDrives", nm = td ? ["0","1","A","2","B","3"] : ["X","A","B","C","D"];
+      const bull = h.dir === "bull", col = bull ? "#0ecb81" : "#f6465d", forming = h.state === "forming", P = h.pts.map(t => ({x:this.x(t.i), y:py(t.p), p:t.p})), m = P.length, bw = Math.max(this.bw, 4), td = h.name === "ThreeDrives" || h.name === "FiveO", ab4 = h.name === "ABCD", nm = h.name === "ThreeDrives" ? ["0","1","A","2","B","3"] : h.name === "FiveO" ? ["0","X","A","B","C","D"] : ab4 ? ["A","B","C","D"] : ["X","A","B","C","D"];
       c.save(); const A0 = (endedQ ? .4 : 1) * (q ? .55 : 1); c.globalAlpha = A0;
-      if (!forming && !td){ c.fillStyle = col; c.globalAlpha = A0*.12; [[0,1,2],[2,3,4]].forEach(t => { c.beginPath(); t.forEach((j,u) => u ? c.lineTo(P[j].x,P[j].y) : c.moveTo(P[j].x,P[j].y)); c.closePath(); c.fill(); }); }
+      if (!forming && !td && !ab4){ c.fillStyle = col; c.globalAlpha = A0*.12; [[0,1,2],[2,3,4]].forEach(t => { c.beginPath(); t.forEach((j,u) => u ? c.lineTo(P[j].x,P[j].y) : c.moveTo(P[j].x,P[j].y)); c.closePath(); c.fill(); }); }
       c.globalAlpha = A0; c.strokeStyle = col; c.lineWidth = 1.8; c.beginPath(); P.forEach((t,u) => u ? c.lineTo(t.x,t.y) : c.moveTo(t.x,t.y)); c.stroke();
       const xD = forming ? this.x(n-1) + 4*bw : P[m-1].x, yPm = py(h.prz.mid);
       if (forming){ c.setLineDash([5,4]); c.beginPath(); c.moveTo(P[3].x, P[3].y); c.lineTo(xD, yPm); c.stroke(); c.setLineDash([]); }
       const D = forming ? {x:xD, y:yPm, p:h.prz.mid} : P[m-1], pts = P.concat(forming ? [D] : []);
-      c.lineWidth = 1; c.setLineDash([4,3]); c.globalAlpha = A0*.8; c.beginPath(); (td ? [[1,3],[3,5],[2,4]] : [[0,2],[1,3],[2,4],[0,4]]).forEach(([a,b]) => { if (!pts[a] || !pts[b]) return; c.moveTo(pts[a].x,pts[a].y); c.lineTo(pts[b].x,pts[b].y); }); c.stroke(); c.setLineDash([]); c.globalAlpha = A0;
+      c.lineWidth = 1; c.setLineDash([4,3]); c.globalAlpha = A0*.8; c.beginPath(); (td ? [[1,3],[3,5],[2,4]] : ab4 ? [[0,2],[1,3]] : [[0,2],[1,3],[2,4],[0,4]]).forEach(([a,b]) => { if (!pts[a] || !pts[b]) return; c.moveTo(pts[a].x,pts[a].y); c.lineTo(pts[b].x,pts[b].y); }); c.stroke(); c.setLineDash([]); c.globalAlpha = A0;
       c.font = fs; c.textAlign = "center"; c.fillStyle = col;
       pts.forEach((t,u) => { const hi = t.p >= Math.max((pts[Math.max(0,u-1)]||t).p, (pts[Math.min(pts.length-1,u+1)]||t).p); c.fillText((nm[u] || "")+(forming && u === 4 ? "?" : ""), t.x, t.y + (hi ? -8 : 13)); });
       const ratio = (a, b, d_) => (Math.abs(pts[a].p - pts[b].p)/Math.abs(pts[d_[0]].p - pts[d_[1]].p)).toFixed(3), mid = (a, b) => [(pts[a].x+pts[b].x)/2, (pts[a].y+pts[b].y)/2];
       c.fillStyle = "#cfd6dd"; c.font = "9px ui-monospace,Menlo,Consolas,monospace";
-      (td ? [[0,2,ratio(1,2,[0,1])],[1,3,ratio(2,3,[1,2])],[2,4,ratio(3,4,[2,3])],[3,5,ratio(4,5,[3,4])]] : [[0,2,ratio(1,2,[0,1])],[1,3,ratio(2,3,[1,2])],[0,4,ratio(1,4,[0,1])],[2,4,ratio(3,4,[2,3])]]).forEach(([a,b,tx]) => { if (!pts[a] || !pts[b]) return; const [mx,my] = mid(a,b); c.fillText(tx, mx, my - 3); });
+      (ab4 ? [[0,2,ratio(1,2,[0,1])],[1,3,ratio(2,3,[1,2])]] : td ? [[0,2,ratio(1,2,[0,1])],[1,3,ratio(2,3,[1,2])],[2,4,ratio(3,4,[2,3])],[3,5,ratio(4,5,[3,4])]] : [[0,2,ratio(1,2,[0,1])],[1,3,ratio(2,3,[1,2])],[0,4,ratio(1,4,[0,1])],[2,4,ratio(3,4,[2,3])]]).forEach(([a,b,tx]) => { if (!pts[a] || !pts[b]) return; const [mx,my] = mid(a,b); c.fillText(tx, mx, my - 3); });
       // PRZ box (Potential Reversal Zone)
       const z0 = Math.min(py(h.prz.lo), py(h.prz.hi)), zh = Math.max(6, Math.abs(py(h.prz.lo) - py(h.prz.hi))), zx = forming ? xD - 6*bw : D.x - 2*bw, zw = (forming ? 12 : 14)*bw;
       c.fillStyle = "rgba(255,193,7,.16)"; c.fillRect(zx, z0 - (zh < 8 ? (8-zh)/2 : 0), zw, Math.max(8, zh)); c.strokeStyle = "#ffc107"; c.setLineDash([4,3]); c.strokeRect(zx + .5, z0 - (zh < 8 ? (8-zh)/2 : 0) + .5, zw, Math.max(8, zh)); c.setLineDash([]);
@@ -945,7 +945,7 @@ Object.assign(CandleChart.prototype, {
       if (q === 0 && bwid > 60 && live){   // the trade box only for the newest open pattern, so older ones do not clutter the chart
         c.globalAlpha = A0; c.fillStyle = "rgba(14,203,129,.13)"; c.fillRect(bx, Math.min(yE, yT3), bwid, Math.abs(yT3 - yE)); c.fillStyle = "rgba(246,70,93,.15)"; c.fillRect(bx, Math.min(yE, yS), bwid, Math.abs(yS - yE));
         c.font = "bold 9px ui-monospace,Menlo,Consolas,monospace"; c.textAlign = "left";
-        [[pl.entry,"#4aa3ff","ENTRY "+F(pl.entry)],[pl.stop,"#f6465d","SL "+F(pl.stop)],[pl.tps[0],"#0ecb81","TP1 "+F(pl.tps[0])+"  R:R "+pl.rr.toFixed(1)],[pl.tps[1],"#0ecb81","TP2 "+F(pl.tps[1])],[pl.tps[2],"#0ecb81",(td ? "TP3 (B) " : h.name === "Shark" ? "TP3 (C) " : "TP3 (A) ")+F(pl.tps[2])]].forEach(([v,cl,tx]) => { const y = py(v); c.strokeStyle = cl; c.lineWidth = 1; c.beginPath(); c.moveTo(bx, y+.5); c.lineTo(bx+bwid, y+.5); c.stroke(); c.fillStyle = cl; c.fillText(tx, bx + 3, y - 3); });
+        [[pl.entry,"#4aa3ff","ENTRY "+F(pl.entry)],[pl.stop,"#f6465d","SL "+F(pl.stop)],[pl.tps[0],"#0ecb81","TP1 "+F(pl.tps[0])+"  R:R "+pl.rr.toFixed(1)],[pl.tps[1],"#0ecb81","TP2 "+F(pl.tps[1])],[pl.tps[2],"#0ecb81",(h.name === "ThreeDrives" ? "TP3 (B) " : h.name === "Shark" || h.name === "FiveO" || ab4 ? "TP3 (C) " : "TP3 (A) ")+F(pl.tps[2])]].forEach(([v,cl,tx]) => { const y = py(v); c.strokeStyle = cl; c.lineWidth = 1; c.beginPath(); c.moveTo(bx, y+.5); c.lineTo(bx+bwid, y+.5); c.stroke(); c.fillStyle = cl; c.fillText(tx, bx + 3, y - 3); });
         c.fillStyle = "#b57cff"; c.fillText(Lg("✔ HARMONIC PLAN · ENTERED", "✔ خطة الهارمونيك · دخلت")+(forming ? " ("+Lg("pending", "معلّقة")+")" : ""), bx + 3, Math.min(yE, yT3, yS) - 12); }
       else if (q === 0 && wait){ c.globalAlpha = A0; this.paintPending(c, py, pl, dec, h.name); }   // no journal trade yet: arrow + "possible trade" + ETA, never a box
       c.restore();
@@ -1013,6 +1013,7 @@ Object.assign(CandleChart.prototype, {
     for (let i = 0; i < hs.length; i++) if (Math.hypot(hs[i].x-x, hs[i].y-y) < 8) return {h:i};
     const cg = this.cgrip(d, hs); if (cg && Math.hypot(cg.x-x, cg.y-y) < 9) return {body:1};
     const seg = (x1,y1,x2,y2) => { const dx = x2-x1, dy = y2-y1, L = dx*dx+dy*dy || 1, u = Math.max(0, Math.min(1, ((x-x1)*dx+(y-y1)*dy)/L)); return Math.hypot(x1+u*dx-x, y1+u*dy-y) < 6; };
+    if (["fibext","fibchan","fibtime","fibfan","gannfan","gann12","regch"].includes(d.type)) return hs.some((h, i) => i && seg(hs[i-1].x, hs[i-1].y, h.x, h.y)) ? {body:1} : null;
     if (d.type === "cross") return (Math.abs(hs[0].x - x) < 6 || Math.abs(hs[0].y - y) < 6) ? {body:1} : null;
     if (d.type === "ellipse"){ const cx = (hs[0].x+hs[1].x)/2, cy = (hs[0].y+hs[1].y)/2, rx = Math.abs(hs[0].x-hs[1].x)/2 + 4, ry = Math.abs(hs[0].y-hs[1].y)/2 + 4; return (((x-cx)/rx)**2 + ((y-cy)/ry)**2 <= 1) ? {body:1} : null; }
     if (d.type === "triangle") return (this.inPoly(hs, x, y) || hs.some((h, i) => seg(h.x, h.y, hs[(i+1) % hs.length].x, hs[(i+1) % hs.length].y))) ? {body:1} : null;
@@ -1078,7 +1079,7 @@ Object.assign(CandleChart.prototype, {
     const t = this.tool;
     if (this.creating){            // next point of a multi-click drawing
       const c = this.creating; c.pts[c.pts.length-1] = {t:q.t, p:q.p};
-      const need = c.type === "wave" ? 6 : (c.type === "channel" || c.type === "triangle" || c.type === "pitchfork") ? 3 : 2;
+      const need = c.type === "wave" ? 6 : (c.type === "channel" || c.type === "triangle" || c.type === "pitchfork" || c.type === "fibext" || c.type === "fibchan") ? 3 : 2;
       if (c.pts.length >= need){ this.creating = null; this.sel = c; this.saveDraws(); this.setTool("cur"); if (c.type === "callout") this.openEditor(c); }
       else c.pts.push({t:q.t, p:q.p});
       this.draw(); return true;
@@ -1088,7 +1089,7 @@ Object.assign(CandleChart.prototype, {
     else if (t === "brush"){ const d = {id, type:t, pts:[{t:q.t, p:q.p}]}; this.draws.push(d); this.creating = d; }
     else if (t === "hline"){ const d = {id, type:t, pts:[{t:q.t, p:q.p}]}; this.draws.push(d); this.sel = d; this.saveDraws(); this.setTool("cur"); }
     else if (t === "text"){ const d = {id, type:t, txt:"", pts:[{t:q.t, p:q.p}]}; this.draws.push(d); this.sel = d; this.setTool("cur"); this.draw(); this.openEditor(d); return true; }
-    else if (t === "trend" || t === "info" || t === "extline" || t === "ellipse" || t === "triangle" || t === "pitchfork" || t === "callout" || t === "fib" || t === "wave" || t === "rect" || t === "channel" || t === "ray" || t === "arrow" || t === "measure" || t === "prange" || t === "drange"){ const d = {id, type:t === "info" || t === "extline" ? "trend" : t, pts:[{t:q.t, p:q.p}, {t:q.t, p:q.p}]}; if (t === "info") d.info = true; if (t === "extline"){ d.extL = true; d.extR = true; } if (t === "callout") d.txt = ""; if (t === "fib") d.lv = (FIB_PRESETS[this.fibPreset] || FIB_PRESETS.Retracement).slice(); this.draws.push(d); this.creating = d; }
+    else if (t === "trend" || t === "info" || t === "extline" || t === "ellipse" || t === "triangle" || t === "pitchfork" || t === "callout" || t === "fib" || t === "fibext" || t === "fibchan" || t === "fibtime" || t === "fibfan" || t === "gannfan" || t === "gann12" || t === "regch" || t === "wave" || t === "rect" || t === "channel" || t === "ray" || t === "arrow" || t === "measure" || t === "prange" || t === "drange"){ const d = {id, type:t === "info" || t === "extline" ? "trend" : t, pts:[{t:q.t, p:q.p}, {t:q.t, p:q.p}]}; if (t === "info") d.info = true; if (t === "extline"){ d.extL = true; d.extR = true; } if (t === "callout") d.txt = ""; if (t === "fib") d.lv = (FIB_PRESETS[this.fibPreset] || FIB_PRESETS.Retracement).slice(); this.draws.push(d); this.creating = d; }
     else if (t === "long" || t === "short"){
       const a = this.avgRange()*1.5, dir = t === "long" ? 1 : -1, d = {id, type:t, t0:q.t, t1:q.t + this.secMs()*25, entry:q.p, stop:q.p - dir*a, tp:q.p + dir*a*2};
       this.draws.push(d); this.sel = d; this.saveDraws(); this.setTool("cur");
@@ -1110,7 +1111,7 @@ Object.assign(CandleChart.prototype, {
   },
   toolUp(e){ if (this.planDrag){ this.planDrag = false; this.onPlanLen && this.onPlanLen(this.planLen); } if (this.dragD){ if (this.dragD.changed) this.saveDraws(); this.dragD = null; }
     const c = this.creating;   // press, drag and release also draws a two-point tool (like TradingView): the release point is the end; a plain click keeps the click-click mode
-    if (c && c.type !== "brush" && c.type !== "wave" && c.type !== "channel" && c.type !== "triangle" && c.type !== "pitchfork" && c.pts.length === 2 && Math.hypot(this.tx(c.pts[1].t) - this.tx(c.pts[0].t), this.yp(c.pts[1].p) - this.yp(c.pts[0].p)) > 8){
+    if (c && c.type !== "brush" && c.type !== "wave" && c.type !== "channel" && c.type !== "triangle" && c.type !== "pitchfork" && c.type !== "fibext" && c.type !== "fibchan" && c.pts.length === 2 && Math.hypot(this.tx(c.pts[1].t) - this.tx(c.pts[0].t), this.yp(c.pts[1].p) - this.yp(c.pts[0].p)) > 8){
       const q = this.pt(e); c.pts[1] = {t:q.t, p:q.p}; this.creating = null; this.sel = c; this.saveDraws(); this.setTool("cur"); if (c.type === "callout") this.openEditor(c); this.draw(); } },
   nyMin(t){   // minutes since midnight in New York (DST-aware), cached per candle
     const m = this._ny || (this._ny = new Map()); let v = m.get(t); if (v != null) return v;
@@ -1736,7 +1737,7 @@ Object.assign(CandleChart.prototype, {
     this.editor = {d, box};
     const NAMES = {trend:Lg("Trend line","خط اتجاه"), hline:Lg("Horizontal line","خط أفقي"), vline:Lg("Vertical line","خط رأسي"), ray:Lg("Ray","شعاع"), arrow:Lg("Arrow","سهم"), rect:Lg("Rectangle","مستطيل"),
       channel:Lg("Channel","قناة"), text:Lg("Text note","ملاحظة نصية"), fib:Lg("Fibonacci","فيبوناتشي"), wave:Lg("Elliott wave","موجات إليوت"), measure:Lg("Measure","قياس"), prange:Lg("Price range","مدى سعر"),
-      drange:Lg("Date range","مدى زمن"), brush:Lg("Brush","فرشاة"), ellipse:Lg("Ellipse","قطع ناقص"), triangle:Lg("Triangle","مثلث"), pitchfork:Lg("Andrews pitchfork","شوكة أندروز"), callout:Lg("Callout","تعليق"), plabel:Lg("Price label","علامة سعر"), arrup:Lg("Arrow up","سهم لأعلى"), arrdn:Lg("Arrow down","سهم لأسفل"), flag:Lg("Flag","علم"), cross:Lg("Cross line","خط متقاطع"), long:Lg("Long position","صفقة شراء"), short:Lg("Short position","صفقة بيع")};
+      drange:Lg("Date range","مدى زمن"), brush:Lg("Brush","فرشاة"), ellipse:Lg("Ellipse","قطع ناقص"), triangle:Lg("Triangle","مثلث"), pitchfork:Lg("Andrews pitchfork","شوكة أندروز"), fibext:Lg("Fib extension (3 points)","امتداد فيبوناتشي (3 نقاط)"), fibchan:Lg("Fib channel","قناة فيبوناتشي"), fibtime:Lg("Fib time zones","مناطق فيبوناتشي الزمنية"), fibfan:Lg("Fib fan","مروحة فيبوناتشي"), gannfan:Lg("Gann fan","مروحة جان"), gann12:Lg("Gann square of 12","مربع جان 12"), regch:Lg("Regression channel","قناة الانحدار"), callout:Lg("Callout","تعليق"), plabel:Lg("Price label","علامة سعر"), arrup:Lg("Arrow up","سهم لأعلى"), arrdn:Lg("Arrow down","سهم لأسفل"), flag:Lg("Flag","علم"), cross:Lg("Cross line","خط متقاطع"), long:Lg("Long position","صفقة شراء"), short:Lg("Short position","صفقة بيع")};
     const head = el("div", "dph"); head.append(el("b", null, NAMES[d.type] || d.type)); const xb = el("button", null, "✕"); xb.title = Lg("close","إغلاق"); xb.onclick = () => this.closeEditor(); head.append(xb); box.append(head);
     const row = (label, ...kids) => { const r = el("div", "dpr"); r.append(el("span", null, label)); kids.forEach(k => r.append(k)); box.append(r); return r; };
     const color = (get, put, def) => { const ci = el("input"); ci.type = "color"; ci.value = get() || def; ci.oninput = () => set(() => put(ci.value)); return ci; };
@@ -1870,6 +1871,7 @@ Object.assign(CandleChart.prototype, {
       } else if (d.type === "triangle"){
         const tg = d.color || "#ff9800"; c.beginPath(); hs.forEach((h, i) => i ? c.lineTo(h.x,h.y) : c.moveTo(h.x,h.y)); c.closePath();
         c.fillStyle = this.fillOf(d, tg, "24", "rgba(255,152,0,.14)"); c.fill(); c.strokeStyle = tg; c.lineWidth = d.w || 1.2; c.setLineDash(this.dashOf(d)); c.stroke(); c.setLineDash([]);
+      } else if (["fibext","fibchan","fibtime","fibfan","gannfan","gann12","regch"].includes(d.type)){ this.paintFibTool(c, d, hs, dec, lab);
       } else if (d.type === "pitchfork"){
         const pc = d.color || "#b57cff"; c.strokeStyle = pc; c.lineWidth = d.w || 1.3; c.setLineDash(this.dashOf(d)); c.beginPath();
         if (hs.length < 3){ c.moveTo(hs[0].x,hs[0].y); c.lineTo(hs[1].x,hs[1].y); } else this.pfLines(hs).forEach(l => { c.moveTo(l[0],l[1]); c.lineTo(l[2],l[3]); });

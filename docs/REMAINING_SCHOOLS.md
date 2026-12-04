@@ -26,5 +26,5 @@ Not done on purpose: claiming any school "works" before the review shows n >= 10
 | # | item | status |
 |---|---|---|
 | 9 | Candlestick patterns: 24 kinds (`modules/candles.py` + chart `cdlScan`, menu "Candlestick patterns"), daily "candles" school call | DONE 2026-12-04 |
-| 10 | Harmonic ABCD and 5-0; Elliott extended wave and truncated 5th labels | next |
-| 11 | Fibonacci drawing tools: extension (3 points), time zones, fan, channel; regression channel; Gann Square of 12 as reference levels | next |
+| 10 | Harmonic AB=CD and 5-0 (Python + chart); Elliott extended wave and truncated 5th notes (`impulse_notes` = `EWShape.notes`) | DONE 2026-12-04 |
+| 11 | Fibonacci drawing tools: extension (3 points), time zones, fan, channel; regression channel; Gann fan; Gann Square of 12 as reference levels (toolbar, `paintFibTool`) | DONE 2026-12-04 |

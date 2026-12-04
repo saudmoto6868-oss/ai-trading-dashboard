@@ -56,6 +56,12 @@ const EWShape = {
     if (!k.some(Boolean)) return "triple_three";
     return "triple_combo";
   },
+  notes(p){   // same as Python impulse_notes: extended wave / truncated 5th on the newest six pivots
+    if (p.length < 6) return []; const [p0, p1, p2, p3, p4, p5] = p.slice(-6), s = p1 > p0 ? 1 : -1, w1 = s*(p1 - p0), w3 = s*(p3 - p2), w5 = s*(p5 - p4), out = [];
+    if (this.impulse(p0, p1, p2, p3, p4, p5) === "impulse"){ [[1, w1, w3, w5], [3, w3, w1, w5], [5, w5, w1, w3]].forEach(([k, a, b, c]) => { if (a >= 1.618*b && a >= 1.618*c) out.push("extended_" + k); }); }
+    else if (Math.min(w1, w3, w5) > 0 && s*(p2 - p0) > 0 && s*(p3 - p1) > 0 && s*(p4 - p1) > 0 && !(w3 < w1 && w3 < w5) && s*(p5 - p3) <= 0) out.push("truncated_5");
+    return out;
+  },
   tail(p){   // same order as Python classify_tail
     const n = p.length;
     if (n >= 12){ const t = this.triple(...p.slice(n-12)); if (t) return t; }
@@ -71,14 +77,16 @@ const EWShape = {
 Object.assign(CandleChart.prototype, {
   ewShapeLabel(){   // newest shape label from the zigzag pivots (null when none)
     const z = this.ewZZ();
-    const name = EWShape.tail(z.map(q => q.p)); if (!name) return null;
+    const P = z.map(q => q.p), name = EWShape.tail(P), NT = {extended_1:["wave 1 extended","الموجة 1 ممتدة"], extended_3:["wave 3 extended","الموجة 3 ممتدة"], extended_5:["wave 5 extended","الموجة 5 ممتدة"], truncated_5:["truncated 5th (wave 5 failed to pass wave 3)","موجة 5 فاشلة (ما عدتش نهاية الموجة 3)"]};
+    const notes = EWShape.notes(P).map(k => Lg(NT[k][0], NT[k][1])).join(" · ");
+    if (!name) return notes ? Lg("Shape: ", "الشكل: ") + notes : null;
     const T = {zigzag:["zigzag (A-B-C)","زيجزاج (A-B-C)"], regular_flat:["regular flat","فلات عادي"], expanded_flat:["expanded flat","فلات ممتد"],
       running_flat:["running flat","فلات جاري"], impulse:["impulse 1-5","دافعة 1-5"], ending_diagonal:["ending diagonal","دياجونال نهائي"], leading_diagonal:["leading diagonal","دياجونال بادئ"],
       contracting:["contracting triangle","مثلث متقارب"], expanding:["expanding triangle","مثلث متسع"],
       double_zigzag:["double zigzag (W-X-Y)","زيجزاج مزدوج (W-X-Y)"], double_three:["double three (W-X-Y)","ثلاثي مزدوج (W-X-Y)"],
       double_combo:["combo (W-X-Y)","مركب (W-X-Y)"], triple_zigzag:["triple zigzag (W-X-Y-X-Z)","زيجزاج ثلاثي (W-X-Y-X-Z)"],
       triple_three:["triple three (W-X-Y-X-Z)","ثلاثي ثلاثي (W-X-Y-X-Z)"], triple_combo:["triple combo (W-X-Y-X-Z)","ثلاثي مركب (W-X-Y-X-Z)"]}[name];
-    return T ? Lg("Shape: "+T[0], "الشكل: "+T[1]) : null;
+    return T ? Lg("Shape: "+T[0], "الشكل: "+T[1]) + (notes ? " · " + notes : "") : (notes ? Lg("Shape: ", "الشكل: ") + notes : null);
   }
 });
 
@@ -297,6 +305,32 @@ Object.assign(CandleChart.prototype, {
     c.globalAlpha = .82; c.fillStyle = "#0b0e11"; c.fillRect(x0, y0, W, H); c.globalAlpha = 1;
     c.textAlign = "left"; c.textBaseline = "top"; c.fillStyle = "#f0b90b"; c.fillText(title, x0 + 5, y0 + 2);
     c.fillStyle = "#c9d1d9"; lines.forEach((t, i) => c.fillText(t, x0 + 5, y0 + 13 + i*lh, W - 8));
+    c.restore();
+  },
+  paintFibTool(c, d, hs, dec, lab){   // Fib extension / channel / time zones / fan, Gann fan, Gann square of 12, regression channel (drawing tools, 2026-12-04)
+    const P = d.pts, col = d.color || "#f0b90b", F = v => Number(v).toFixed(dec), PR = this.PR, line = (x1, y1, x2, y2) => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
+    c.save(); c.lineWidth = d.w || 1; c.strokeStyle = col;
+    if ((d.type === "fibext" || d.type === "fibchan") && hs.length < 3){ line(hs[0].x, hs[0].y, hs[1].x, hs[1].y); c.restore(); return; }
+    if (d.type === "fibext"){ const [A, B, C] = P, leg = B.p - A.p, xs = hs[2].x; c.setLineDash([3,3]); line(hs[0].x, hs[0].y, hs[1].x, hs[1].y); line(hs[1].x, hs[1].y, hs[2].x, hs[2].y); c.setLineDash([]);
+      [0, .382, .618, 1, 1.272, 1.618, 2, 2.618].forEach(r => { const pr = C.p + leg*r, y = this.yp(pr); line(xs, y, PR, y); lab(r + "  " + F(pr), xs + 3, y - 8, col); }); }
+    else if (d.type === "fibchan"){ const m = (hs[1].y - hs[0].y)/((hs[1].x - hs[0].x) || 1), off = hs[2].y - (hs[0].y + m*(hs[2].x - hs[0].x));
+      [0, .618, 1, 1.618, 2.618].forEach(r => { const dy = off*r; c.globalAlpha = r === 0 || r === 1 ? 1 : .7; line(hs[0].x, hs[0].y + dy, PR, hs[0].y + m*(PR - hs[0].x) + dy); lab(String(r), PR - 34, hs[0].y + m*(PR - 34 - hs[0].x) + dy - 4, col); }); c.globalAlpha = 1; }
+    else if (d.type === "fibtime"){ const ms = Math.abs(P[1].t - P[0].t) || this.secMs(), sg = P[1].t >= P[0].t ? 1 : -1;
+      [0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89].forEach(k => { const x = this.tx(P[0].t + sg*k*ms); if (x < 0 || x > PR) return; c.globalAlpha = .7; line(x, 0, x, this.PB); c.globalAlpha = 1; lab(String(k), x + 2, 12, col); }); }
+    else if (d.type === "fibfan"){ const [A, B] = P, xA = hs[0].x, yA = hs[0].y, xB = hs[1].x;
+      [0, .382, .5, .618].forEach(r => { const y = this.yp(B.p - (B.p - A.p)*r), m = (y - yA)/((xB - xA) || 1), xe = xB >= xA ? PR : 0; line(xA, yA, xe, yA + m*(xe - xA)); lab(String(r), xB + 3, y - 4, col); }); }
+    else if (d.type === "gannfan"){ const xA = hs[0].x, yA = hs[0].y, m1 = (hs[1].y - yA)/((hs[1].x - xA) || 1), xe = hs[1].x >= xA ? PR : 0;
+      [[8,"8x1"],[4,"4x1"],[3,"3x1"],[2,"2x1"],[1,"1x1"],[1/2,"1x2"],[1/3,"1x3"],[1/4,"1x4"],[1/8,"1x8"]].forEach(([k, tx]) => { const ye = yA + m1*k*(xe - xA); c.globalAlpha = k === 1 ? 1 : .65; c.lineWidth = k === 1 ? 1.6 : 1; line(xA, yA, xe, ye);
+        const xl = xA + (hs[1].x - xA)*Math.min(1.6, 1/Math.max(k, .5)); lab(tx, xl + 2, yA + m1*k*(xl - xA) - 4, col); }); }
+    else if (d.type === "gann12"){ const x0 = Math.min(hs[0].x, hs[1].x), x1 = Math.max(hs[0].x, hs[1].x), lo = Math.min(P[0].p, P[1].p), hi = Math.max(P[0].p, P[1].p), main = {3:1, 4:1, 6:1, 8:1, 9:1};
+      for (let k = 0; k <= 12; k++){ const pr = lo + (hi - lo)*k/12, y = this.yp(pr), x = x0 + (x1 - x0)*k/12; c.globalAlpha = main[k] || k === 0 || k === 12 ? .9 : .35; c.lineWidth = main[k] ? 1.4 : 1;
+        line(x0, y, x1, y); line(x, this.yp(lo), x, this.yp(hi)); if (main[k] || k === 0 || k === 12) lab(k + "/12  " + F(pr), x1 + 3, y - 4, col); }
+      c.globalAlpha = .6; line(x0, this.yp(lo), x1, this.yp(hi)); line(x0, this.yp(hi), x1, this.yp(lo)); c.globalAlpha = 1; lab(Lg("Gann square of 12 (reference)", "مربع جان 12 (مرجع)"), x0 + 3, Math.min(this.yp(lo), this.yp(hi)) - 6, col); }
+    else if (d.type === "regch"){ const D = this.data, t0 = Math.min(P[0].t, P[1].t), t1 = Math.max(P[0].t, P[1].t), I = []; D.forEach((b, i) => { if (b.t >= t0 && b.t <= t1) I.push(i); });
+      if (I.length < 3){ line(hs[0].x, hs[0].y, hs[1].x, hs[1].y); c.restore(); return; }
+      const m = I.length; let sx = 0, sy = 0, sxx = 0, sxy = 0; I.forEach(i => { const y = D[i].c; sx += i; sy += y; sxx += i*i; sxy += i*y; });
+      const k = (m*sxy - sx*sy)/((m*sxx - sx*sx) || 1), b0 = (sy - k*sx)/m; let ss = 0; I.forEach(i => { const e = D[i].c - (k*i + b0); ss += e*e; }); const sd = Math.sqrt(ss/m), i0 = I[0], i1 = I[m-1];
+      [[0, "mid"], [2, "+2σ"], [-2, "-2σ"]].forEach(([z, tx]) => { const p0 = k*i0 + b0 + z*sd, p1 = k*i1 + b0 + z*sd; c.setLineDash(z ? [4,3] : []); line(this.x(i0), this.yp(p0), this.x(i1), this.yp(p1)); lab(tx + " " + F(p1), this.x(i1) + 3, this.yp(p1) - 4, col); }); c.setLineDash([]); }
     c.restore();
   },
   paintCandlePat(c, py){   // candlestick patterns (cdlScan = candles.py) on the visible bars: short code above / below the candle; textbook bias, not tested

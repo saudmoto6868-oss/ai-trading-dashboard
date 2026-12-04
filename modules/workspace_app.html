@@ -9420,8 +9420,8 @@ const Guide = {
     const sp = this.panel("setup"); if (sp && !sp.min) o.setup = (sp.root.innerText || "").replace(/\s+/g, " ").slice(0, 400);   // the short Setup Card text, never raw candles
     if (c && d){ try { o.schools = this.schoolsCtx(c); } catch (e) {} }
     return o; },
-  schoolsCtx(c){   // what every school sees on this chart right now (short, no raw candles): Elliott scenarios, school trades, harmonic, chart patterns, candles, trend tools
-    const D = c.data, n = D.length, F = v => Number(Number(v).toPrecision(6)), o = {}; if (n < 30) return o;
+  schoolsCtx(c){   // closed candles only (same rule as the brain's daily calls); what every school sees on this chart right now (short, no raw candles): Elliott scenarios, school trades, harmonic, chart patterns, candles, trend tools
+    const D = c.data.slice(0, -1), n = D.length, F = v => Number(Number(v).toPrecision(6)), o = {}; if (n < 30) return o;
     const plan = q => q && {side:q.dir, entry:F(q.entry), stop:F(q.stop), target:F(q.tps[0]), why:q.why};
     try { const S = c.ewScenarios(); if (S) o.elliott = {now:S.now, scenarios:S.rows.slice(0, 4).map(r => r.join(": ").slice(0, 160))}; } catch (e) {}
     const tr = {}; ["elliott", "gann"].forEach(k => { try { const q = schoolCall(D, k); if (q) tr[k] = plan(q); } catch (e) {} });
@@ -9434,7 +9434,7 @@ const Guide = {
     if (c.supOn && c.supV && c.supV.v[n-1] != null) t.supertrend = (c.supV.up[n-1] ? "up, line " : "down, line ") + F(c.supV.v[n-1]);
     if (c.kelOn && c.kelV && c.kelV.up[n-1] != null) t.keltner = px > c.kelV.up[n-1] ? "above the upper band" : px < c.kelV.dn[n-1] ? "below the lower band" : "inside the channel";
     if (Object.keys(t).length) o.trend_tools = t;
-    o.note = "rules to test, not proven: under 30 graded trades = not evidence";
+    o.note = "closed candles only (the forming bar is left out); rules to test, not proven: under 30 graded trades = not evidence";
     return o; },
   async askAI(q){ const b = this.bridge(); if (!b || !b.ai) return false; const id = Date.now().toString(36)+Math.random().toString(36).slice(2, 6);
     this.speak(this.G("One sec, thinking…", "ثانية بفكر…"), null, true); this.man.classList.add("think");

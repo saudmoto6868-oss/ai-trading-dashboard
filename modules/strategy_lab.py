@@ -7,9 +7,9 @@ Method (one rule for every strategy so they can be compared):
   * baseline = a random direction at the same bars with the same stop / target (break-even win rate at 1.5R is 40%);
   * one sample per key per COOLDOWN bars (a setup stays 'live' for several bars);
   * conflicts = two detectors pointing opposite ways on the same bar; confluence = how many distinct families agree.
-  * 'edge' needs n >= 30, avg R above 0 AND about 3 standard errors above the random baseline (many detectors are tested at once,
-    so a looser bar would flag one by pure luck - the random-walk self-test did exactly that at 2 sigma).
-No costs / slippage / funding: real results are worse. Small n (< 30) is printed but never ranked.
+  * 'edge' needs n >= 100, t > 3 versus the random baseline, and net R > 0 overall and in both chronological halves.
+Costs / slippage / funding are represented by the planning cost COST_R (default 0.10R); this is an estimate, not a broker quote.
+Small n (< 100) is printed but never passes the evidence gate.
 Run:  python -m modules.strategy_lab [SYMBOLS...]   -> data/strategy_lab.json + STRATEGY_LAB.md
 """
 from __future__ import annotations
@@ -35,7 +35,7 @@ TFS = ("1m", "15m", "1h", "4h", "1d")
 HORIZON = {"1m": 60, "5m": 60, "15m": 64, "1h": 48, "4h": 30, "1d": 20}   # 5m added for the Workspace boxes (default chart timeframe); the lab itself still runs TFS without it
 BARS = {"1m": 1200, "5m": 1500, "15m": 1500, "1h": 1500, "4h": 1200, "1d": 900}
 GZ_BARS = {"15m": 5000, "1h": 5000, "4h": 3000, "1d": 1500}   # longer history for the Gann zone out-of-sample test (more trades)
-STOP_ATR, RR, WIN, COOLDOWN, MIN_N = 1.5, 1.5, 400, 6, 30
+STOP_ATR, RR, WIN, COOLDOWN, MIN_N = 1.5, 1.5, 400, 6, 100
 # round-trip cost per trade, in units of R (fees + spread + slippage). A rough planning number, not a broker quote:
 # 0.10R = a trade whose 1R stop is ~0.2 % away pays ~0.2 % in costs. Override with LAB_COST_R. Every "net" column uses it.
 COST_R = float(os.environ.get("LAB_COST_R", "0.10"))
@@ -322,6 +322,18 @@ def var_htf_rows(vht):
     return out
 
 
+def _net_avg(values):
+    """Mean R after the lab's fixed planning cost, or None for an empty split."""
+    return round(float(np.mean(values)) - COST_R, 3) if len(values) else None
+
+
+def _passes_gate(n, t, net, is_net, oos_net):
+    """Evidence gate: adequate sample, strong t-stat, and positive net expectancy in both time halves."""
+    return bool(n >= MIN_N and t > 3 and net is not None and net > 0
+                and is_net is not None and is_net > 0
+                and oos_net is not None and oos_net > 0)
+
+
 def summarize(all_events, all_bars):
     per = defaultdict(list); base = defaultdict(list)
     for tf, sym, ev in all_events:
@@ -370,9 +382,13 @@ def summarize(all_events, all_bars):
         ins = per_is.get((k, tf, side), []); oos_rs = per_oos.get((k, tf, side), [])
         is_stat = _stat(ins); oos_stat = _stat(oos_rs)
         se = 1.0 / np.sqrt(max(s["n"], 1))          # rough: R std ~ 1.2, so 2*se*1.2 ~ 95% band of avgR
+        net = _net_avg(rs)
+        is_net, oos_net = _net_avg(ins), _net_avg(oos_rs)
+        gate_pass = _passes_gate(s["n"], t, net, is_net, oos_net)
         rows.append({"key": k, "school": SCHOOL.get(k, "Other"), "tf": tf, "side": side, **s, "base_win": b.get("win"), "base_avgR": b.get("avgR"),
-                     "t": t, "is_n": len(ins), "is_avgR": is_stat.get("avgR"), "oos_n": len(oos_rs), "oos_avgR": oos_stat.get("avgR"),
-                     "edge": bool(s["n"] >= MIN_N and t > 3 and (oos_stat.get("avgR") or 0) > 0 and (is_stat.get("avgR") or 0) > 0)})   # t>3: ~35 detectors tested at once
+                     "t": t, "net": net, "is_n": len(ins), "is_avgR": is_stat.get("avgR"), "is_net": is_net,
+                     "oos_n": len(oos_rs), "oos_avgR": oos_stat.get("avgR"), "oos_net": oos_net,
+                     "edge": gate_pass, "gate_pass": gate_pass})
     # conflicts: detectors pointing opposite ways on the same bar
     conf, co = defaultdict(int), defaultdict(int)
     for tf, sym, bars in all_bars:
@@ -464,9 +480,9 @@ def report(rows, conflicts, cfl, meta, gann=None, lunar=None, gzone=None, by_sym
     L = [f"# Strategy lab - real candles ({time.strftime('%Y-%m-%d', time.gmtime(meta['built']))})", "",
          f"Symbols: {', '.join(meta['symbols'])} · timeframes: {', '.join(meta['tfs'])} · stop {STOP_ATR} ATR, target {RR}R, "
          f"break-even win rate {round(100 / (1 + RR))}% · avg R has no costs; the net column takes {COST_R}R per trade off (planning estimate) · n < {MIN_N} = not evidence.", "",
-         "## Every detector on its own (all timeframes)", "", "| rank | key | school | n | win % | avg R | net avg R | random win % | random avg R | edge |", "|---|---|---|---|---|---|---|---|---|---|"]
+         "## Every detector on its own (all timeframes)", "", "| rank | key | school | n | win % | avg R | net avg R | random win % | random avg R | passes? |", "|---|---|---|---|---|---|---|---|---|---|"]
     for i, r in enumerate(ok, 1):
-        L.append(f"| {i} | {r['key']} | {r['school']} | {r['n']} | {r.get('win')} | {r.get('avgR')} | {_net(r.get('avgR'))} | {r.get('base_win')} | {r.get('base_avgR')} | {'YES' if r['edge'] else ''} |")
+        L.append(f"| {i} | {r['key']} | {r['school']} | {r['n']} | {r.get('win')} | {r.get('avgR')} | {r.get('net')} | {r.get('base_win')} | {r.get('base_avgR')} | {'YES' if r.get('gate_pass') else 'NO'} |")
     if sp:
         L += ["", "## Stop study: where should the stop sit? (same entries, target fixed at %.2f ATR, results in ATR, cost %.2f ATR)" % (RR * STOP_ATR, COST_R * STOP_ATR), "",
               "| group | stop | n | target hit % | stopped % | avg ATR | net ATR | mirror avg ATR | t (net vs 0) |", "|---|---|---|---|---|---|---|---|---|"]
@@ -570,10 +586,10 @@ def report(rows, conflicts, cfl, meta, gann=None, lunar=None, gzone=None, by_sym
     if by_symbol:
         L += ["", "## Per market (each market alone, all timeframes, all sides; same gate, not evidence on its own)", "",
               "Gate for a row to count: n >= 100, t > 3, net > 0 overall and in both halves (costs as above).", "",
-              "| market | key | n | avg R | net avg R | t | 1st half net | 2nd half net |", "|---|---|---|---|---|---|---|---|"]
+              "| market | key | n | avg R | net avg R | t | 1st half net | 2nd half net | passes? |", "|---|---|---|---|---|---|---|---|---|"]
         for sym, rs in by_symbol.items():
             for r in sorted(rs, key=lambda r: -(r.get("t") or 0))[:5]:
-                L.append(f"| {sym} | {r['key']} | {r['n']} | {r.get('avgR')} | {r.get('net')} | {r.get('t')} | {r.get('is_avgR')} | {r.get('oos_avgR')} |")
+                L.append(f"| {sym} | {r['key']} | {r['n']} | {r.get('avgR')} | {r.get('net')} | {r.get('t')} | {r.get('is_net')} | {r.get('oos_net')} | {'YES' if r.get('gate_pass') else 'NO'} |")
     return "\n".join(L) + "\n"
 
 

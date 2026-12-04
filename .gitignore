@@ -37,3 +37,6 @@ data/cache/
 docs/chats/
 # signal ledger (modules/signal_ledger.py): every strategy's plans + reviews, server data, never commit
 data/ledger/
+
+# local-only assets (moved out of the repo tree, kept on disk; not committed)
+assets_local/

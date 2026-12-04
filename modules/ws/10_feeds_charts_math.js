@@ -149,7 +149,12 @@ const HARM_RULES = {
   "DeepCrab":{b:[.886,.886],c:[.382,.886],d:[1.618,1.618]}, "AltBat":{b:[.3,.382],c:[.382,.886],d:[1.13,1.13]},   // added 2026-12-03, last in the order (same as harmonic.py)
   "Shark":{b:[.382,.618],cb:[1.13,1.618],d:[.886,1.13],bc:[1.618,2.24]}};   // Shark (Carney): C past A, D 0.886-1.13 of XC and 1.618-2.24 x BC
 const HARM_3D = {r:[.618,.786], e:[1.272,1.618]};   // Three Drives: corrections 0.618-0.786, drives 1.272-1.618 (harmonic.three_drives)
-const HARM_STOP_PAST_D = {Butterfly:1, Crab:1, DeepCrab:1, AltBat:1, Shark:1, ThreeDrives:1};
+const HARM_STOP_PAST_D = {Butterfly:1, Crab:1, DeepCrab:1, AltBat:1, Shark:1, ThreeDrives:1, ABCD:1, FiveO:1};
+const HARM_ABCD = {bc:[.382,.886], cd:[1.13,2.618], eq:[1,1]}, HARM_5O = {ab:[1.13,1.618], bc:[1.618,2.24], d:[.5,.5]};   // harmonic.abcd / five_o
+function harmDone(name, sgn, w){   // plan for the 4- / 6-pivot patterns: entry at the last pivot, stop 0.1 x the first leg past it, targets 0.382 / 0.618 of the last leg and its start
+  const v = w.map(q => q.p), D = v[v.length-1], st = v[v.length-2], leg = Math.abs(st - D), sp = Math.abs(v[1] - v[0]) || leg, stop = D - sgn*0.1*sp, tps = [D + sgn*.382*leg, D + sgn*.618*leg, st];
+  return {name, dir:sgn > 0 ? "bull" : "bear", state:"done", pts:w.map(q => ({i:q.i, p:q.p})), prz:{lo:D, hi:D, mid:D, pad:0},
+    plan:{dir:sgn > 0 ? "long" : "short", entry:D, stop, tps, rr:Math.abs(tps[0]-D)/(Math.abs(D-stop) || 1e-9)}}; }
 const harmIn = (v, r) => v >= r[0]*(1-HARM_TOL) && v <= r[1]*(1+HARM_TOL);
 function harmCheck(X, A, B, C, D){   // mirrors modules/harmonic.py
   const xa = Math.abs(A-X), ab = Math.abs(A-B); if (xa <= 0 || ab <= 0) return null;
@@ -234,6 +239,13 @@ function harmFind(d, maxN){   // newest-first list of {name, dir, state:"done"|"
     if (ok){ const D3 = v[5], leg = Math.abs(v[4]-D3), sp = Math.abs(v[1]-v[0]), sgn = s3, stop = D3 - sgn*0.1*sp, tps = [D3 + sgn*.382*leg, D3 + sgn*.618*leg, v[4]];
       res.unshift({name:"ThreeDrives", dir:sgn > 0 ? "bull" : "bear", state:"done", pts:w6.map(q => ({i:q.i, p:q.p})), prz:{lo:D3, hi:D3, mid:D3, pad:0},
         plan:{dir:sgn > 0 ? "long" : "short", entry:D3, stop, tps, rr:Math.abs(tps[0]-D3)/(Math.abs(D3-stop) || 1e-9)}}); break; } }
+  for (let e5 = z.length; e5 >= Math.max(6, z.length - 1) && res.length < maxN; e5--){   // 5-0 (harmonic.five_o)
+    const w6 = z.slice(e5-6, e5), [P0, X5, A5, B5, C5, D5] = w6.map(q => q.p), s5 = A5 > X5 ? 1 : -1, R = HARM_5O;
+    if (s5*(P0-X5) > 0 && s5*(X5-B5) > 0 && s5*(C5-A5) > 0 && s5*(C5-D5) > 0 && harmIn(Math.abs(A5-B5)/Math.abs(A5-X5), R.ab) && harmIn(Math.abs(C5-B5)/Math.abs(A5-B5), R.bc) && harmIn(Math.abs(C5-D5)/Math.abs(C5-B5), R.d)){
+      res.push(harmDone("FiveO", s5, w6)); break; } }
+  for (let e4 = z.length; e4 >= Math.max(4, z.length - 1) && res.length < maxN; e4--){   // AB=CD (harmonic.abcd)
+    const w4 = z.slice(e4-4, e4), [A4, B4, C4, D4] = w4.map(q => q.p), s4 = A4 > B4 ? 1 : -1, R = HARM_ABCD, ab = Math.abs(A4-B4), bc = Math.abs(C4-B4), cd = Math.abs(C4-D4);
+    if (s4*(A4-C4) > 0 && s4*(C4-B4) > 0 && s4*(B4-D4) > 0 && harmIn(bc/ab, R.bc) && harmIn(cd/bc, R.cd) && harmIn(cd/ab, R.eq)){ res.push(harmDone("ABCD", s4, w4)); break; } }
   const w = z.slice(-4), X = w[0].p, A = w[1].p, B = w[2].p, C = w[3].p, sg = A > X ? 1 : -1;   // forming: X-A-B-C confirmed, price heading for D
   if (sg*(B-X) > 0 && sg*(A-B) > 0 && sg*(A-C) > 0 && sg*(C-B) > 0 && n-1 - w[3].i <= 60){
     const xa = Math.abs(A-X), ab = Math.abs(A-B), b = ab/xa, cab = Math.abs(C-B)/ab;

@@ -67,3 +67,18 @@ md0 = sl.report(rows, conf, cfl, {"built": 0, "symbols": ["X"], "tfs": ["1h"]});
 md = sl.report(rows, conf, cfl, {"built": 0, "symbols": ["X"], "tfs": ["1h"]})
 assert "## Chain grades" in md and "*CHAIN*" not in md.split("## Chain grades")[0], "chain rows leaked into detector tables"
 print("ok strategy chain", len(ev), "events")
+
+
+# Strict detector evidence gate: distinct from the VARHTF diagnostic sample floor.
+assert sl.MIN_N == 30 and sl.EDGE_MIN_N == 100
+assert sl._net_avg([0.5, 0.5]) == 0.4
+assert sl._net_avg([]) is None
+assert sl._passes_evidence_gate(100, 3.1, 0.05, 0.01, 0.02)
+assert not sl._passes_evidence_gate(99, 9.0, 0.5, 0.2, 0.2), "n < 100 must never pass"
+assert not sl._passes_evidence_gate(100, 3.0, 0.5, 0.2, 0.2), "t must be strictly greater than 3"
+assert not sl._passes_evidence_gate(100, 3.1, 0.05, -0.01, 0.02), "negative in-sample net must fail"
+assert not sl._passes_evidence_gate(100, 3.1, 0.05, 0.02, 0.0), "zero out-of-sample net must fail"
+assert not sl._passes_evidence_gate(100, 3.1, None, 0.02, 0.02), "missing full-sample net must fail"
+_detector_rows = [r for r in rows if not r["key"].startswith("*") and r["school"] != "exit"]
+assert _detector_rows and all({"net", "is_net", "oos_net", "gate_pass", "edge"} <= set(r) for r in _detector_rows)
+assert all(r["gate_pass"] == sl._passes_evidence_gate(r["n"], r["t"], r["net"], r["is_net"], r["oos_net"]) for r in _detector_rows)

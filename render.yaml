@@ -1,0 +1,21 @@
+# Render Blueprint (staging), from GitLab MR !82 (deploy/render-xpix-staging, 2026-11-17). Same app and code as Streamlit Cloud: main.py.
+# Manual deploys only (autoDeploy false): deploying is the owner's decision. No secrets here - set them in the Render dashboard.
+services:
+  - type: web
+    name: xpix-ai-trading-dashboard-staging
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run main.py --server.address 0.0.0.0 --server.port $PORT --server.headless true
+    healthCheckPath: /_stcore/health
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: STREAMLIT_SERVER_HEADLESS
+        value: "true"
+      - key: STREAMLIT_BROWSER_GATHER_USAGE_STATS
+        value: "false"
+      - key: ACADEMY_DB_PATH
+        value: /tmp/xpix-academy.sqlite3

@@ -8,7 +8,7 @@ sys.path.insert(0, ROOT)
 
 from adapters.source_catalog import load_source_catalog  # noqa: E402
 from core.evidence import Evidence  # noqa: E402
-from display.board import label, render_text, rows  # noqa: E402
+from display.board import label, render_text, rows, run  # noqa: E402
 
 
 def ev(**kw):
@@ -68,6 +68,39 @@ class SourceCatalogAdapterTests(unittest.TestCase):
                 )
             os.environ["II_DASHBOARD_PATH"] = root
             self.assertEqual(load_source_catalog(), [("x", "P", "public", ("lim",))])
+
+
+class RunTests(unittest.TestCase):
+    def test_run_cvd_is_replay_so_not_real(self):
+        trades = [{"ts": 1, "side": "buy", "qty": 2.0}]
+        out = run({"cvd": trades}, as_of=5)
+        self.assertEqual(out[0]["engine"], "cvd")
+        self.assertEqual(out[0]["label"], "UNKNOWN")
+        self.assertTrue(out[0]["replay"])
+
+    def test_unknown_engine_becomes_error_row_not_crash(self):
+        out = run({"nope": None}, as_of=5)
+        self.assertEqual(out[0]["label"], "UNKNOWN")
+        self.assertIn("KeyError", out[0]["error"])
+
+    def test_gex_levels_through_fake_dashboard(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "modules"))
+            with open(os.path.join(root, "modules", "gex.py"), "w") as f:
+                f.write("def levels(chain, spot, today):\n    return {'flip': spot}\n")
+            old = os.environ.get("II_DASHBOARD_PATH")
+            os.environ["II_DASHBOARD_PATH"] = root
+            try:
+                out = run({"gex_levels": {"chain": [1], "spot": 100.0, "today": None,
+                                          "delay_class": "delayed"}}, as_of=5)
+            finally:
+                if old is None:
+                    os.environ.pop("II_DASHBOARD_PATH", None)
+                else:
+                    os.environ["II_DASHBOARD_PATH"] = old
+            self.assertEqual(out[0]["value"], {"flip": 100.0})
+            self.assertEqual(out[0]["label"], "UNKNOWN")  # assumption present -> fail closed
+            self.assertEqual(out[0]["delay_class"], "delayed")
 
 
 if __name__ == "__main__":

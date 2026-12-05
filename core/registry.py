@@ -20,3 +20,4 @@ def load(name):
 
 
 register("cvd", "engines.cvd:cvd")
+register("gex_levels", "engines.gex_levels:gex_levels")

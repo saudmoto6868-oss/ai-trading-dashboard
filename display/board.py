@@ -52,3 +52,23 @@ def render_text(board_rows) -> str:
             f"source={r['source']} assumptions: {note}"
         )
     return "\n".join(lines)
+
+
+def run(inputs, as_of, replay=True):
+    """Run each engine in inputs (name -> its input dict) through the lazy registry.
+
+    replay=True by default: a value built for a past as_of is never REAL.
+    A failing engine becomes an UNKNOWN row with its error, never a crash.
+    """
+    from core import registry
+
+    out = []
+    for name in sorted(inputs):
+        try:
+            fn = registry.load(name)
+            ev = fn(inputs[name], as_of)
+            out.append(row(ev, replay))
+        except Exception as exc:  # one engine failing must not hide the others
+            out.append({"engine": name, "label": "UNKNOWN", "error": f"{type(exc).__name__}: {exc}",
+                        "as_of": as_of, "replay": replay})
+    return out

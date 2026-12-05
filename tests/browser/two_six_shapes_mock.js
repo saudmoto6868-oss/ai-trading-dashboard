@@ -20,7 +20,7 @@ function candles(n, endMs, bar) {
       return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(body) }); }
     return r.abort(); });
   await p.goto('file://' + file); await p.waitForTimeout(3000);
-  const draw = async (cfg) => { await p.evaluate(cfg => { const ch = Ws.panels.find(q => q.type === 'chart').chart; ch.s26On = true; Object.assign(ch.st.pos26, cfg); ch._s26 = null; ch._s26Stat = null; ch.draw(); }, cfg);
+  const draw = async (cfg) => { await p.evaluate(cfg => { const ch = Ws.panels.find(q => q.type === 'chart').chart; ch.s26On = true; Object.assign(ch.st.pos26, { mode: 'trade' }, cfg); ch._s26 = null; ch._s26Stat = null; ch.draw(); }, cfg);
     await p.waitForTimeout(500);   // the chart paints on the next frame
     return p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart').chart; return { n: ch.data.length, stat: ch._s26Stat ? { ...ch._s26Stat } : null, trd: ch.st.pos26.trd, zn: ch.st.pos26.zn, arw: ch.st.pos26.arw }; }); };
   const def = await draw({});

@@ -62,7 +62,7 @@ def build(asset: str, cls: str, name_ar: str, b: dict, news: dict | None = None)
         [p for _, p, k in (w.get("piv") or []) if k == "H"]
     struct += [dr.get("hi")] if dr else []
 
-    def add(kind, entry_lo, entry_hi, stop, schools, why, kpis, targets=None, horizon="أسابيع لشهور"):
+    def add(kind, entry_lo, entry_hi, stop, schools, why, kpis, targets=None, horizon="أسابيع لشهور", hz="week"):
         entry = (entry_lo + entry_hi) / 2
         risk = entry - stop
         cands = sorted({round(t, 10) for t in list(targets or []) + list(sells) + struct if t and t > entry_hi * 1.01})
@@ -81,7 +81,7 @@ def build(asset: str, cls: str, name_ar: str, b: dict, news: dict | None = None)
         conf = len(agree) + (1 if not m_down else -1) + (1 if rr and rr >= 2 else 0)
         alt = f"لو قفل أسبوع تحت {_f(stop)} الفكرة تتلغي ونستنى قاع جديد." if kind != "avoid" else f"لو قفل أسبوع فوق {_f(tg[0])} يبقى الاتجاه أقوى من المتوقع."
         ideas.append({**base, "kind": kind, "title": KIND_AR[kind], "entry": (entry_lo, entry_hi), "stop": stop, "targets": tg, "rr": rr,
-                      "schools": agree, "conf": conf, "why": why, "alt": alt, "kpis": kpis, "horizon": horizon,
+                      "schools": agree, "conf": conf, "why": why, "alt": alt, "kpis": kpis, "horizon": horizon, "hz": hz,
                       "against": ["الشهري هابط"] if m_down else []})
         log.append(f"  ✅ فكرة: {KIND_AR[kind]} - {why}")
 
@@ -137,7 +137,8 @@ def build(asset: str, cls: str, name_ar: str, b: dict, news: dict | None = None)
     if dv and dr.get("zone") == "discount":
         tf, x = dv[0]
         add("divergence", x["p2"], px, x["p2"] - 0.6 * atr, [f"دايفرجنس RSI {'أسبوعي' if tf == '1w' else 'يومي'}", "ICT ديسكاونت"],
-            f"السعر عمل قاع أوطى {_f(x['p2'])} والـ RSI عمل قاع أعلى ({x['o1']:.0f} → {x['o2']:.0f})", {"RSI": f"{x['o2']:.0f}", "قاع الدايفرجنس": _f(x["p2"])})
+            f"السعر عمل قاع أوطى {_f(x['p2'])} والـ RSI عمل قاع أعلى ({x['o1']:.0f} → {x['o2']:.0f})", {"RSI": f"{x['o2']:.0f}", "قاع الدايفرجنس": _f(x["p2"])},
+            hz="week" if tf == "1w" else "day")
     else:
         log.append("  ✗ دايفرجنس: " + ("مفيش دايفرجنس صاعد جديد" if not dv else "فيه دايفرجنس بس السعر مش في الديسكاونت"))
     # 6. Gann: price on a square-of-9 level inside a time window
@@ -159,7 +160,7 @@ def build(asset: str, cls: str, name_ar: str, b: dict, news: dict | None = None)
                       "schools": ["ICT بريميوم"] + (["دايفرجنس هابط"] if bear_div else []) + (["الأخبار ضد"] if nt["score"] < 0 else []),
                       "conf": 2 + bear_div, "why": f"السعر غالي (بريميوم {dr['pos'] * 100:.0f}%)" + (" ومعاه دايفرجنس هابط" if bear_div else ""),
                       "alt": f"لو قفل أسبوع فوق {_f(hi)} الاتجاه أقوى - استنى رجوع للـ EQ {_f(dr['eq'])} قبل أي شراء.", "kpis": {"مكان في الرينج": f"{dr['pos'] * 100:.0f}%", "EQ": _f(dr["eq"])},
-                      "horizon": "دلوقتي", "against": []})
+                      "horizon": "دلوقتي", "hz": None, "against": []})
         log.append("  ⚠️ تنبيه: منطقة غالية - مش وقت شراء سبوت، لو معاك اجني جزء")
     if not ideas:
         log.append(f"  ⇒ {name_ar}: مفيش فكرة النهارده - مستني.")

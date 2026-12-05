@@ -725,7 +725,8 @@ const CP_NAMES = {cp_channel_up:["Channel up","قناة صاعدة","buy"], cp_c
   cp_dbl_top:["Double top","قمة مزدوجة","sell"], cp_dbl_bottom:["Double bottom","قاع مزدوج","buy"], cp_flag_bull:["Bull flag","علم صاعد","buy"], cp_flag_bear:["Bear flag","علم هابط","sell"],
   cp_pennant_bull:["Bull pennant","بيننت صاعد","buy"], cp_pennant_bear:["Bear pennant","بيننت هابط","sell"], cp_cup_handle:["Cup and handle","كوب وهاندل","buy"], cp_round_bottom:["Rounding bottom","قاع دائري","buy"],
   cp_broadening:["Broadening (megaphone)","ميجافون (توسع)",null], cp_diamond_top:["Diamond top","قمة ماسية","sell"], cp_diamond_bottom:["Diamond bottom","قاع ماسي","buy"],
-  cp_island_top:["Island reversal top","جزيرة انعكاس قمة","sell"], cp_island_bottom:["Island reversal bottom","جزيرة انعكاس قاع","buy"]};
+  cp_island_top:["Island reversal top","جزيرة انعكاس قمة","sell"], cp_island_bottom:["Island reversal bottom","جزيرة انعكاس قاع","buy"],
+  cp_bump_top:["Bump-and-run top","قمة بامب آند رن","sell"], cp_bump_bottom:["Bump-and-run bottom","قاع بامب آند رن","buy"]};
 function cpAtr(d, n){ n = n || 14; const out = []; let s = 0, tr = [];
   for (let i = 0; i < d.length; i++){ const b = d[i]; const t = i ? Math.max(b.h - b.l, Math.abs(b.h - d[i-1].c), Math.abs(b.l - d[i-1].c)) : b.h - b.l; tr.push(t); s += t; if (i >= n) s -= tr[i-n]; out.push(s/Math.min(i+1, n)); }
   return out; }
@@ -786,6 +787,16 @@ function cpIsland(d){ const n = d.length, look = 5, width = 10;   // = patterns.
     let mn = Infinity, mx = -Infinity; for (let x = a; x < b; x++){ mn = Math.min(mn, d[x].l); mx = Math.max(mx, d[x].h); }
     if (d[b].h < mn && d[a].l > d[a-1].h) return [[a, mx, b - 1, mx], [a, mn, b - 1, mn]]; }
   return null; }
+function cpBump(d, atr){ const n = d.length, last = n - 1, lead = 30;   // = patterns._bump (lead-in line, bump >= 2x lead-in height and 3 ATR, close back under the line <= 10 bars ago)
+  for (let i0 = n - 60; i0 >= Math.max(0, n - 120); i0 -= 5){ const e = i0 + lead, pts = []; for (let i = i0; i < e; i++) pts.push([i, d[i].l]);
+    let [k, b] = cpFit(pts); if (k <= 0) continue; let sh = -Infinity; for (let i = i0; i < e; i++) sh = Math.max(sh, k*i + b - d[i].l); b -= sh;
+    const ln = i => k*i + b; let h1 = -Infinity; for (let i = i0; i < e; i++) h1 = Math.max(h1, d[i].h - ln(i));
+    const ip = cpArg(d, "h", e, last, true), h2 = d[ip].h - ln(ip); if (h1 <= 0 || h2 < 2*h1 || h2 < 3*atr) continue;
+    let js = e - 1; for (let j = ip - 1; j >= e; j--) if (d[j].h - ln(j) <= h1){ js = j; break; }
+    if ((d[ip].h - d[js].h)/(ip - js) < 1.5*k || d[last].c >= ln(last)) continue;
+    let j1 = ip + 1; while (j1 < n && !(d[j1].c < ln(j1))) j1++; if (last - j1 > 10) continue;
+    return [[i0, ln(i0), last, ln(last)], [js, d[js].h, ip, d[ip].h], [ip, d[ip].h, last, d[last].c]]; }
+  return null; }
 function cpFind(d){   // -> {pattern id: [[i0, p0, i1, p1], ...]} in d's own bar indices (same as patterns.find)
   const n = d.length, out = {}; if (n < 60) return out; const a = cpAtr(d), atr = a[n-1] || 1e-12;
   const piv = cpFractal(d, 3).filter(q => q[0] >= n - CP_W), up = cpLine(d, piv, "H", atr), lo = cpLine(d, piv, "L", atr), last = n - 1, c = d[last].c;
@@ -812,6 +823,8 @@ function cpFind(d){   // -> {pattern id: [[i0, p0, i1, p1], ...]} in d's own bar
   const dmb = cpDiamond(inv, atr, a); if (dmb) out.cp_diamond_bottom = dmb.map(([x, p, y, q]) => [x, -p, y, -q]);
   const il = cpIsland(d); if (il) out.cp_island_top = il;
   const ilb = cpIsland(inv); if (ilb) out.cp_island_bottom = ilb.map(([x, p, y, q]) => [x, -p, y, -q]);
+  const bp = cpBump(d, atr); if (bp) out.cp_bump_top = bp;
+  const bpb = cpBump(inv, atr); if (bpb) out.cp_bump_bottom = bpb.map(([x, p, y, q]) => [x, -p, y, -q]);
   const hs = cpHs(d, atr, a); if (hs) out.cp_hs = hs;
   const ih = cpHs(inv, atr, a); if (ih) out.cp_ihs = ih.map(([x, p, y, q]) => [x, -p, y, -q]);
   return out; }
@@ -910,6 +923,11 @@ const IND_HELP = {
   vwap:["VWAP: average price weighted by volume. Above = buyers in control, below = sellers. Institutions use it as a fair-value line.","VWAP: متوسط السعر موزون بالحجم. فوقه = المشترين مسيطرين، تحته = البائعين. خط القيمة العادلة للمؤسسات."],
   sig:["SOURCE: the server scanner (main.py scan worker → scan_entry): the best-scoring plan for THIS symbol and THIS timeframe. A plan with no journal trade yet shows as an arrow + \"possible LONG/SHORT · ~N min\" (a rough time to reach the entry, not a forecast); a box only once the journal filled it. Scanner signal: BUY/SELL arrow on the signal candle with the plan (Entry blue, SL red, TP green). Past journal signals for this symbol also show as arrows (green ✓ hit TP, red ✗ hit SL). Drag the plan handle to resize the lines.","المصدر: سكانر السيرفر (main.py ← scan_entry): أعلى خطة سكور للرمز ده والفريم ده. الخطة اللي لسه مالهاش صفقة في الجورنال بتظهر سهم + \"possible LONG/SHORT · ~N min\" (وقت تقريبي للوصول للدخول، مش توقّع)؛ البوكس بيظهر بس لما الجورنال يدخلها. إشارة السكانر: سهم شراء/بيع على شمعة الإشارة مع الخطة (دخول أزرق، ستوب أحمر، أهداف خضرا). إشارات الجورنال السابقة للرمز بتظهر كأسهم (✓ ضرب الهدف، ✗ ضرب الستوب). اسحب مقبض الخطة لتغيير الطول."],
   flow:["Classic order-flow lines: a coloured level where heavy absorption or a sweep (liquidity grab) just happened. Price often reacts there again.","خطوط تدفق الأوامر: مستوى ملوّن فيه امتصاص قوي أو سحب سيولة. السعر غالباً بيتفاعل معاه تاني."],
+  oob:["Descriptive only, NOT a trade signal: no entry, no size, no orders. The last opposite candle before an impulse (body >= 1.5 ATR that closes beyond the last 10 candles). Strength = average of the volume and displacement percentiles over the last 100 candles (a rank, not a probability). Mitigated = a later close came back into the zone. Same rules as modules/own_orderflow.py.","وصفي بس، مش إشارة تداول: مفيش دخول ولا حجم ولا أوامر. آخر شمعة عكسية قبل اندفاع (جسم >= 1.5 ATR وقفل برا آخر 10 شموع). القوة = متوسط ترتيب الفوليوم والاندفاع في آخر 100 شمعة (ترتيب مش احتمال). اتعالج = إغلاق لاحق رجع جوا المنطقة. نفس قواعد modules/own_orderflow.py."],
+  olv:["Descriptive only, NOT a trade signal: no entry, no size, no orders. From the edges of the order blocks that are not mitigated and the POC of the own profile: the closest level at least 0.5 ATR above and below the last close, with its distance in ATR.","وصفي بس، مش إشارة تداول: مفيش دخول ولا حجم ولا أوامر. من أطراف الأوردر بلوكس اللي متعالجتش والـ POC بتاع البروفايل الخاص: أقرب مستوى على بعد 0.5 ATR على الأقل فوق وتحت آخر إغلاق، ومسافته بالـ ATR."],
+  ovp:["Descriptive only, NOT a trade signal: no entry, no size, no orders. Executed volume and delta per price bin (bin = ATR / 10) from the prints this chart received live; POC = the busiest bin; big = 3x the median bin. Empty until live prints arrive.","وصفي بس، مش إشارة تداول: مفيش دخول ولا حجم ولا أوامر. الفوليوم المنفذ والدلتا لكل مستوى سعر (المستوى = ATR / 10) من الصفقات اللي الشارت استلمها لايف؛ POC = أكتر مستوى؛ كبير = 3 أضعاف الوسيط. فاضي لحد ما توصل صفقات لايف."],
+  oab:["Descriptive only, NOT a trade signal: no entry, no size, no orders. 60-second windows with 4+ prints, a range <= 0.05 % and one price level >= 3x the median level. The % is that level's share of the window volume, not a win rate; the colour is only a candidate reading (grey = unclear).","وصفي بس، مش إشارة تداول: مفيش دخول ولا حجم ولا أوامر. نوافذ 60 ثانية فيها 4 صفقات أو أكتر، مدى <= 0.05 % ومستوى سعر واحد >= 3 أضعاف الوسيط. النسبة = حصة المستوى من فوليوم النافذة مش نسبة نجاح؛ اللون قراءة محتملة بس (رمادي = مش واضح)."],
+  stratb:["Strategy setup boxes: each lab strategy's past setups on this chart, box = target zone, faint red = stop, label = result in R. Off by default; history, not a signal.","صناديق صفقات الاستراتيجيات: صفقات كل استراتيجية من المعمل على الشارت، الصندوق = الهدف، الأحمر الخفيف = الستوب، والرقم = النتيجة بالـ R. مقفولة افتراضياً؛ دي تاريخ مش إشارة."],
   bpr:["BPR (Balanced Price Range, ICT): a fair value gap, then within 20 candles a gap of the OTHER side that overlaps it - the overlap is the BPR. Its side is the newer gap's (bearish gap then bullish gap = support ▲; the mirror = resistance ▼). Known at the close of the second gap (it never repaints). Waiting = untouched; tested = price came back into it (that touch is the trade); broken = a close beyond the far edge. Plan on the newest tested zone: entry at the near edge, stop past the far edge (+0.25 ATR), TP1 = 2R, TP2 = the high / low reached after it formed (or 3R). Every new BPR goes to the Strategy Ledger as its own strategy.","BPR (منطقة سعر متوازنة، ICT): فجوة FVG وبعدها خلال 20 شمعة فجوة من الاتجاه العكسي متقاطعة معاها - المنطقة المشتركة هي الـ BPR. اتجاهها هو اتجاه الفجوة الأحدث (فجوة هابطة بعدها صاعدة = دعم ▲؛ والعكس = مقاومة ▼). بتتأكد مع قفلة شمعة الفجوة التانية (مابتعيدش رسم نفسها). مستني = ماتلمستش؛ اتلمس = السعر رجعلها (اللمسة دي هي الصفقة)؛ اتكسر = قفلة ورا الطرف التاني. الخطة على آخر منطقة اتلمست: دخول عند الطرف القريب، ستوب ورا الطرف التاني (+0.25 ATR)، TP1 = 2R، TP2 = أعلى / أقل سعر بعد التكوين (أو 3R). كل BPR جديد بيتسجل في دفتر الاستراتيجيات كاستراتيجية لوحدها."],
   mk:["Scanner plan badge: the SAME plan as Signals (SIG) - server scanner, this symbol + timeframe - written as ▼ SELL / ▲ BUY at the entry, with TP1-3 dots and SL at the right edge. It is NOT computed from order flow (the old name said so by mistake).","شارة خطة السكانر: نفس خطة الإشارات (SIG) - سكانر السيرفر للرمز والفريم ده - مكتوبة ▼ SELL / ▲ BUY عند الدخول مع نقط TP1-3 والـ SL على الطرف اليمين. مش محسوبة من الأوردر فلو (الاسم القديم كان غلط)."],
   volume:["Volume bars under price, coloured by real delta (buy minus sell) when trades are flowing. Big green = aggressive buying, big red = aggressive selling; a big bar with a tiny candle = absorption.","أعمدة الفوليوم ملوّنة بالدلتا الحقيقية (شراء − بيع). أخضر كبير = شراء عدواني، أحمر كبير = بيع عدواني؛ عمود كبير مع شمعة صغيرة = امتصاص."],
@@ -1602,11 +1620,25 @@ const RegimeCtx = {   // market regime of a setup's symbol on its own timeframe 
     return o; }
 };
 const Setup = {sel:null, subs:new Set(), pick(e){ this.sel = e; this.subs.forEach(f => f()); }};   // the setup shown by the Setup Card widget (clicked chip / newest alert / best live setup)
+/* Higher-timeframe arm of a setup (docs/PREREG_2026-11-20_HTF_AND_RISK.md, same definition as research/htf_arms): trend = sign of the
+   last 20 closed bars' return (flat if |return| < 1 ATR14), location = position in the last 20 closed bars' range.
+   Result 2026-11-20 (44,939 lab signals, 1h): against the DAILY trend from mid-range (A_mid) was the worst arm (-0.25R net, passed the
+   gate); on 4H, against its trend at the range edge (A_ext, a pullback) was the least bad. No arm was profitable after cost. */
+const HtfArm = { c:{}, busy:{},
+  arm(rows, d){ const k = rows.slice(0, -1); if (k.length < 35) return null;   // closed bars only (the last one is still open)
+    const w = k.slice(-20), c = k.map(x => x.c), n = c.length, ret = c[n-1] - c[n-21];
+    let atr = 0; for (let i = n-14; i < n; i++) atr += Math.max(k[i].h - k[i].l, Math.abs(k[i].h - k[i-1].c), Math.abs(k[i].l - k[i-1].c)); atr /= 14;
+    const tr = Math.abs(ret) < atr ? 0 : Math.sign(ret), hh = Math.max(...w.map(x => x.h)), ll = Math.min(...w.map(x => x.l)), pos = hh > ll ? (c[n-1] - ll)/(hh - ll) : .5;
+    return tr === 0 ? "F" : tr === d ? "W" : ((d > 0 ? pos <= 1/3 : pos >= 2/3) ? "A_ext" : "A_mid"); },
+  get(sym, tf, d){ const key = sym+"|"+tf, e = this.c[key];
+    if ((!e || Date.now() - e.t > 15*60000) && !this.busy[key]){ this.busy[key] = true;
+      candlesTf(sym, tf, true, 60).then(rows => { this.c[key] = {t:Date.now(), rows}; this.busy[key] = false; Setup.subs.forEach(f => f()); }).catch(() => { this.busy[key] = false; }); }
+    return e ? this.arm(e.rows || [], d) : null; } };
 function setupHtml(e){
   const ar = lang === "ar", long_ = e.direction === "bullish", col = long_ ? "#0ecb81" : "#f6465d", pl = e.plan || null, a = e.ana || null, pct = Math.round(100*e.score/Math.max(1, e.max));
   let rr = null; try { const r0 = Math.abs(pl.entry - pl.stop); rr = r0 ? Math.abs(pl.tps[0] - pl.entry)/r0 : null; } catch(x){}
   const H = t => '<div style="margin-top:9px;font-weight:700;color:#f0b90b">'+esc(t)+'</div>', li = arr => '<ul dir="rtl" style="margin:3px 0;padding-inline-start:16px;text-align:right;line-height:1.55">'+arr.map(x => '<li>'+esc(x)+'</li>').join("")+'</ul>';
-  let h = '<div style="padding:8px 10px;font-size:12px;line-height:1.5"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:15px">'+esc(e.symbol.replace(/-(USDT|USDC|SWAP)$/,""))+'</b><span style="color:'+col+';font-weight:700">'+(long_ ? "▲ "+Lg("BUY","شراء") : "▼ "+Lg("SELL","بيع"))+'</span><span class="m">'+esc(ttTxt(e.ttype))+' · '+esc(e.tfk || "")+'</span><span style="margin-inline-start:auto;font-weight:700;color:'+(pct >= 70 ? col : "#eaecef")+'">'+e.score+'/'+e.max+' · '+pct+'%</span></div>';
+  let h = '<div style="padding:8px 10px;font-size:12px;line-height:1.5"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:15px">'+esc(e.symbol.replace(/-(USDT|USDC|SWAP)$/,""))+'</b><span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:1px solid '+col+';border-radius:6px;background:'+(long_ ? "rgba(14,203,129,.13)" : "rgba(246,70,93,.13)")+';color:'+col+';font-size:14px;font-weight:800;letter-spacing:.02em">'+(long_ ? "▲ "+Lg("BUY","شراء") : "▼ "+Lg("SELL","بيع"))+'</span><span class="m">'+esc(ttTxt(e.ttype))+' · '+esc(e.tfk || "")+'</span><span style="margin-inline-start:auto;font-weight:700;color:'+(pct >= 70 ? col : "#eaecef")+'">'+e.score+'/'+e.max+' · '+pct+'%</span></div>';
   if (e.q != null && e.q > 0) h += '<div class="m" style="margin-top:2px">'+esc(Lg("Evidence quality","جودة الأدلة"))+': <b style="color:#eaecef">'+e.q+'/100</b>'+((e.qwhy || []).length ? ' · '+esc(e.qwhy.join(" · ")) : "")+'</div>';
   { const c = Ctx.cache[e.symbol]; if ((!c || Date.now() - c.t > 60000) && !Ctx.busy[e.symbol] && !/^(Y|FH):/.test(e.symbol)) Ctx.get(e.symbol).then(r => { if (r && r !== c) Setup.subs.forEach(f => f()); });   // re-draw only when a NEW snapshot arrived: a busy / Yahoo symbol resolved at once and looped draw -> get -> draw in microtasks (froze the page)
     const R = (Ws.radar && Ws.radar.d[e.symbol]) || null, fr = R && !R.err ? (R.verdict === "up" ? (long_ ? "ok" : "bad") : R.verdict === "down" ? (long_ ? "bad" : "ok") : "mid") : "na";
@@ -1618,7 +1650,19 @@ function setupHtml(e){
       (() => { const rg = RegimeCtx.get(e.symbol, TFC_ALL[e.tfk] || "1H"), v = rg && rg.v; return [v && v.regime ? "mid" : "na", Lg("Market regime (now, this timeframe)","حالة السوق (الآن، نفس الإطار الزمني)"), v && v.regime ? v.regime.toUpperCase()+(v.adx != null ? " · ADX "+Math.round(v.adx) : "") : (rg && rg.busy ? "…" : "–")]; })(),
       [nw ? "bad" : "ok", Lg("High-impact news ±1h","خبر قوي خلال ساعة"), nw ? nw.country+" "+nw.title : Lg("none","لا يوجد")],
       [fu ? "bad" : (c && c.fund != null ? "ok" : "na"), Lg("Funding (crowding)","التمويل (الزحمة)"), c && c.fund != null ? (c.fund*100).toFixed(3)+"%"+(fu ? " · "+fu : "") : "–"],
-      (() => { const o = Ctx.oiFlag(c, e.direction); return [o.k, Lg("Open interest 4h (OKX)","العقود المفتوحة 4س (OKX)"), o.txt]; })()];
+      (() => { const o = Ctx.oiFlag(c, e.direction); return [o.k, Lg("Open interest 4h (OKX)","العقود المفتوحة 4س (OKX)"), o.txt]; })(),
+      (() => { const d = long_ ? 1 : -1, a1 = HtfArm.get(e.symbol, "1D", d), a4 = HtfArm.get(e.symbol, "4H", d);   // evidence 2026-11-20: docs/DECISION_HTF_AND_RISK_2026-11-20.md
+        const nm = {W:Lg("with trend","مع الترند"), A_ext:Lg("against, at range edge","ضد الترند عند طرف المدى"), A_mid:Lg("against, mid-range","ضد الترند من نص المدى"), F:Lg("flat","بدون ترند")};
+        const k = !a1 ? "na" : a1 === "A_mid" ? "bad" : a1 === "W" ? "ok" : "mid";
+        return [k, Lg("Daily / 4H position (tested)","موقع اليومي / 4س (مُختبر)"), !a1 ? "–" : "1D "+nm[a1]+(a4 ? " · 4H "+nm[a4] : "")+(a1 === "A_mid" ? " · "+Lg("worst arm in the test (-0.25R)","أسوأ حالة في الاختبار (-0.25R)") : a4 === "A_ext" ? " · "+Lg("4H pullback: least bad","تصحيح 4س: الأقل خسارة") : "")]; })()];
+    { // SKEPTIC (from ai-desk orchestrator, owner 2026-11-20): hard vetoes and named doubts from the checklist -> READY / WATCH / SKIP, plus "why not"
+      const hard = rows.filter(x => x[0] === "bad" && (x[1] === Lg("High-impact news ±1h","خبر قوي خلال ساعة") || x[1] === Lg("Daily / 4H position (tested)","موقع اليومي / 4س (مُختبر)")));
+      const doubts = rows.filter(x => x[0] === "bad"), lab = (e.lab || []), labBad = lab.length && lab.every(r => r.verdict === "loses");
+      if (labBad) doubts.push(["bad", Lg("Every detector of this setup loses after cost in the lab","كل مؤشرات السيت أب ده خسرانة بعد التكلفة في المعمل"), ""]);
+      const v = hard.length ? "SKIP" : (doubts.length >= 2 ? "WATCH" : "READY"), vcol = {SKIP:"#f6465d", WATCH:"#f0b90b", READY:"#0ecb81"}[v];
+      h += '<div style="margin-top:6px;padding:4px 6px;border-left:3px solid '+vcol+'"><b style="color:'+vcol+'">'+v+'</b> <span class="m">'+esc(Lg("skeptic (checklist vetoes + named doubts; a reading, not a signal)","المتشكك (موانع قائمة التحقق + أسباب الشك؛ قراءة مش إشارة)"))+'</span>'
+        +(doubts.length ? '<div dir="auto" style="font-size:11px;margin-top:2px">'+esc(Lg("Why not / doubts: ","ليه لأ / الشكوك: "))+doubts.map(x => esc(x[1]+(x[2] ? " ("+x[2]+")" : ""))).join(" · ")+'</div>' : '')+'</div>';
+    }
     h += '<div style="margin-top:6px;border:1px solid var(--line);border-radius:4px;padding:4px 6px"><div class="m" style="font-size:10px;margin-bottom:2px">'+esc(Lg("Checklist (playbook)","قائمة التحقق (الخطة)"))+'</div>'+rows.map(([k, l, v]) => '<div style="display:flex;gap:6px;font-size:11px">'+ic(k)+'<span style="flex:1">'+esc(l)+'</span><span class="m">'+esc(String(v))+'</span></div>').join("")+'</div>'; }
   if ((e.tags || []).length) h += '<div style="margin-top:5px">'+e.tags.slice(0,6).map(t => '<span style="display:inline-block;padding:0 6px;margin:0 3px 3px 0;border-radius:3px;font-size:10px;font-weight:700;background:'+esc(t[1])+';color:'+esc(t[2])+'" title="'+esc(tagTip(t))+'">'+esc(tagTxt(t[0]))+'</span>').join("")+'</div>';
   if ((e.lab || []).length){   // backtest beside the signal (owner 2026-11-20): weekly-lab row per detector, net of cost; never a promise
@@ -1901,16 +1945,29 @@ function s26Calc(D, o){
     if (a.k === "L" && b.k === "H" && b.p - a.p > 0) legs.push({side:"BUY", a, b, span:b.p - a.p, at:Math.max(a.at, b.at)});
     else if (a.k === "H" && b.k === "L" && a.p - b.p > 0) legs.push({side:"SELL", a, b, span:a.p - b.p, at:Math.max(a.at, b.at)}); }
   const fill = (side, lvl, f, l) => { for (let i = f; i <= l; i++){ const b = D[i]; if (side === "BUY" ? b.l <= lvl : b.h >= lvl) return [i, side === "BUY" ? Math.min(lvl, b.o) : Math.max(lvl, b.o)]; } return null; };
-  const play = (kind, side, known, e, s, t1, t2, anc) => {
+  const play = (kind, side, known, e, s, t1, t2, anc, cut) => {
     const P = {kind, side, known, entry:e, stop:s, tp1:t1, tp2:t2, anchors:anc, fill:null, exit:null, tp1_hit:false, status:""};
-    const f = fill(side, e, known + 1, Math.min(n - 1, known + wait));
-    if (!f){ P.status = known + wait >= n - 1 ? "waiting" : "expired"; P.exit = P.status === "waiting" ? null : known + wait; return P; }
+    const end = cut == null ? Math.min(n - 1, known + wait) : Math.min(n - 1, known + wait, cut), f = fill(side, e, known + 1, end);
+    if (!f){ P.status = end === n - 1 && known + wait >= n - 1 ? "waiting" : "expired"; P.exit = P.status === "waiting" ? null : end; return P; }
     P.fill = f[0]; P.entry = f[1]; const buy = side === "BUY";
     for (let i = f[0] + 1; i < n; i++){ const b = D[i];
       if (buy ? b.l <= s : b.h >= s){ P.status = P.tp1_hit ? "TP1 then stop" : "stopped"; P.exit = i; return P; }
       if (buy ? b.h >= t2 : b.l <= t2){ P.status = "TP2"; P.exit = i; return P; }
       if (buy ? b.h >= t1 : b.l <= t1) P.tp1_hit = true; }
     P.status = P.tp1_hit ? "open (TP1 hit)" : "open"; return P; };
+  if (o.p){   // P = the creator's method (Reels DewFqk8inTf, DfopgmVi8Wu): real zigzag swing, range / ratio projected BEYOND the leg's start; see modules/two_six_chart.py
+    const atr = [], mA = o.minAtr != null ? +o.minAtr : 3; let a = 0;
+    for (let i = 0; i < n; i++){ const b = D[i], tr = i ? Math.max(b.h - b.l, Math.abs(b.h - D[i-1].c), Math.abs(b.l - D[i-1].c)) : b.h - b.l; a = i < 14 ? (a*i + tr)/(i + 1) : (a*13 + tr)/14; atr.push(a); }
+    const zz = [], RL = [];
+    piv.forEach(q => { const z = zz[zz.length - 1];
+      if (!z) zz.push(q);
+      else if (q.k === z.k){ if (q.k === "H" ? q.p > z.p : q.p < z.p){ zz[zz.length - 1] = q; if (zz.length >= 2){ if (RL.length) RL[RL.length - 1] = [zz[zz.length - 2], q]; else RL.push([zz[zz.length - 2], q]); } } }
+      else if (((z.k === "H") ? q.p < z.p : q.p > z.p) && Math.abs(q.p - z.p) >= mA*atr[Math.min(q.at, n - 1)]){ RL.push([z, q]); zz.push(q); } });
+    const LG = RL.filter(g => g[1].at < n - 1); let busy = -1;
+    LG.forEach(([A, B], k) => { const known = B.at; if (known <= busy) return;
+      const side = A.k === "H" ? "SELL" : "BUY", sg = side === "SELL" ? 1 : -1, u = Math.abs(A.p - B.p)/r, e = A.p + sg*u;
+      const P = play("P", side, known, e, e + sg*u/2, A.p, B.p, [A.i, B.i], k + 1 < LG.length ? LG[k+1][1].at : null); out.push(P);
+      if (P.fill != null) busy = P.exit == null ? n : P.exit; }); }
   if (o.h1 !== false) legs.forEach(g => { if (g.at >= n - 1) return; const u = g.span / r, sg = g.side === "BUY" ? 1 : -1, e = g.b.p - sg*u;
     out.push(play("H1", g.side, g.at, e, e - sg*u, g.b.p, g.b.p + sg*u, [g.a.i, g.b.i])); });
   if (o.h2 !== false){ const pools = [];
@@ -1933,16 +1990,43 @@ function s26Calc(D, o){
       out.push(play("H2", side, sw, e, e - sg*u, P.lvl, P.lvl + sg*u, [P.a.i, P.b.i, sw, best.a.i, best.b.i])); }); }
   out.sort((x, y) => x.known - y.known); out.piv = piv; return out;   // piv: the confirmed swings, for the chart markers
 }
+// Reversal boxes (mirror of modules/two_six_chart.py reversal_boxes): zone = leg origin -/+ range/ratio, box = zone +/- half ATR,
+// active from leg confirmation until first touch or `wait` bars. Geometry only, no stop or target.
+function s26Boxes(D, o){
+  o = o || {}; const r = +o.ratio || 2.6, L = Math.max(1, (+o.sw | 0) || 5), wait = (+o.wait | 0) || 80, half = o.half != null ? +o.half : 0.25, mA = o.minAtr != null ? +o.minAtr : 2, n = D.length, out = [];
+  if (n < 2*L + 3) return out;
+  const piv = [];
+  for (let i = L; i < n - L; i++){
+    const hi = D[i].h, lo = D[i].l; let mx = -Infinity, mn = Infinity, ch = 0, cl = 0;
+    for (let j = i - L; j <= i + L; j++){ const b = D[j]; if (b.h > mx) mx = b.h; if (b.l < mn) mn = b.l; if (b.h === hi) ch++; if (b.l === lo) cl++; }
+    const isH = hi === mx && ch === 1, isL = lo === mn && cl === 1;
+    if (isH && isL) continue;   // same rule as s26Calc: OHLC cannot tell which extreme came first
+    if (isH) piv.push({k:"H", p:hi, i, at:i + L}); else if (isL) piv.push({k:"L", p:lo, i, at:i + L});
+  }
+  const atr = []; let a = 0;
+  for (let i = 0; i < n; i++){ const b = D[i], tr = i ? Math.max(b.h - b.l, Math.abs(b.h - D[i-1].c), Math.abs(b.l - D[i-1].c)) : b.h - b.l; a = i < 14 ? (a*i + tr)/(i + 1) : (a*13 + tr)/14; atr.push(a); }
+  const zz = [], RL = [];
+  piv.forEach(q => { const z = zz[zz.length - 1];
+    if (!z) zz.push(q);
+    else if (q.k === z.k){ if (q.k === "H" ? q.p > z.p : q.p < z.p){ zz[zz.length - 1] = q; if (zz.length >= 2){ if (RL.length) RL[RL.length - 1] = [zz[zz.length - 2], q]; else RL.push([zz[zz.length - 2], q]); } } }
+    else if (((z.k === "H") ? q.p < z.p : q.p > z.p) && Math.abs(q.p - z.p) >= mA*atr[Math.min(q.at, n - 1)]){ RL.push([z, q]); zz.push(q); } });
+  RL.forEach(([A, B]) => { const known = B.at; if (known >= n - 1) return;
+    const R = Math.abs(A.p - B.p), up = A.k === "L", zone = up ? A.p - R/r : A.p + R/r, h = half * atr[Math.min(known, n - 1)];
+    let touch = -1; for (let i = known + 1; i < Math.min(n, known + 1 + wait); i++){ const b = D[i]; if (b.l <= zone + h && b.h >= zone - h){ touch = i; break; } }
+    const end = touch >= 0 ? touch : Math.min(n - 1, known + wait);
+    out.push({dir: up ? "BUY" : "SELL", zone, top: zone + h, bottom: zone - h, start: known, end, touched: touch >= 0}); });
+  return out;
+}
 // S26-END
 const S26_HTF = {};
-function s26Score(D, R, p, big){   // 0-100 strength SCORE (not a probability): 50 + bigger-TF agreement (±20 each) + this chart's past TP2 rate vs the 1/3 break-even of a 2R plan (±20, n>=5) + sweep (+10) + leg size vs ATR14
+function s26Score(D, R, p, big){   // 0-100 strength SCORE (not a probability): 50 + bigger-TF agreement (±20 each) + this chart's past TP2 rate vs the break-even of this plan's TP2 (1/3 for a 2R plan) (±20, n>=5) + sweep (+10) + leg size vs ATR14
   let s = 50; const why = [];
   big.forEach(H => { const q = H.live[H.live.length - 1]; if (!q) return; const ok = q.side === p.side; s += ok ? 20 : -20; why.push(H.tf+(ok ? "✓" : "✗")); });
   const C = R.filter(q => q.fill != null && q.exit != null), w = C.filter(q => q.status === "TP2").length;
-  if (C.length >= 5){ const wr = w/C.length; s += Math.max(-20, Math.min(20, (wr - 1/3)*60)); why.push("win "+Math.round(wr*100)+"% n="+C.length); }
+  if (C.length >= 5){ const wr = w/C.length, be = 1/(1 + Math.abs(p.tp2 - p.entry)/(Math.abs(p.entry - p.stop) || 1e-12)); s += Math.max(-20, Math.min(20, (wr - be)*60)); why.push("win "+Math.round(wr*100)+"% n="+C.length); }
   if (p.kind === "H2"){ s += 10; why.push("sweep"); }
   const n = D.length, k = Math.min(14, n - 1); let atr = 0; for (let i = n - k; i < n; i++) atr += D[i].h - D[i].l; atr /= k || 1;
-  const a = p.anchors, la = p.kind === "H1" ? a[0] : a[3], lb = p.kind === "H1" ? a[1] : a[4], buy = p.side === "BUY", rng = Math.abs((buy ? D[lb].h : D[lb].l) - (buy ? D[la].l : D[la].h));
+  const a = p.anchors, la = p.kind === "H2" ? a[3] : a[0], lb = p.kind === "H2" ? a[4] : a[1], buy = p.side === "BUY", rng = Math.abs((buy ? D[lb].h : D[lb].l) - (buy ? D[la].l : D[la].h));
   if (atr > 0){ const m = rng/atr; if (m >= 2 && m <= 8){ s += 10; why.push("leg "+m.toFixed(1)+"×ATR"); } else if (m < 1.5){ s -= 10; why.push("small leg"); } }
   return {s:Math.max(0, Math.min(100, Math.round(s))), why};
 }   // "SYM|TF|settings" -> {t, v:{tf, rows, live}, busy}: bigger-timeframe 2.6 setups shared by every chart
@@ -2044,7 +2128,7 @@ class CandleChart {
     this.st = {vwap:{color:"#e6e6e6",w:1.2,dash:"6,3"},
       rsi:{color:"#b57cff",w:1.2,dash:"",len:14,ob:70,os:30,hp:18}, vol:{color:"#848e9c",w:1,dash:"",h:18,delta:1}, of:{hm:"book",hmm:"fix",hmBright:1,color:"#0ecb81",color2:"#f6465d",w:1,dash:"",min:1,dom:1,bsz:1,bop:1,sidec:1,sweepC:"#4aa3ff",absC:"#f0b90b",bigx:2.5, fpMode:"bidask", fpRow:1, fpImb:3, fpStk:3, fpMin:10, fpDiag:1, fpStack:1, fpNaked:1, fpDelta:1, fpAuc:1}, macd:{color:"#4aa3ff",color2:"#f0b90b",w:1.2,dash:"",fast:12,slow:26,sig:9,hp:18},
       zn:{color:"#f0e442",color2:"#8a94a3",w:1.4,dash:"",k:5,d:9,s:3,rl:14,sell:85,buy:15,hp:20}, bso:{color:"#4aa3ff",color2:"#f0b90b",w:1.2,dash:"",bb:20,dev:2,k:5,d:3,s:3,fast:12,slow:26,sig:9,hp:20}, rm:{color:"#b57cff",color2:"#f0b90b",w:1.3,dash:"",len:14,ma:8,m1:21,m2:30,m3:40,hi:92,lo:8,hp:18}, r2:{color:"#e6e600",color2:"#00e000",w:1.3,dash:"",len:2,fast:1000,slow:2,sig:2000,hp:20}, cvd:{color:"#4aa3ff",w:1.4,hp:18}, adx:{color:"#f0b90b",color2:"#0ecb81",w:1.3,dash:"",len:14,lvl:25,hp:18}, cci:{color:"#26c6da",w:1.3,dash:"",len:20,hp:18}, ewo:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",fast:5,slow:35,hp:18}, psar:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",step:.02,max:.2}, kel:{color:"#26c6da",w:1.1,dash:"",len:20,atr:10,mult:2}, ich:{color:"#2962ff",color2:"#b71c1c",w:1.1,dash:"",ten:9,kij:26,sb:52,sh:26}, sup:{color:"#0ecb81",color2:"#f6465d",w:1.6,dash:"",atr:10,mult:3},
-      pos26:{color:"#4f8fd8",color2:"#8a94a3",w:1.4,dash:"",ratio:2.6,sw:5,show:3,h1:1,h2:1,wait:80,tx:10,fa:.16,lbl:1,mtf:1,htfL:0,leg:0,path:0,hist:1,histN:8,ha:.08,bw:24,piv:1,pivL:1,meas:1,info:1,ipos:1,mtfT:1,str:1,trd:1,zn:0,arw:0},   // 2.6 position boxes (was s26 with green / red: new key so the calm colours apply to saved layouts too)
+      pos26:{mode:"box",bsw:3,half:.25,color:"#4f8fd8",color2:"#8a94a3",w:1.4,dash:"",ratio:2.6,sw:10,show:1,p:1,minAtr:3,h1:0,h2:0,wait:80,tx:10,fa:.16,lbl:1,mtf:1,htfL:0,leg:0,path:0,hist:1,histN:8,ha:.08,bw:24,piv:1,pivL:1,meas:1,info:1,ipos:1,mtfT:1,str:1,trd:1,zn:0,arw:0},   // 2.6 position boxes (was s26 with green / red: new key so the calm colours apply to saved layouts too)
       bpr:{ifvg:1,mode:"edge",min:"B",tbl:1}, msb:{color:"#0ecb81",color2:"#f6465d",w:2,dash:"",zl:9,zz:1,fib:0.237,tx:10,del:1,fa:0.3,obuF:"#0ecb81",obuB:"#0ecb81",obuT:"#0ecb81",obeF:"#f6465d",obeB:"#f6465d",obeT:"#f6465d",bbuF:"#0ecb81",bbuB:"#0ecb81",bbuT:"#0ecb81",bbeF:"#f6465d",bbeB:"#f6465d",bbeT:"#f6465d"}, gann:{color:"#26c6da",color2:"#f6465d",w:1,dash:"",v3:1,v4:1,v5:1,lcyc:"auto",mtf:"auto",mtfn:3,ctol:.35,ctolT:3,zsrc:"clusters",zw:2,htf:"auto",anc:"best",tq:"off",sqr:1,cbox:0,mode:"auto",src:"auto",start:0,spacing:0,tback:0,dir:"both",shape:4,calc:"avg",cycles:1,sec:1,lbl:1,ext:1,tlv:1,tsp:0,toff:0,tdate:"",star:0,starc:"#f0b90b",spts:8,fan:1,zone:1},liq:{color:"#f6465d",color2:"#0ecb81",w:1,dash:"",min:10000,size:1},astro:{color:"#f0b90b",color2:"#9aa4b2",w:1,dash:"",moon:1,mq:0,asp:1,p1:"jupiter",p2:"saturn",ahel:0,aset:"major",retro:1,rp:"mercury",pl:0,plp:"sun",plhel:0,scale:0,harm:4},sync:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",book:.15,tape:.2,lim:1,win:60,rr:1.5,cool:3,exp:60},vp:{v:3,mode:"vd",range:"vis",rowpx:3,wpct:10,lbl:0,book:1,walls:1},
       flow:{color:"#f0b90b",color2:"#b57cff",w:1.5,dash:"",anchor:1,len:0,max:6,age:120,tgt:0},   // tgt off by default (2026-11-20): the absorption "reversal" arrow is a fixed 1.5
       dcandle:{tf:"1D",n:1,w:26,gap:6,off:8,lbl:1},
@@ -2085,7 +2169,15 @@ class CandleChart {
     this.cv.style.width = hw+"px"; this.cv.style.height = hh+"px";
     this.ctx.setTransform(dpr,0,0,dpr,0,0); this.paint();   // paint NOW, not draw(): ResizeObserver runs after the frame's rAF callbacks, so a rAF-deferred repaint leaves one blank canvas frame on screen = the blink
   }
+  /* REPLAY (owner 2026-11-20, like TradingView bar replay): the view shows candles 0..n-1 only, so every indicator / signal / drawing
+     recomputes on the past bars; live candles keep arriving into rp.full and are shown again on rpStop. */
+  liveData(){ return this.rp ? this.rp.full : this.data; }
+  rpStart(){ if (this.rp || this.data.length < 80) return; this.rp = {full:this.data, n:Math.max(60, this.data.length - Math.max(30, Math.round(this.PR/this.bw/2)))}; this.rpView(); }
+  rpStep(k){ const R = this.rp; if (!R) return; R.n = Math.min(R.full.length, Math.max(60, R.n + k)); this.rpView(); }
+  rpStop(){ const R = this.rp; if (!R) return; this.rp = null; this.data = R.full; this.calcEma(); this.r = this.data.length - 1 + Math.round(0.3*this.PR/this.bw); this.clampR(); this.draw(); this.onReplay && this.onReplay(null); }
+  rpView(){ const R = this.rp; this.data = R.full.slice(0, R.n); this.calcEma(); this.r = R.n - 1 + Math.round(0.3*this.PR/this.bw); this.clampR(); this.draw(); this.onReplay && this.onReplay(R); }
   setData(arr, fit){
+    if (this.rp){ if (fit){ this.rp = null; this.onReplay && this.onReplay(null); } else { this.rp.full = arr; this.onReplay && this.onReplay(this.rp); return; } }   // replay: a fresh load (new symbol / timeframe, fit) ends it; a refresh is kept aside
     this.data = arr; this.calcEma();
     if (fit){ const sv = this.viewGet(); this.fit(); if (sv && arr.length > 3 && sv.bw){ this.restoreFrom(sv); this.r = arr.length-1 + Math.round(0.5*this.PR/this.bw); this.clampR(); this.saveView(); /* open always centers the latest candle; saved zoom and price scale are kept */ const lc = arr[arr.length-1].c; if (this.lockR && (lc < this.lockR[0] || lc > this.lockR[1])) this.lockR = null; /* on open only: a saved lock that does not even contain the latest price (taken on stale cached candles) is re-fitted once */ this.draw(); } }   // fit() overwrote the saved view with the default: put back what was saved (zoom, position, price scale) so a reload opens exactly where it was left
     else this.draw();   // 2026-11-09 owner: no auto-follow and no automatic reset of the price scale: the chart moves only when you move it
@@ -2390,8 +2482,9 @@ class CandleChart {
     if (this.donOn) this.paintDon(c, py, i0, i1);
     if (this.msbOn) this.paintMsb(c, py, i0, i1);
     if (this.bprOn) this.paintBpr(c, py, i0, i1);   // BPR: opposite FVGs overlapping (21g_bpr.js, owner 2026-12-04)
+    if (this.oofAny && this.oofAny()) this.paintOof(c, py, i0, i1);   // own order flow: OB / nearest levels / profile / absorption, descriptive only (21h_own_of.js)
     if (this.s26On) this.paintS26(c, py);
-    if (this.stratOn !== false) this.paintStrat(c, py);
+    if (this.stratOn === true) this.paintStrat(c, py);   // off unless turned on in the menu (owner 2026-12-05)
     if (this.mt5On) this.paintMt5(c, py, i0, i1);
     if (this.dcOn) this.paintHtfCandles(c, py);   // 2026-11-20: higher-timeframe candles (default: today as one big candle), fixed at the right edge
     if (this.lvOn) this.paintLv(c, py, PR);
@@ -3083,9 +3176,9 @@ Object.assign(CandleChart.prototype, {
     c.globalAlpha = 1; c.font = "bold 10px sans-serif"; c.fillStyle = up >= dn ? "#0ecb81" : "#f6465d"; c.fillText("Donchian "+(lbs.length ? (up >= dn ? "▲ "+up : "▼ "+dn)+"/"+lbs.length : "n/a")+"  (20/60/150)", 8, 36); c.restore();
   },
   s26Mtf(S, all){   // 2.6 on other timeframes (1W -> 1m; all = the whole ladder for the table, else only the 2 next bigger ones): candles fetched once per 1-5 min per symbol + settings, shared by every chart
-    if (!this.sym || !+S.mtf) return []; const sec = TFSEC[this.tf] || 3600, opt = {ratio:+S.ratio, sw:+S.sw, wait:+S.wait, h1:!!+S.h1, h2:!!+S.h2};
+    if (!this.sym || !+S.mtf) return []; const sec = TFSEC[this.tf] || 3600, opt = {ratio:+S.ratio, sw:+S.sw, wait:+S.wait, h1:!!+S.h1, h2:!!+S.h2, p:!!+S.p, minAtr:+S.minAtr};
     const L = ["1W","1D","4H","1H","15m","5m","1m"].filter(t => t !== this.tf), want = all ? L : L.filter(t => TFSEC[t] > sec).reverse().slice(0, 2);
-    return want.map(H => { const k = this.sym+"|"+H+"|"+[opt.ratio, opt.sw, opt.wait, opt.h1, opt.h2].join(","), e = S26_HTF[k], ttl = TFSEC[H] <= 300 ? 60000 : TFSEC[H] >= 14400 ? 300000 : 120000;
+    return want.map(H => { const k = this.sym+"|"+H+"|"+[opt.ratio, opt.sw, opt.wait, opt.h1, opt.h2, opt.p, opt.minAtr].join(","), e = S26_HTF[k], ttl = TFSEC[H] <= 300 ? 60000 : TFSEC[H] >= 14400 ? 300000 : 120000;
       if (!e || (!e.busy && Date.now() - e.t > ttl)){
         S26_HTF[k] = {t:Date.now(), v:e ? e.v : null, busy:true};
         candlesTf(this.sym, H, true, 300).then(rows => { let v = null; try { const R = s26Calc(rows, opt); v = {tf:H, rows, R, live:R.filter(p => p.status === "waiting" || p.status.startsWith("open")).slice(-2)}; } catch(err){} S26_HTF[k] = {t:Date.now(), v, busy:false}; this.draw(); })
@@ -3120,8 +3213,17 @@ Object.assign(CandleChart.prototype, {
     // with text + a chip, finished trades kept as muted history (win = blue, loss = grey), swing high / low markers, the measured range with its ÷ 2.6 unit, and a corner info tab with the maths. Every part has a switch in the settings
     this._s26X = null; this._s26F = null;   // close-button hit box of the info table (set again below when the table is drawn)
     const D = this.data, n = D.length; if (n < 30) return; const S = this.st.pos26, sec = TFSEC[this.tf] || 3600, wait = +S.wait || 80, ratio = +S.ratio || 2.6;
-    const key = n+"|"+D[n-1].c+"|"+D[n-1].h+"|"+D[n-1].l+"|"+D[0].t+"|"+[S.ratio, S.sw, S.h1, S.h2, S.wait].join(",");
-    if (!this._s26 || this._s26.k !== key){ let r = []; try { r = s26Calc(D, {ratio, sw:+S.sw, wait, h1:!!+S.h1, h2:!!+S.h2}); } catch(e){} this._s26 = {k:key, r}; }
+    const key = n+"|"+D[n-1].c+"|"+D[n-1].h+"|"+D[n-1].l+"|"+D[0].t+"|"+[S.ratio, S.sw, S.h1, S.h2, S.wait, S.p, S.minAtr].join(",");
+    if (!this._s26 || this._s26.k !== key){ let r = []; try { r = s26Calc(D, {ratio, sw:+S.sw, wait, h1:!!+S.h1, h2:!!+S.h2, p:!!+S.p, minAtr:+S.minAtr}); } catch(e){} this._s26 = {k:key, r}; }   // computed in both modes: the 2.6 ledger hook (21f) reads this._s26
+    if (S.mode === "box"){   // reversal boxes: zone = leg origin -/+ range/2.6, half-ATR band, until first touch (no stop / target)
+      const B = s26Boxes(D, {ratio, sw:+S.bsw || 3, wait, half:S.half != null ? +S.half : .25, minAtr:+S.minAtr || 2}), PR = this.PR, PB = this.PB;
+      c.save(); c.beginPath(); c.rect(0, 0, PR, PB); c.clip(); c.textBaseline = "middle";
+      B.forEach(b => { const xa = this.x(b.start) - this.bw/2, xb = this.x(b.touched ? b.end : n - 1) + this.bw/2, y1 = py(b.top), y2 = py(b.bottom);
+        if (xb < 0 || xa > PR) return; const col = b.dir === "BUY" ? "#4f8fd8" : "#c0624f";
+        c.globalAlpha = b.touched ? .08 : .2; c.fillStyle = col; c.fillRect(xa, y1, xb - xa, y2 - y1); c.globalAlpha = 1;
+        c.strokeStyle = col; c.lineWidth = 1; c.setLineDash(b.touched ? [3, 3] : []); c.strokeRect(xa, y1, xb - xa, y2 - y1); c.setLineDash([]);
+        if (+S.lbl){ c.font = "11px sans-serif"; c.fillStyle = col; c.textAlign = "left"; c.fillText((b.dir === "BUY" ? "BUY zone " : "SELL zone ") + (b.touched ? "touched " : "active ") + b.zone.toFixed(2), xa + 3, y1 - 7); } });
+      c.restore(); return; }
     const R = this._s26.r, liveSt = p => p.status === "waiting" || p.status.startsWith("open"), closed = p => p.fill != null && !liveSt(p);
     const act = R.filter(liveSt).slice(-Math.max(1, +S.show || 3)), hist = +S.hist ? R.filter(closed).slice(-Math.max(0, +S.histN || 8)) : [], P = [...hist, ...act].sort((a, b) => a.known - b.known);
     const px = +S.tx || 10, PR = this.PR, PB = this.PB, now = D[n-1].c, CR = S.color || "#4f8fd8", CK = S.color2 || "#8a94a3", FA = +S.fa || .16, HA = +S.ha || .08, BW = Math.max(4, +S.bw || 24);
@@ -3130,7 +3232,7 @@ Object.assign(CandleChart.prototype, {
     const when = i => { const d = new Date(D[Math.max(0, Math.min(n - 1, i))].t); return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2, "0")+":"+String(d.getMinutes()).padStart(2, "0"); };
     const MT = +S.mtfT ? this.s26Mtf(S, true) : [], HT = (MT.length ? MT : this.s26Mtf(S, false)).filter(H => TFSEC[H.tf] > sec).sort((a, b) => TFSEC[a.tf] - TFSEC[b.tf]).slice(0, 2), idxAt = t => { let lo = 0, hi = n - 1; if (t <= D[0].t) return 0; while (lo < hi){ const m = (lo + hi) >> 1; if (D[m].t < t) lo = m + 1; else hi = m; } return lo; };
     const al = p => HT.map(H => { const q = H.live[H.live.length - 1]; return !q ? "" : H.tf+(q.side === p.side ? "✓" : "✗"); }).filter(Boolean).join(" ");
-    const leg = p => { const a = p.anchors, la = p.kind === "H1" ? a[0] : a[3], lb = p.kind === "H1" ? a[1] : a[4], buy = p.side === "BUY";   // leg start / end bar and price (the swing low / high the 2.6 unit was measured on)
+    const leg = p => { const a = p.anchors, la = p.kind === "H2" ? a[3] : a[0], lb = p.kind === "H2" ? a[4] : a[1], buy = p.side === "BUY";   // leg start / end bar and price (the swing low / high the 2.6 unit was measured on)
       return {la, lb, pa:buy ? D[la].l : D[la].h, pb:buy ? D[lb].h : D[lb].l}; };
     const STAGE = {waiting:["⏳", "#5d6b7d"], open:["LIVE", CR], "open (TP1 hit)":["TP1 ✓", CR], TP2:["TP2 ✓", CR], stopped:["SL ✗", "#6e5a5a"], "TP1 then stop":["TP1→SL", "#6e5a5a"]};
     c.save(); c.beginPath(); c.rect(0, 0, PR, PB); c.clip(); c.textBaseline = "middle"; dash();
@@ -3153,7 +3255,7 @@ Object.assign(CandleChart.prototype, {
       else { zone(yE, y1, CR, HA*(win || p.tp1_hit ? 1.7 : .8)); zone(y1, y2, CR, HA*(win ? 1.7 : .5)); zone(yE, yS, CK, HA*(win ? .8 : 1.7)); }
       c.globalAlpha = 1;
       if (p.fill != null){ const x = this.x(p.fill); if (x >= x0 && x <= x1){ c.fillStyle = live ? "#d5d9df" : "#8a919b"; c.beginPath(); c.arc(x, yE, 2.2, 0, 7); c.fill(); } }
-      if (!live){ if (W > 34){ c.font = px+"px sans-serif"; c.textAlign = "left"; c.fillStyle = win ? hexA(CR, .9) : "#9a8f8f"; c.fillText(p.kind+" "+(buy ? "L" : "S")+" "+(win ? "✓ +2R" : st === "TP1 then stop" ? "◐ TP1→SL" : "✗ −1R"), x0 + 4, buy ? yE - px*.8 : yE + px*.8); } return; }
+      if (!live){ if (W > 34){ c.font = px+"px sans-serif"; c.textAlign = "left"; c.fillStyle = win ? hexA(CR, .9) : "#9a8f8f"; c.fillText(p.kind+" "+(buy ? "L" : "S")+" "+(win ? "✓ +"+(Math.abs(p.tp2 - p.entry)/(Math.abs(p.entry - p.stop) || 1e-12)).toFixed(1)+"R" : st === "TP1 then stop" ? "◐ TP1→SL" : "✗ −1R"), x0 + 4, buy ? yE - px*.8 : yE + px*.8); } return; }
       c.font = px+"px sans-serif"; c.textAlign = "left"; c.fillStyle = "#e6e9ee";
       const tin = (y, h, t) => { if (Math.abs(h) >= px + 2 && W > 70) c.fillText(t, x0 + 5, y); };
       if (+S.lbl){ tin((y1 + y2)/2, y2 - y1, "TP2 "+f(p.tp2)+"  "+pc(p.entry, p.tp2)); tin((yE + y1)/2, y1 - yE, "TP1 "+f(p.tp1)+"  "+pc(p.entry, p.tp1)); tin((yE + yS)/2, yS - yE, "SL "+f(p.stop)+"  "+pc(p.entry, p.stop)); }
@@ -3179,17 +3281,17 @@ Object.assign(CandleChart.prototype, {
         c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.setLineDash([]);
         c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - 7*Math.cos(ang - .4), by - 7*Math.sin(ang - .4)); c.lineTo(bx - 7*Math.cos(ang + .4), by - 7*Math.sin(ang + .4)); c.closePath(); c.fill(); c.restore(); this._s26Stat.arrows++; } });
     const F = act.length ? act[act.length - 1] : P[P.length - 1];   // the setup the range bar and the info tab explain
-    if (F && +S.meas){ const g = leg(F), x = this.x(g.lb) + 10, ya = py(g.pa), yb = py(g.pb), u = Math.abs(g.pb - g.pa)/ratio;
+    if (F && +S.meas){ const g = leg(F), x = this.x(g.lb) - 10, ya = py(g.pa), yb = py(g.pb), u = Math.abs(g.pb - g.pa)/ratio;
       if (x > 0 && x < PR){ c.strokeStyle = "#c9a227"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, ya); c.lineTo(x, yb); c.moveTo(x - 4, ya); c.lineTo(x + 4, ya); c.moveTo(x - 4, yb); c.lineTo(x + 4, yb); c.stroke();
         const yu = py(F.kind === "H1" ? F.tp1 - (F.side === "BUY" ? u : -u) : F.entry); c.fillStyle = "#c9a227"; c.fillRect(x - 3, yu - 1, 6, 2);
-        c.font = "bold "+px+"px sans-serif"; c.textAlign = "left"; c.fillStyle = "#e0c46a"; c.fillText("Δ "+f(Math.abs(g.pb - g.pa))+" ÷ "+ratio+" = "+f(u), x + 6, (ya + yb)/2); } }
+        c.font = "bold "+px+"px sans-serif"; c.textAlign = "right"; c.fillStyle = "#e0c46a"; c.fillText("Δ "+f(Math.abs(g.pb - g.pa))+" ÷ "+ratio+" = "+f(u), x - 6, (ya + yb)/2); } }   // label sits left of the leg end, the trade box starts to its right
     if (F && +S.info){ const g = leg(F), buy = F.side === "BUY", rng = Math.abs(g.pb - g.pa), u = rng/ratio, side = buy ? "LONG" : "SHORT", sg = buy ? "−" : "+";
       const L = [[`2.6 · ${F.kind} ${side} · ${this.tf}`, buy ? CR : "#b7bdc6", true],
         ...(F.kind === "H2" ? [[`${buy ? "Equal lows" : "Equal highs"}  ${f(F.tp1)}  (${when(F.anchors[0])} · ${when(F.anchors[1])})`, "#b7bdc6"], [`Swept  ${when(F.anchors[2])}`, "#b7bdc6"]] : []),
         [`From  ${buy ? "swing L" : "swing H"}  ${f(g.pa)}  · ${when(g.la)}`, "#d5d9df"], [`To    ${buy ? "swing H" : "swing L"}  ${f(g.pb)}  · ${when(g.lb)}`, "#d5d9df"],
         [`Range  Δ ${f(rng)}   ÷ ${ratio}  =  u ${f(u)}`, "#e0c46a"],
-        [F.kind === "H1" ? `Entry = ${buy ? "H" : "L"} ${sg} u = ${f(F.kind === "H1" && F.fill == null ? F.entry : g.pb + (buy ? -u : u))}` : `Entry = pool ${buy ? "−" : "+"} u = ${f(F.tp1 + (buy ? -u : u))}`, "#e6e9ee"],
-        [`SL = E ${sg} u  ${f(F.stop)}   TP1 ${f(F.tp1)}   TP2 ${f(F.tp2)}`, "#b7bdc6"],
+        [F.kind === "P" ? `Zone = swing ${buy ? "L − u" : "H + u"} = ${f(F.fill == null ? F.entry : g.pa + (buy ? -u : u))}   (target = swing ${buy ? "H" : "L"})` : F.kind === "H1" ? `Entry = ${buy ? "H" : "L"} ${sg} u = ${f(F.kind === "H1" && F.fill == null ? F.entry : g.pb + (buy ? -u : u))}` : `Entry = pool ${buy ? "−" : "+"} u = ${f(F.tp1 + (buy ? -u : u))}`, "#e6e9ee"],
+        [`SL ${f(F.stop)}${F.kind === "P" ? " (zone " + (buy ? "−" : "+") + " u/2)" : ""}   TP1 ${f(F.tp1)}   TP2 ${f(F.tp2)}`, "#b7bdc6"],
         [`${(STAGE[F.status] || [F.status])[0]} ${F.status === "waiting" ? Math.max(0, F.known + wait - (n - 1))+" bars left" : F.status}${HT.length ? "   "+al(F) : ""}`, "#9aa3ad"]];
       if (+S.str){ const sc = s26Score(D, R, F, HT), bar = "▮".repeat(Math.round(sc.s/10))+"▯".repeat(10 - Math.round(sc.s/10)); L.push([`Strength ${sc.s}/100 ${bar}  ${sc.why.join(" · ")}`, sc.s >= 65 ? CR : sc.s <= 35 ? "#b98a8a" : "#c9a227"]); }
       c.font = px+"px ui-monospace,Menlo,monospace"; const lh = px + 5, w = Math.max(...L.map(l => c.measureText(l[0]).width)) + 16 + 20 + 22, h = L.length*lh + 10, pos = +S.ipos || 0;   // +20: room for the × close button in the top-right corner
@@ -3427,7 +3529,7 @@ Object.assign(CandleChart.prototype, {
     const open = this.infoOpen !== false, gx = this.PR - 22, gy = 4; c.save(); c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(gx, gy, 18, 14); c.fillStyle = "#9aa4b2"; c.font = "10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(open ? "▾" : "▸", gx + 9, gy + 7); c.restore();
     this._gChip = {x:gx, y:gy, w:18, h:14};
     const offN = ((this.st.strat || {}).off || []).length; this._strChip = null;
-    if (offN){ const t2 = "◌ "+offN+" "+Lg("strategy hidden: show all","استراتيجية مخفية: إظهار الكل"); c.save(); c.font = "10px sans-serif"; const w2 = c.measureText(t2).width + 12, x2 = gx - w2 - 6, y2 = gy + 18;
+    if (offN){ const t2 = "◌ "+offN+" "+Lg("strategy hidden: show all","استراتيجية مخفية: إظهار الكل"); c.save(); c.font = "10px sans-serif"; const w2 = c.measureText(t2).width + 12, x2 = Math.max(this.noteX || 52, gx - w2 - 6), y2 = gy + 18;   /* never under the left drawing toolbar (narrow charts) */
       c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(x2, y2, w2, 14); c.fillStyle = "#9aa4b2"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(t2, x2 + 6, y2 + 7); c.restore();
       this._strChip = {x:x2, y:y2, w:w2, h:14}; }
     const nh = this.draws.filter(d => d.hidden).length; this._hidChip = null;
@@ -5580,6 +5682,114 @@ Object.assign(CandleChart.prototype, {
       this.ledgerAdd({src:"bpr", sub:(f.grade || "C") + " " + z.kind, tBar:this.data[z.i2].t, ms, dir:bull ? "long" : "short", entry:P.entry, sl:P.stop, tps:P.tps, why:f.why_en || []}); });
   }
 });
+/* OOF-BEGIN Own order flow - a port of modules/own_orderflow.py (same rules, same defaults; tests/test_own_orderflow_js_parity.py runs both
+   on the same inputs). DESCRIPTIVE ONLY: no entry, no size, no orders, no ledger plans. Strength = a historical percentile / a share of volume,
+   never a probability or a win rate.
+   trades T = [{ts (seconds), price, size, side "buy"|"sell"}]; candles D = [{o, h, l, c, v}].
+   oofVolumeProfile: executed volume + signed delta per tick bin, POC (lowest price wins a tie), "big" bins >= big_mult x median bin.
+   oofAbsorption: non-overlapping windows of window_s seconds with >= min_prints prints, range <= range_pct %, one tick level >= vol_mult x the
+     median level; side = bullish (sells hit it and price held), bearish (buys hit it and price held), else unclear.
+   oofOrderBlocks: an impulse candle (body >= impulse_atr x ATR(atr_n), close beyond the prior break_n range) -> the last strictly opposite candle
+     within 5 bars before it = the zone; strength = mean of the volume and displacement percentiles over the last rank_n bars; mitigated = any
+     later close back into the zone (retrospective).
+   oofNearest: the closest level at least min_atr x ATR away in the asked direction, with its distance in ATR. */
+const OOF_K = {bigMult:3, winS:60, volMult:3, rangePct:0.05, minPrints:4, atrN:14, impulseAtr:1.5, breakN:10, rankN:100, minAtr:0.5};
+function oofMedian(a){ const s = a.slice().sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n-1)/2] : (s[n/2-1] + s[n/2])/2) : NaN; }
+function oofBin(p, tick){ return Math.floor(p/tick + 0.5)*tick; }
+function oofClean(T){ return (T || []).map((x, i) => ({ts:+x.ts, price:+x.price, size:+x.size, side:String(x.side).toLowerCase(), _i:i}))
+  .filter(x => isFinite(x.ts) && isFinite(x.price) && isFinite(x.size) && x.price > 0 && x.size > 0 && (x.side === "buy" || x.side === "sell"))
+  .sort((a, b) => (a.ts - b.ts) || (a._i - b._i)); }
+function oofVolumeProfile(T, tick, bigMult){ bigMult = bigMult == null ? OOF_K.bigMult : bigMult;
+  if (!(tick > 0) || !(bigMult > 0)) throw new Error("tick and big_mult must be finite positive numbers");
+  const t = oofClean(T); if (!t.length) return {poc:null, total:0, bins:[], big:[]};
+  const M = new Map(); t.forEach(x => { const p = oofBin(x.price, tick), o = M.get(p) || (M.set(p, {vol:0, delta:0}), M.get(p)); o.vol += x.size; o.delta += x.side === "buy" ? x.size : -x.size; });
+  const ks = [...M.keys()].sort((a, b) => a - b), med = oofMedian(ks.map(k => M.get(k).vol).filter(v => v > 0));
+  let poc = ks[0], tot = 0; const bins = ks.map(k => { const o = M.get(k); tot += o.vol; if (o.vol > M.get(poc).vol) poc = k; return {price:k, vol:o.vol, delta:o.delta, big:o.vol >= bigMult*med}; });
+  return {poc, total:tot, bins, big:bins.filter(b => b.big)}; }
+function oofAbsorption(T, o){ o = Object.assign({windowS:OOF_K.winS, volMult:OOF_K.volMult, rangePct:OOF_K.rangePct, minPrints:OOF_K.minPrints, tick:0.01}, o || {});
+  if (!(o.windowS > 0) || !(o.volMult > 0) || !(o.rangePct > 0) || !(o.tick > 0)) throw new Error("absorption parameters must be finite positive numbers");
+  if (!Number.isInteger(o.minPrints) || o.minPrints < 1) throw new Error("min_prints must be a positive integer");
+  const t = oofClean(T), W = new Map(), out = [];
+  t.forEach(x => { const b = Math.floor(x.ts/o.windowS); (W.get(b) || (W.set(b, []), W.get(b))).push(x); });
+  [...W.keys()].sort((a, b) => a - b).forEach(b => { const w = W.get(b); if (w.length < o.minPrints) return;
+    let hi = -Infinity, lo = Infinity; w.forEach(x => { if (x.price > hi) hi = x.price; if (x.price < lo) lo = x.price; });
+    const mid = (hi + lo)/2; if (mid <= 0 || (hi - lo)/mid*100 > o.rangePct) return;
+    const L = new Map(); w.forEach(x => { const p = oofBin(x.price, o.tick), e = L.get(p) || (L.set(p, {v:0, b:0, s:0}), L.get(p)); e.v += x.size; if (x.side === "buy") e.b += x.size; else e.s += x.size; });
+    const ks = [...L.keys()].sort((a, c) => a - c); let lv = ks[0]; ks.forEach(k => { if (L.get(k).v > L.get(lv).v) lv = k; });
+    const mx = L.get(lv).v, med = oofMedian(ks.map(k => L.get(k).v)); if (!(mx > 0) || !(med > 0) || mx < o.volMult*med) return;
+    const at = L.get(lv), tot = w.reduce((s, x) => s + x.size, 0), first = w[0].price, last = w[w.length-1].price;
+    const side = at.s > at.b && last >= first ? "bullish" : at.b > at.s && last <= first ? "bearish" : "unclear";
+    out.push({ts:b*o.windowS, level:lv, strength_pct:tot > 0 ? Math.round(10000*mx/tot)/100 : 0, ratio_vs_median:Math.round(100*mx/med)/100, side,
+      range_pct:Math.round((hi - lo)/mid*100*1e4)/1e4, prints:w.length}); });
+  return out; }
+function oofAtr(D, n){ const tr = D.map((k, i) => i === 0 ? k.h - k.l : Math.max(k.h - k.l, Math.abs(k.h - D[i-1].c), Math.abs(k.l - D[i-1].c)));
+  return tr.map((_, i) => { if (i + 1 < n) return NaN; let s = 0; for (let j = i - n + 1; j <= i; j++) s += tr[j]; return s/n; }); }
+function oofPctRank(H, v){ const a = H.filter(x => isFinite(x)); if (!a.length) return 50; let c = 0; a.forEach(x => { if (x <= v) c++; }); return 100*c/a.length; }
+function oofOrderBlocks(D, o){ o = Object.assign({atrN:OOF_K.atrN, impulseAtr:OOF_K.impulseAtr, breakN:OOF_K.breakN, rankN:OOF_K.rankN}, o || {});
+  const n = D.length, out = []; if (n < Math.max(o.atrN, o.breakN) + 2) return out;
+  const atr = oofAtr(D, o.atrN), body = D.map(k => Math.abs(k.c - k.o)), ab = body.map((b, i) => b/atr[i]);
+  const lastOpp = (i, bear) => { for (let j = i - 1; j > Math.max(-1, i - 6); j--){ const k = D[j]; if (bear ? k.c < k.o : k.c > k.o) return j; } return null; };
+  for (let i = Math.max(o.atrN, o.breakN) + 1; i < n; i++){ const a = atr[i]; if (!isFinite(a) || a <= 0) continue;
+    let ph = -Infinity, pl = Infinity; for (let j = i - o.breakN; j < i; j++){ if (D[j].h > ph) ph = D[j].h; if (D[j].l < pl) pl = D[j].l; }
+    const k = D[i]; if (body[i] < o.impulseAtr*a) continue; let side = null, ob = null;
+    if (k.c > k.o && k.c > ph){ side = "bullish"; ob = lastOpp(i, true); } else if (k.c < k.o && k.c < pl){ side = "bearish"; ob = lastOpp(i, false); } else continue;
+    if (ob === null) continue; const r0 = Math.max(0, i - o.rankN);
+    const vr = oofPctRank(D.slice(r0, i).map(x => +x.v), +D[i].v), dr = oofPctRank(ab.slice(r0, i), body[i]/a), zh = D[ob].h, zl = D[ob].l;
+    let mit = false; for (let j = i + 1; j < n; j++){ const c = D[j].c; if (side === "bullish" ? c <= zh : c >= zl){ mit = true; break; } }
+    out.push({ts_index:ob, impulse_index:i, side, zone_high:zh, zone_low:zl, strength_pct:Math.round((vr + dr)/2*10)/10, mitigated:mit}); }
+  return out; }
+function oofNearest(price, dir, levels, atr, minAtr){ minAtr = minAtr == null ? OOF_K.minAtr : minAtr;
+  if (!(atr > 0) || !isFinite(atr)) throw new Error("atr must be a finite positive number");
+  if (dir !== "up" && dir !== "down") throw new Error("direction must be 'up' or 'down'");
+  const c = (levels || []).map(Number).filter(isFinite).filter(l => dir === "up" ? l - price >= minAtr*atr : price - l >= minAtr*atr);
+  if (!c.length) return null; let best = c[0]; c.forEach(l => { if (Math.abs(l - price) < Math.abs(best - price)) best = l; });
+  return {level:best, distance_atr:Math.round(Math.abs(best - price)/atr*100)/100}; }
+/* OOF-END */
+Object.assign(CandleChart.prototype, {
+  oofAny(){ return this.oobOn || this.olvOn || this.ovpOn || this.oabOn; },
+  oofCalc(){   // cached per last candle + print count; ticks for the profile = ATR / 10 rounded to a 1-2-5 step (display bins only)
+    const d = this.data, n = d.length, P = this.flowT || [], k = n + "|" + (n ? d[n-1].t + "|" + d[n-1].c : "") + "|" + P.length + "|" + (P.length ? P[P.length-1].t : "");
+    if (this._oof && this._oof.k === k) return this._oof;
+    const R = {k, ob:[], atr:NaN, tick:NaN, vp:null, ab:[], up:null, dn:null, price:n ? d[n-1].c : NaN};
+    try { const D = d.map(x => ({o:x.o, h:x.h, l:x.l, c:x.c, v:+x.v || 0})), A = oofAtr(D, OOF_K.atrN); R.atr = A[n-1]; R.ob = oofOrderBlocks(D);
+      if (isFinite(R.atr) && R.atr > 0){ const raw = R.atr/10, e = Math.pow(10, Math.floor(Math.log10(raw))), m = raw/e; R.tick = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10)*e;
+        const t0 = n ? d[0].t : 0, T = P.filter(x => x.t >= t0).map(x => ({ts:x.t/1000, price:x.p, size:x.q, side:x.side}));
+        if (T.length){ R.vp = oofVolumeProfile(T, R.tick); R.ab = oofAbsorption(T, {tick:R.tick}); }
+        const lv = []; R.ob.filter(z => !z.mitigated).forEach(z => lv.push(z.zone_high, z.zone_low)); if (R.vp && R.vp.poc != null) lv.push(R.vp.poc);
+        R.up = oofNearest(R.price, "up", lv, R.atr); R.dn = oofNearest(R.price, "down", lv, R.atr); } } catch(e){}
+    return (this._oof = R); },
+  paintOof(c, py, i0, i1){   // order blocks, nearest levels, own profile, absorption marks, and a small read-out panel. Draws only: nothing is traded.
+    const n = this.data.length; if (!n) return; const R = this.oofCalc(), PR = this.PR, F = v => typeof fmtP === "function" ? fmtP(v) : (+v).toFixed(2);
+    c.save(); c.font = "bold 9px sans-serif"; c.textBaseline = "middle"; c.textAlign = "left";
+    if (this.oobOn) R.ob.slice(-12).forEach(z => { if (z.ts_index > i1 + 1) return; const bull = z.side === "bullish", col = bull ? "#0ecb81" : "#f6465d";
+      const x0 = this.x(z.ts_index), x1 = Math.min(PR, this.x(n - 1) + this.bw*3), yT = py(z.zone_high), yB = py(z.zone_low); if (x1 < 0) return;
+      c.globalAlpha = z.mitigated ? .06 : .16; c.fillStyle = col; c.fillRect(x0, yT, Math.max(2, x1 - x0), Math.max(2, yB - yT));
+      c.globalAlpha = z.mitigated ? .4 : .9; c.strokeStyle = col; c.lineWidth = 1; c.setLineDash(z.mitigated ? [3,3] : []); c.strokeRect(x0 + .5, yT + .5, Math.max(2, x1 - x0), Math.max(2, yB - yT)); c.setLineDash([]);
+      c.fillStyle = col; c.fillText("OB " + (bull ? "▲ " : "▼ ") + z.strength_pct + "% · " + (z.mitigated ? Lg("mitigated", "اتعالج") : Lg("fresh", "لسه")), Math.max(2, x0) + 3, yT + 7); });
+    if (this.ovpOn && R.vp && R.vp.bins.length){ const mx = Math.max(...R.vp.bins.map(b => b.vol)), W = 70, bh = Math.max(1, Math.abs(py(0) - py(R.tick)) - 1);
+      R.vp.bins.forEach(b => { const w = b.vol/mx*W, y = py(b.price); c.globalAlpha = b.big ? .6 : .3; c.fillStyle = b.delta >= 0 ? "#0ecb81" : "#f6465d"; c.fillRect(PR - w, y - bh/2, w, bh); });
+      const y = py(R.vp.poc); c.globalAlpha = .9; c.strokeStyle = "#f0b90b"; c.setLineDash([2,2]); c.beginPath(); c.moveTo(PR - W - 10, y); c.lineTo(PR, y); c.stroke(); c.setLineDash([]);
+      c.fillStyle = "#f0b90b"; c.textAlign = "right"; c.fillText("POC " + F(R.vp.poc), PR - W - 12, y); c.textAlign = "left"; }
+    if (this.oabOn && R.ab.length){ const d = this.data;
+      R.ab.slice(-20).forEach(e => { const ms = e.ts*1000; let i = n - 1; while (i > 0 && d[i].t > ms) i--; if (i < i0 - 1 || i > i1 + 1) return;
+        const x = this.x(i), y = py(e.level), col = e.side === "bullish" ? "#0ecb81" : e.side === "bearish" ? "#f6465d" : "#b7bdc6";
+        c.globalAlpha = .95; c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 5, 0, 2*Math.PI); c.stroke(); c.beginPath(); c.moveTo(x - 3.5, y - 3.5); c.lineTo(x + 3.5, y + 3.5); c.moveTo(x + 3.5, y - 3.5); c.lineTo(x - 3.5, y + 3.5); c.stroke();
+        c.fillStyle = col; c.fillText(e.strength_pct + "%", x + 7, y); }); }
+    if (this.olvOn) [[R.up, "↑"], [R.dn, "↓"]].forEach(([t, a]) => { if (!t) return; const y = py(t.level), xs = Math.max(0, PR - 220);
+      c.globalAlpha = .9; c.strokeStyle = "#4aa3ff"; c.setLineDash([5,3]); c.beginPath(); c.moveTo(xs, y); c.lineTo(PR, y); c.stroke(); c.setLineDash([]);
+      c.fillStyle = "#4aa3ff"; c.fillText(a + " " + F(t.level) + " · " + t.distance_atr + " ATR", xs + 2, y - 7); });
+    // read-out panel (top right): descriptive only
+    const L = [], ob = R.ob.slice(-3).reverse();
+    L.push(["#f0b90b", Lg("Own order flow · descriptive, NOT a trade signal", "أوردر فلو خاص · وصفي، مش إشارة تداول")]);
+    if (this.oobOn || this.olvOn){ if (!ob.length) L.push(["#b7bdc6", Lg("No order block in these candles", "مفيش أوردر بلوك في الشموع دي")]);
+      ob.forEach(z => L.push([z.side === "bullish" ? "#0ecb81" : "#f6465d", "OB " + (z.side === "bullish" ? "▲ " : "▼ ") + F(z.zone_low) + " – " + F(z.zone_high) + " · " + Lg("strength ", "القوة ") + z.strength_pct + "% · " + (z.mitigated ? Lg("mitigated", "اتعالج") : Lg("not mitigated", "متعالجش"))])); }
+    if (this.olvOn){ L.push(["#4aa3ff", Lg("Nearest above: ", "أقرب فوق: ") + (R.up ? F(R.up.level) + " (" + R.up.distance_atr + " ATR)" : "–")]);
+      L.push(["#4aa3ff", Lg("Nearest below: ", "أقرب تحت: ") + (R.dn ? F(R.dn.level) + " (" + R.dn.distance_atr + " ATR)" : "–")]); }
+    if (this.ovpOn || this.oabOn) L.push(["#b7bdc6", R.vp ? "POC " + F(R.vp.poc) + " · " + Lg("absorption marks: ", "علامات امتصاص: ") + R.ab.length : Lg("No live prints yet (needs the trade feed)", "لسه مفيش صفقات لايف (محتاج فيد الصفقات)")]);
+    c.font = "10px ui-monospace,Menlo,Consolas,monospace"; const w = Math.min(PR - 8, 10 + Math.max(...L.map(([, t]) => c.measureText(t).width))), x = PR - w - 4, lh = 12, y = 46;
+    c.globalAlpha = .88; c.fillStyle = "rgba(11,14,17,.86)"; c.fillRect(x, y - 9, w, lh*L.length + 6); c.globalAlpha = 1; L.forEach(([col, t], j) => { c.fillStyle = col; c.fillText(t, x + 5, y + j*lh); });
+    c.restore(); }
+});
 /* PAT-ALERT-BEGIN pattern alert (owner 2026-12-04): "whenever the chart takes any pattern from what we built, show it at once: a blinking light in the
    bottom-right corner, click = the list, and each row turns on its indicator". Works on every symbol / timeframe, even when the indicator itself is off.
    Closed candles only (the forming bar is left out, same rule as the brain), so a hit does not appear and vanish while a candle forms.
@@ -5915,10 +6125,20 @@ class Panel {
     this.lockSync = () => {};   // 2026-11-09 owner: no Manual / Auto button - the price scale is set on open / Fit and then moves only when you zoom or drag the price axis
     this.ofSync = () => {};   // Depth of Trade now lives inside the Indicators menu
     this.gSelTb = groupSelect(0, 0, v => { const c = this.chart; if (!c.ofStepMap) return; c.ofStepMap[c.sym] = v; c._hmMerge = null; c.onOfStep && c.onOfStep(); c.draw(); }); this.gSelTb.style.display = "none";
+    const rpB = el("button", null, "⏪"); rpB.title = Lg("Replay: step the chart back in time, candle by candle (indicators and signals recompute on the past bars only)","إعادة تشغيل: ارجع بالشارت لورا وامشي شمعة شمعة (المؤشرات والإشارات بتتحسب على الشموع اللي فاتت بس)");
+    const rpBar = el("span"); rpBar.style.cssText = "display:none;gap:3px;align-items:center"; const rpL = el("span","m"); rpL.style.cssText = "font-family:ui-monospace,Menlo,monospace;font-size:11px";
+    const rb = (txt, tip, fn) => { const b_ = el("button", null, txt); b_.title = tip; b_.onclick = fn; rpBar.append(b_); return b_; };
+    let rpT = null; const rpPlay = () => { if (rpT){ clearInterval(rpT); rpT = null; return; } rpT = setInterval(() => { const R = this.chart.rp; if (!R || R.n >= R.full.length){ clearInterval(rpT); rpT = null; return; } this.chart.rpStep(1); }, 700); };
+    rb("◀◀", Lg("back 10 candles","ارجع 10 شموع"), () => this.chart.rpStep(-10)); rb("◀", Lg("back 1 candle","ارجع شمعة"), () => this.chart.rpStep(-1));
+    rb("▶", Lg("forward 1 candle","قدّم شمعة"), () => this.chart.rpStep(1)); rb("⏯", Lg("play / pause","تشغيل / إيقاف"), rpPlay); rb("▶▶", Lg("forward 10 candles","قدّم 10 شموع"), () => this.chart.rpStep(10));
+    rb("✕", Lg("leave replay (back to live)","اخرج من الإعادة (رجوع للايف)"), () => { if (rpT){ clearInterval(rpT); rpT = null; } this.chart.rpStop(); }); rpBar.append(rpL);
+    rpB.onclick = () => this.chart.rp ? this.chart.rpStop() : this.chart.rpStart();
+    tb.append(rpB, rpBar);
     this.tbBtns = {refresh:refreshNow, fit, drw, rf};   // Radar's top bar runs these on every chart (24f_radar.js)
     tb.append(this.indBtn, masterB, xhB, rf, refreshNow, srB, fit, this.gSelTb, palB, drw, shotB, recB, this.cdEl, this.pxEl, this.updEl); this.body.style.overflow = "hidden"; this.body.style.display = "flex"; this.body.style.flexDirection = "column"; tb.style.flex = "none"; tb.style.flexWrap = "nowrap"; tb.style.overflowX = "auto"; this.body.append(tb); if (this._mtfPending){ this._mtfPending.style.flex = "none"; this.body.append(this._mtfPending); }
     const wrap = el("div","chartwrap"); this.body.append(wrap); this.msg = el("div","err"); this.msg.style.cssText = "position:absolute;bottom:22px;left:34px;right:64px;z-index:2;font-size:11px;pointer-events:none";   // clear of the drawing toolbar and the price axis this.body.append(this.msg);
     this.chart = new CandleChart(wrap); if (!this.state.chartUid){ this.state.chartUid = Math.random().toString(36).slice(2, 10); Ws.save(); } this.chart.uid = this.state.chartUid; if (!this.state.dvMig){ this.state.dvMig = 1; this.state.drawingsVisible = true; }   /* the pen button used to mean "show" (dim = hidden): one-time reset so nobody keeps drawings hidden by the old meaning */ this.chart.drawingsVisible = this.state.drawingsVisible !== false; syncDrawings(); this.chart.onDrawVis = () => { this.state.drawingsVisible = true; syncDrawings(); Ws.save(); }; this.chart.fibPreset = FIB_PRESETS[this.state.fibp] ? this.state.fibp : "Retracement"; this.state.tf = this.state.tf || "1H"; this.chart.tf = this.state.tf;
+    this.chart.onReplay = R => { rpBar.style.display = R ? "inline-flex" : "none"; rpB.classList.toggle("on", !!R); if (R){ const k = R.full[R.n-1]; rpL.textContent = (R.n)+"/"+R.full.length+" · "+(k ? new Date(k.t).toISOString().slice(0,16).replace("T"," ")+" UTC" : ""); } };   // set after the chart exists (the toolbar is built first)
     this.chart.indSet = (id, v) => { const it = (this.indItems || []).find(x => x.id === id); if (it && it.set){ try { it.set(v); } catch(e){} this.indSave ? this.indSave() : Ws.save(); this.chart.draw(); } };   // the pattern alert list turns an indicator on
     this.chart.indInfo = id => { const it = (this.indItems || []).find(x => x.id === id); return it ? {label:it.label, tip:it.tip, on:!!it.get()} : null; };   // 2026-11-24 "what is this?" card (21e_ind_hits.js)
     this.chart.openInd = id => this.openInd(id);
@@ -5926,6 +6146,7 @@ class Panel {
     else if (this.state.ema){ const E = this.state.ema, S0 = this.state.st || {}, DC = {9:"#f0b90b", 21:"#4aa3ff", 50:"#b57cff"};   // older saves: the three fixed EMA lines
       this.chart.maL = [9,21,50].map(n => { const s = S0[n] || {}; return {on:!!E[n], type:"EMA", len:s.len || n, color:s.color || DC[n], w:s.w || 1.2, dash:s.dash || ""}; }); }
     if (this.state.ema) this.chart.ema = Object.assign({}, this.chart.ema, this.state.ema);
+    { const q = this.state.st && this.state.st.pos26; if (q && !("p" in q)) ["sw", "show", "h1", "h2"].forEach(k => delete q[k]); if (q && !("mode" in q)) q.mode = "box", q.bsw = 3, q.half = .25; }   // saves from before the creator method (P): drop the old H1/H2 strategy settings; before the box mode: default to boxes
     if (this.state.st) Object.keys(this.state.st).forEach(k => { if (this.chart.st[k]) Object.assign(this.chart.st[k], this.state.st[k]); });
     this.chart.lockR = null; this.chart.pal = this.state.pal || null; this.chart.dots = this.state.dots !== undefined ? !!this.state.dots : CFG.ui === "deerflow"; this.chart.onFree = () => this.chart.saveView(); if (this.state.locks || this.state.ac !== undefined){ delete this.state.locks; delete this.state.ac; Ws.save(); }   // old per-symbol price locks and the Auto-Center flag are dropped: the lock lives in each chart's per-tab view now this.chart.volOn = this.state.volOn !== false; this.chart.onSubOff = k => { this.state[k] = false; Ws.save(); };
     this.chart.onLLTbl = () => { this.state.llt = false; Ws.save(); };
@@ -5933,7 +6154,7 @@ class Panel {
     this.state.ofstep = this.state.ofstep || {}; this.chart.ofStepMap = this.state.ofstep; this.chart.onOfStep = () => Ws.save();   // price grouping of the order-flow column, per symbol
     this.chart.readOn = this.state.read === true; this.chart.colWide = this.state.cwide === false ? 0 : 1; this.chart.colOwn = this.state.cown === true; this.chart.colWideR = +this.state.cwr || 0; this.chart.onWideR = () => { this.state.cwr = this.chart.colWideR || 0; Ws.save(); }; this.chart.gaOn = this.state.ofg !== false; this.chart.scOn = this.state.ofs !== false; this.chart.onOfX = () => { this.state.ofg = this.chart.gaOn; this.state.ofs = this.chart.scOn; Ws.save(); };   // ✕ on the order-flow gauge / sync card: hidden per chart, restored from the Order-flow menu
     this.chart.onKzsTbl = () => { this.state.kzst = false; Ws.save(); };   // Kill Zone Sniper table ✕ (turning the indicator off and on again brings it back)   // the table's own ✕ (turn it back on from the indicator settings)
-    this.chart.onSubH = () => { this.state.st = JSON.parse(JSON.stringify(this.chart.st)); Ws.save(); }; this.chart.planLen = this.state.planLen || 40; this.chart.onPlanLen = n => { this.state.planLen = n; Ws.save(); }; this.chart.harmOn = !!this.state.harm; this.chart.cpOn = this.state.cp !== false; this.chart.cdlOn = this.state.cdl !== false; this.chart.afibOn = !!this.state.afib; this.chart.cdlNeutral = !!this.state.cdlN; this.chart.x77On = !!this.state.x77; this.chart.bvdOn = !!this.state.bvd; this.chart.ewOn = !!this.state.ew; this.chart.oteAlways = !!this.state.oteAlways; this.chart.vpOn = !!this.state.vp; this.chart.llOn = !!this.state.ll; this.chart.llTbl = this.state.llt !== false; this.chart.smtOn = !!this.state.smt; if (!this.state.dcol && (this.state.dom || this.state.bub)) this.state.dcol = true; this.chart.colOn = !!this.state.dcol; this.chart.colW = Math.max(0, Math.min(2000, +this.state.colW || 0)); { const ALL = ["rsi","macd","adx","cci","ewo","zn","bso","rm","r2","cvd"], so = Array.isArray(this.state.subOrd) ? this.state.subOrd.filter(k => ALL.includes(k)) : []; this.chart.subOrd = so.concat(ALL.filter(k => !so.includes(k))); } this.chart.onLayout = () => { this.state.colW = this.chart.colW || 0; this.state.subOrd = this.chart.subOrd.slice(); Ws.save(); }; this.chart.divOn = this.state.div !== false; this.chart.donOn = !!this.state.don; this.chart.msbOn = !!this.state.msb; this.chart.bprOn = !!this.state.bpr; this.chart.s26On = !!this.state.s26; this.chart.mt5On = !!this.state.mt5; this.chart.dcOn = !!this.state.dcandle; this.chart.lvOn = !!this.state.lv; this.chart.znOn = !!this.state.zn; this.chart.bsoOn = !!this.state.bso; this.chart.rmOn = !!this.state.rm; this.chart.r2On = !!this.state.r2; this.chart.cvdOn = !!this.state.cvd; this.chart.bbShow = this.state.bbShow !== false; this.chart.fpOn = !!this.state.fp; this.chart.bubOn = !!this.state.bub; this.chart.dotOn = !!this.state.dot; this.chart.domOn = !!this.state.dom; this.chart.mkOn = !!this.state.mk; this.ofSync(); this.chart.deltaOn = !!this.state.dl; this.chart.rsiOn = !!this.state.rsi; this.chart.macdOn = !!this.state.macd; this.chart.adxOn = !!this.state.adx; this.chart.cciOn = !!this.state.cci; this.chart.ewoOn = !!this.state.ewo; this.chart.psarOn = !!this.state.psar; this.chart.kelOn = !!this.state.kel; this.chart.supOn = !!this.state.sup; this.chart.ichOn = !!this.state.ich; this.chart.palertOn = this.state.palert !== false; this.chart.calcEma();
+    this.chart.onSubH = () => { this.state.st = JSON.parse(JSON.stringify(this.chart.st)); Ws.save(); }; this.chart.planLen = this.state.planLen || 40; this.chart.onPlanLen = n => { this.state.planLen = n; Ws.save(); }; this.chart.harmOn = !!this.state.harm; this.chart.cpOn = this.state.cp !== false; this.chart.cdlOn = this.state.cdl !== false; this.chart.afibOn = !!this.state.afib; this.chart.cdlNeutral = !!this.state.cdlN; this.chart.x77On = !!this.state.x77; this.chart.bvdOn = !!this.state.bvd; this.chart.ewOn = !!this.state.ew; this.chart.oteAlways = !!this.state.oteAlways; this.chart.vpOn = !!this.state.vp; this.chart.llOn = !!this.state.ll; this.chart.llTbl = this.state.llt !== false; this.chart.smtOn = !!this.state.smt; if (!this.state.dcol && (this.state.dom || this.state.bub)) this.state.dcol = true; this.chart.colOn = !!this.state.dcol; this.chart.colW = Math.max(0, Math.min(2000, +this.state.colW || 0)); { const ALL = ["rsi","macd","adx","cci","ewo","zn","bso","rm","r2","cvd"], so = Array.isArray(this.state.subOrd) ? this.state.subOrd.filter(k => ALL.includes(k)) : []; this.chart.subOrd = so.concat(ALL.filter(k => !so.includes(k))); } this.chart.onLayout = () => { this.state.colW = this.chart.colW || 0; this.state.subOrd = this.chart.subOrd.slice(); Ws.save(); }; this.chart.divOn = this.state.div !== false; this.chart.donOn = !!this.state.don; this.chart.msbOn = !!this.state.msb; this.chart.bprOn = !!this.state.bpr; this.chart.stratOn = this.state.stratB === true; this.chart.oobOn = !!this.state.oob; this.chart.olvOn = !!this.state.olv; this.chart.ovpOn = !!this.state.ovp; this.chart.oabOn = !!this.state.oab; this.chart.s26On = !!this.state.s26; this.chart.mt5On = !!this.state.mt5; this.chart.dcOn = !!this.state.dcandle; this.chart.lvOn = !!this.state.lv; this.chart.znOn = !!this.state.zn; this.chart.bsoOn = !!this.state.bso; this.chart.rmOn = !!this.state.rm; this.chart.r2On = !!this.state.r2; this.chart.cvdOn = !!this.state.cvd; this.chart.bbShow = this.state.bbShow !== false; this.chart.fpOn = !!this.state.fp; this.chart.bubOn = !!this.state.bub; this.chart.dotOn = !!this.state.dot; this.chart.domOn = !!this.state.dom; this.chart.mkOn = !!this.state.mk; this.ofSync(); this.chart.deltaOn = !!this.state.dl; this.chart.rsiOn = !!this.state.rsi; this.chart.macdOn = !!this.state.macd; this.chart.adxOn = !!this.state.adx; this.chart.cciOn = !!this.state.cci; this.chart.ewoOn = !!this.state.ewo; this.chart.psarOn = !!this.state.psar; this.chart.kelOn = !!this.state.kel; this.chart.supOn = !!this.state.sup; this.chart.ichOn = !!this.state.ich; this.chart.palertOn = this.state.palert !== false; this.chart.calcEma();
     this.chart.setupMode = this.state.smode || "lines"; this.chart.kz = !!this.state.kz; this.chart.kzsOn = !!this.state.kzs; this.chart.kzsTbl = this.state.kzst !== false; this.chart.gannOn = !!this.state.gann; this.chart.liqOn = !!this.state.liq; this.chart.syncOn = this.state.sync !== false; this.chart.astroOn = !!this.state.astro; kzb.classList.toggle("on", this.chart.kz); this.kzb = kzb;
     // left drawing toolbar
     const dt = el("div","dt"); this.toolBtns = {}; this.chart.noteX = 52;   // indicator notes start right of this toolbar
@@ -6073,11 +6294,11 @@ class Panel {
       {id:"harm", label:T("indHarm"), tip:T("harmTip"), get:() => ch().harmOn, set:v => { ch().harmOn = v; this.state.harm = v; }},
       {id:"cp", label:Lg("Chart patterns (H&S, wedges, triangles, channels)","شارت باترنز (رأس وكتفين، وتد، مثلثات، قنوات)"), tip:Lg("Draws the chart patterns found on this timeframe with their textbook buy / sell bias. Same rules as the scanner (patterns.py); not a tested edge.","بيرسم النماذج اللي على الفريم ده مع ميلها في الكتب (شراء / بيع). نفس قواعد الماسح؛ مش ميزة متختبرة."), get:() => ch().cpOn, set:v => { ch().cpOn = v; this.state.cp = v; }},
       {id:"cdl", label:Lg("Candlestick patterns (hammer, engulfing, stars, doji...)","أنماط الشموع (مطرقة، ابتلاع، نجوم، دوجي...)"), tip:Lg("40 candlestick patterns marked on the candles: green under = buy bias, red over = sell bias (textbook, not tested). Codes: Hm hammer, SS shooting star, En+/- engulfing, MS/ES morning / evening star, 3W/3B soldiers / crows, Tz tweezer, Pc piercing, DC dark cloud, Hr harami, Mb marubozu.","40 نمط شموع على الشموع: أخضر تحت = ميل شراء، أحمر فوق = ميل بيع (من الكتب، مش متختبر). Hm مطرقة، SS شهاب، En ابتلاع، MS/ES نجمة الصباح / المساء، 3W/3B جنود / غربان، Tz ملقاط، Pc اختراق، DC سحابة سوداء، Hr هارامي، Mb ماروبوزو."), get:() => ch().cdlOn, set:v => { ch().cdlOn = v; this.state.cdl = v; }},
-      {id:"cdlN", label:Lg("Candles: also neutral ones (doji, spinning top, inside / outside bar)","الشموع: وكمان المحايدة (دوجي، سبينينج توب، داخلية / خارجية)"), get:() => ch().cdlNeutral, set:v => { ch().cdlNeutral = v; this.state.cdlN = v; }},
+      {id:"cdlN", label:Lg("Candles: also neutral ones (doji, spinning top, inside / outside bar) (CDLN)","الشموع: وكمان المحايدة (دوجي، سبينينج توب، داخلية / خارجية) (CDLN)"), get:() => ch().cdlNeutral, set:v => { ch().cdlNeutral = v; this.state.cdlN = v; }},
       {id:"afib", label:Lg("Auto Fibonacci + confluence zones","فيبوناتشي تلقائي + مناطق التلاقي"), tip:Lg("Fib retracement drawn on the newest finished swing, plus yellow bands where the 0.382-0.786 levels of the last 3 swings meet (within 0.25 ATR). Levels, not a tested edge.","فيبوناتشي على آخر موجة مكتملة، ومناطق صفرا لما مستويات آخر 3 موجات تتلاقى (في حدود 0.25 ATR). مستويات، مش ميزة متختبرة."), get:() => ch().afibOn, set:v => { ch().afibOn = v; this.state.afib = v; }},
-      {id:"ewsc", label:Lg("Elliott scenarios table (E)","جدول سيناريوهات إليوت (E)"), tip:Lg("Primary / alternate / complex scenario from the newest waves with their prices and the price where the count is wrong. × on the table closes it.","السيناريو الأساسي / البديل / المركب من آخر موجات بأسعارها وسعر إلغاء العد. علامة × على الجدول بتقفله."), get:() => CandleChart.scenOn, set:v => { CandleChart.scenOn = v; }},
-      {id:"ewfr", label:Lg("Elliott frames table (F)","جدول فريمات إليوت (F)"), get:() => CandleChart.mtfOn !== false, set:v => { CandleChart.mtfOn = v; }},
-      {id:"ewhs", label:Lg("Elliott: all shapes in the history (H)","إليوت: كل الأشكال في التاريخ (H)"), tip:Lg("Impulse, diagonals, zigzag, flats, triangles, W-X-Y and W-X-Y-X-Z found on older waves, drawn dashed with their letters and names.","الدافعة والدياجونال والزيجزاج والفلات والمثلثات و W-X-Y و W-X-Y-X-Z اللي اتلقت في الموجات القديمة، مرسومة متقطعة بحروفها وأساميها."), get:() => CandleChart.histOn, set:v => { CandleChart.histOn = v; }},
+      {id:"ewsc", label:Lg("Elliott scenarios table (EWS)","جدول سيناريوهات إليوت (EWS)"), tip:Lg("Primary / alternate / complex scenario from the newest waves with their prices and the price where the count is wrong. × on the table closes it.","السيناريو الأساسي / البديل / المركب من آخر موجات بأسعارها وسعر إلغاء العد. علامة × على الجدول بتقفله."), get:() => CandleChart.scenOn, set:v => { CandleChart.scenOn = v; }},
+      {id:"ewfr", label:Lg("Elliott frames table (EWF)","جدول فريمات إليوت (EWF)"), get:() => CandleChart.mtfOn !== false, set:v => { CandleChart.mtfOn = v; }},
+      {id:"ewhs", label:Lg("Elliott: all shapes in the history (EWH)","إليوت: كل الأشكال في التاريخ (EWH)"), tip:Lg("Impulse, diagonals, zigzag, flats, triangles, W-X-Y and W-X-Y-X-Z found on older waves, drawn dashed with their letters and names.","الدافعة والدياجونال والزيجزاج والفلات والمثلثات و W-X-Y و W-X-Y-X-Z اللي اتلقت في الموجات القديمة، مرسومة متقطعة بحروفها وأساميها."), get:() => CandleChart.histOn, set:v => { CandleChart.histOn = v; }},
       {id:"x77", label:Lg("X77 schools of the live setups","X77: مدارس السيتابات الحية"), tip:Lg("Labels each live scanner setup on this symbol with its X77 school (SMC / ICT, Fibonacci, divergence...). A label, not evidence.","بيكتب على التشارت مدرسة كل سيتاب حي للرمز ده (SMC / ICT، فيبو، دايفرجنس...). تصنيف مش دليل."), get:() => ch().x77On, set:v => { ch().x77On = v; this.state.x77 = v; }},
       {id:"sig", label:T("indSig"), get:() => ch().showSig, set:v => { ch().showSig = v; this.state.sig = v; }},
       {id:"flow", label:T("indFlow"), get:() => ch().flowOn, set:v => { ch().flowOn = v; this.state.flow = v; }, sty:"flow", col2:true, params:[P("anchor","Start at: 1 = current candle, 0 = event",0,1,1), P("len","Line length in bars (0 = to the edge)",0,200,1), P("max","Max lines shown",1,30,1), P("age","Hide older than N minutes (0 = never)",0,1440,5), P("tgt","Target path (1/0)",0,1,1)]},
@@ -6094,9 +6315,14 @@ class Panel {
       {id:"zlog", label:Lg("Export zone test log (JSON)","تصدير سجل اختبار المناطق (JSON)"), tip:Lg("Downloads the forward-test records of the confluence zones of this symbol (kept in this browser). The Technical Office > Flow lab judges them against control levels.","بينزّل سجل الاختبار الأمامي لمناطق الالتقاء للرمز ده (محفوظ في المتصفح). المكتب الفني ← معمل الأوردر فلو بيحكم عليه مقابل مستويات كنترول."), get:() => false, set:v => { if (v) exportZoneLog(ch()); }},
       {id:"ofs", label:Lg("Order-flow card (lights, OI, setups)","كارت Order Flow (الإشارات، OI، الأفكار)"), tip:Lg("Show or hide the card under the order-flow column. You can also hide it with its ✕.","إظهار أو إخفاء الكارت تحت عمود Order Flow. تقدر كمان تخفيه بزر ✕ بتاعه."), get:() => ch().scOn !== false, set:v => { ch().scOn = v; this.state.ofs = v; ch().draw(); }},
       {id:"div", label:Lg("Divergence lines (RSI / MACD / Volume)","خطوط الدايفرجنس (RSI / MACD / الفوليوم)"), tip:Lg("Draws regular bullish (green) and bearish (red) divergences on the RSI and MACD panes and on the volume bars: price makes a new swing extreme but the indicator (or volume) does not confirm. Needs the RSI / MACD panes switched on.","يرسم الدايفرجنس العادي الصاعد (أخضر) والهابط (أحمر) على بانل RSI وMACD وعلى أعمدة الفوليوم: السعر يعمل قمة/قاع جديد والمؤشر (أو الفوليوم) ما يأكدش. لازم بانل RSI / MACD يكونوا شغالين."), get:() => ch().divOn, set:v => { ch().divOn = v; this.state.div = v; }},
-      {id:"dcandle", label:Lg("HTF candles (day candle by default)","شموع الفريم الأعلى (شمعة اليوم افتراضياً)"), tip:Lg("Draws the last N candles of a HIGHER timeframe at the right edge of the chart (like the TradingView HTF-candle indicators). Default: today as ONE big candle. Choose the timeframe from 1W down to 5s (it must be bigger than the chart timeframe), how many candles, width, gap and the offset from the price axis. Candles come from the same feed as the chart; the newest one follows the live price. A dashed outline and ~ mean it is built only from the loaded candles.","بترسم آخر N شمعة من فريم أعلى عند الحافة اليمنى للشارت (زي مؤشرات HTF candles في تريدنج فيو). الافتراضي: النهارده كشمعة واحدة كبيرة. اختار الفريم من أسبوع لحد 5 ثواني (لازم يكون أكبر من فريم الشارت)، وعدد الشموع والعرض والمسافة بينهم والبُعد عن محور السعر. الشموع من نفس مصدر الشارت، وأحدث واحدة بتمشي مع السعر الحي. الإطار المنقّط و~ معناهم إنها متبنية من الشموع المحمّلة بس."), get:() => !!ch().dcOn, set:v => { ch().dcOn = v; this.state.dcandle = v; }, sty:"dcandle", params:[PS("tf", Lg("Higher timeframe","الفريم الأعلى"), [["1W","1W"],["1D","1D"],["12H","12H"],["6H","6H"],["4H","4H"],["2H","2H"],["1H","1H"],["30m","30m"],["15m","15m"],["5m","5m"],["1m","1m"],["30s","30s"],["15s","15s"],["5s","5s"]]), P("n", Lg("Candles (1-8)","عدد الشموع (1-8)"), 1, 8, 1), P("w", Lg("Candle width (px)","عرض الشمعة (px)"), 8, 80, 2), P("gap", Lg("Gap between candles (px)","المسافة بين الشموع (px)"), 0, 30, 1), P("off", Lg("Offset from the price axis (px)","البُعد عن محور السعر (px)"), 0, 300, 2), PB("lbl", Lg("Show the timeframe label","اعرض اسم الفريم"))]},
+      {id:"dcandle", label:Lg("HTF candles, day candle by default (HTFC)","شموع الفريم الأعلى، شمعة اليوم افتراضياً (HTFC)"), tip:Lg("Draws the last N candles of a HIGHER timeframe at the right edge of the chart (like the TradingView HTF-candle indicators). Default: today as ONE big candle. Choose the timeframe from 1W down to 5s (it must be bigger than the chart timeframe), how many candles, width, gap and the offset from the price axis. Candles come from the same feed as the chart; the newest one follows the live price. A dashed outline and ~ mean it is built only from the loaded candles.","بترسم آخر N شمعة من فريم أعلى عند الحافة اليمنى للشارت (زي مؤشرات HTF candles في تريدنج فيو). الافتراضي: النهارده كشمعة واحدة كبيرة. اختار الفريم من أسبوع لحد 5 ثواني (لازم يكون أكبر من فريم الشارت)، وعدد الشموع والعرض والمسافة بينهم والبُعد عن محور السعر. الشموع من نفس مصدر الشارت، وأحدث واحدة بتمشي مع السعر الحي. الإطار المنقّط و~ معناهم إنها متبنية من الشموع المحمّلة بس."), get:() => !!ch().dcOn, set:v => { ch().dcOn = v; this.state.dcandle = v; }, sty:"dcandle", params:[PS("tf", Lg("Higher timeframe","الفريم الأعلى"), [["1W","1W"],["1D","1D"],["12H","12H"],["6H","6H"],["4H","4H"],["2H","2H"],["1H","1H"],["30m","30m"],["15m","15m"],["5m","5m"],["1m","1m"],["30s","30s"],["15s","15s"],["5s","5s"]]), P("n", Lg("Candles (1-8)","عدد الشموع (1-8)"), 1, 8, 1), P("w", Lg("Candle width (px)","عرض الشمعة (px)"), 8, 80, 2), P("gap", Lg("Gap between candles (px)","المسافة بين الشموع (px)"), 0, 30, 1), P("off", Lg("Offset from the price axis (px)","البُعد عن محور السعر (px)"), 0, 300, 2), PB("lbl", Lg("Show the timeframe label","اعرض اسم الفريم"))]},
       {id:"mt5", label:Lg("MT5 pack (MA ribbon + SAR + fractals)","حزمة MT5 (ريبون MA + SAR + فراكتال)"), tip:Lg("Copied from the MT5 phone chart: 5 moving averages (periods adjustable), Parabolic SAR as yellow diamonds, and Williams fractals as red/green arrows. The exact MT5 periods are not known - set them in the settings.","منقولة من شارت MT5 على الموبايل: 5 متوسطات متحركة (الفترات قابلة للتعديل)، وParabolic SAR كمعينات صفراء، وفراكتال ويليامز كأسهم حمرا/خضرا. فترات MT5 الحقيقية مش معروفة - اضبطها من الإعدادات."), get:() => ch().mt5On, set:v => { ch().mt5On = v; this.state.mt5 = v; }, sty:"mt5", params:[P("sar","SAR on (1/0)",0,1,1), P("step","SAR step",0.005,0.1,0.005), P("max","SAR max",0.05,1,0.05), P("frc","Fractals on (1/0)",0,1,1), P("fr","Fractal bars each side",1,5,1), P("rib","MA ribbon on (1/0)",0,1,1), P("ema","MA type 0=SMA 1=EMA",0,1,1), P("p1","MA 1",2,400,1), P("p2","MA 2",2,400,1), P("p3","MA 3",2,400,1), P("p4","MA 4",2,400,1), P("p5","MA 5",2,400,1)]},
-      {id:"s26", label:Lg("2.6 strategy · position boxes","استراتيجية 2.6 · صناديق الصفقات"), tip:Lg("Matimatiki 2.6 as TradingView-style position boxes, colour only (no frame lines), all the same width: blue = target zone (entry → TP1 → TP2), grey = stop zone (entry → SL); prices and % inside. Finished trades stay muted (✓ +2R blue, ✗ −1R grey; switch off in settings). ▲▼ = the swing low / high the 2.6 unit was measured on; the gold bar = that range with Δ ÷ 2.6 = u; the info tab in the corner shows the whole calculation. The chip on the entry line says: H1 / H2 (retracement / liquidity sweep), L / S (long / short), the entry, the stage and the bigger timeframes (1H✓ = agrees, 4H✗ = against). Stages: ⏳ waiting (faint, dashed, gold bar = time used, then bars + time left) → LIVE (current R) → TP1 ✓ → TP2 ✓ (brighter blue) / SL (darker grey) / EXP (ghost). H1: entry = pullback of leg ÷ 2.6 (≈ Fibonacci 38.2 %); H2: equal highs / lows swept, entry = pool ± last opposite leg ÷ 2.6. Stop / targets are PROVISIONAL (stop 1 unit = leg ÷ ratio, TP1 1R, TP2 2R). Research only, not evidence.","ماتيماتيكي 2.6 في شكل صناديق صفقات زي TradingView: الأزرق = منطقة الهدف (دخول ← هدف1 ← هدف2)، الرمادي = منطقة الوقف (دخول ← SL)؛ الأسعار والنسب جوه الصندوق. الشريحة على خط الدخول: H1 / H2 (ارتداد / سحب سيولة)، L / S (شراء / بيع)، سعر الدخول، المرحلة، والفريمات الأكبر (1H✓ موافق، 4H✗ عكس). المراحل: ⏳ مستني (باهت ومتقطع، الشريط الذهبي = الوقت اللي عدى، وبعده عدد الشموع والوقت الباقي) ← LIVE (الربح الحالي بالـR) ← TP1 ✓ ← TP2 ✓ (أزرق أوضح) / SL (رمادي أغمق) / EXP (شبه مخفي). الوقف والأهداف مؤقتة لحد ما نعرف قواعد صاحب الطريقة. بحث فقط وليس دليل."), get:() => ch().s26On, set:v => { ch().s26On = v; this.state.s26 = v; }, sty:"pos26", params:[PH("Boxes"), P("show","Live / waiting boxes shown",1,20,1), P("bw","Box width (bars)",4,120,1), PB("lbl","Prices + % inside the box"), PB("mtf","Bigger-TF check in the chip (1H✓ 4H✗)"), PH("History"), PB("hist","Show finished trades (muted)"), P("histN","Finished trades shown",1,50,1), P("ha","History opacity",0.02,0.3,0.01), PH("Swings & maths"), PS("piv","Swing high / low marks",[[0,"off"],[1,"legs of the boxes"],[2,"every swing"]]), PB("pivL","Swing prices"), PB("meas","Measured range bar (Δ ÷ 2.6)"), PB("info","Info tab (where it measured, the maths)"), PB("str","Strength score ★ (0-100, not a probability)"), PS("ipos","Info tab corner",[[0,"top left"],[1,"top right"],[2,"bottom left"],[3,"bottom right"]]), PH("Extras"), PB("htfL","Bigger-TF entry lines"), PB("path","Expected path + time (nearest waiting)"), PH("Colours"), PC("color","Target zone (blue)"), PC("color2","Stop zone (grey)"), P("fa","Box opacity",0.05,0.5,0.01), PS("tx","Text size",[[8,"tiny"],[10,"small"],[12,"normal"],[14,"large"]]), PH("Strategy"), P("ratio","Ratio (2.6 / 2.618)",2,3,0.001), P("sw","Swing size (bars each side)",2,20,1), PB("h1","H1 · retracement"), PB("h2","H2 · liquidity sweep"), P("wait","Bars to wait for the fill",5,300,5), PH("Shapes"), PB("trd","Trade boxes (position boxes)"), PB("zn","Zone box per setup (harmonic-style: blue H1, gold H2)"), PB("arw","Dotted arrow from the swing to the box (direction)")]},
+      {id:"s26", label:Lg("2.6 strategy · reversal / trade boxes (S26)","استراتيجية 2.6 · صناديق الانعكاس / الصفقات (S26)"), tip:Lg("Matimatiki 2.6 as TradingView-style position boxes, colour only (no frame lines), all the same width: blue = target zone (entry → TP1 → TP2), grey = stop zone (entry → SL); prices and % inside. Finished trades stay muted (✓ +2R blue, ✗ −1R grey; switch off in settings). ▲▼ = the swing low / high the 2.6 unit was measured on; the gold bar = that range with Δ ÷ 2.6 = u; the info tab in the corner shows the whole calculation. P = the creator's method from his Reels: a REAL swing high → swing low (zigzag, at least 3 × ATR), range ÷ 2.6 = u, projected beyond the swing the leg started from: SELL zone = swing H + u, BUY zone = swing L − u; target = the other end of the leg. One setup at a time, a new leg cancels a waiting one. Reversal boxes (default): zone = leg origin ∓ range ÷ 2.6 with a half-ATR band, kept until first touch, no stop / target. The chip on the entry line says: P / H1 / H2, L / S (long / short), the entry, the stage and the bigger timeframes (1H✓ = agrees, 4H✗ = against). Stages: ⏳ waiting (faint, dashed, gold bar = time used, then bars + time left) → LIVE (current R) → TP1 ✓ → TP2 ✓ (brighter blue) / SL (darker grey) / EXP (ghost). H1: entry = pullback of leg ÷ 2.6 (≈ Fibonacci 38.2 %); H2: equal highs / lows swept, entry = pool ± last opposite leg ÷ 2.6. Stop / targets are PROVISIONAL (stop 1 unit = leg ÷ ratio, TP1 1R, TP2 2R). Research only, not evidence.","ماتيماتيكي 2.6 في شكل صناديق صفقات زي TradingView: الأزرق = منطقة الهدف (دخول ← هدف1 ← هدف2)، الرمادي = منطقة الوقف (دخول ← SL)؛ الأسعار والنسب جوه الصندوق. الشريحة على خط الدخول: H1 / H2 (ارتداد / سحب سيولة)، L / S (شراء / بيع)، سعر الدخول، المرحلة، والفريمات الأكبر (1H✓ موافق، 4H✗ عكس). المراحل: ⏳ مستني (باهت ومتقطع، الشريط الذهبي = الوقت اللي عدى، وبعده عدد الشموع والوقت الباقي) ← LIVE (الربح الحالي بالـR) ← TP1 ✓ ← TP2 ✓ (أزرق أوضح) / SL (رمادي أغمق) / EXP (شبه مخفي). الوقف والأهداف مؤقتة لحد ما نعرف قواعد صاحب الطريقة. بحث فقط وليس دليل."), get:() => ch().s26On, set:v => { ch().s26On = v; this.state.s26 = v; }, sty:"pos26", params:[PH("Boxes"), P("show","Live / waiting boxes shown",1,20,1), P("bw","Box width (bars)",4,120,1), PB("lbl","Prices + % inside the box"), PB("mtf","Bigger-TF check in the chip (1H✓ 4H✗)"), PH("History"), PB("hist","Show finished trades (muted)"), P("histN","Finished trades shown",1,50,1), P("ha","History opacity",0.02,0.3,0.01), PH("Swings & maths"), PS("piv","Swing high / low marks",[[0,"off"],[1,"legs of the boxes"],[2,"every swing"]]), PB("pivL","Swing prices"), PB("meas","Measured range bar (Δ ÷ 2.6)"), PB("info","Info tab (where it measured, the maths)"), PB("str","Strength score ★ (0-100, not a probability)"), PS("ipos","Info tab corner",[[0,"top left"],[1,"top right"],[2,"bottom left"],[3,"bottom right"]]), PH("Extras"), PB("htfL","Bigger-TF entry lines"), PB("path","Expected path + time (nearest waiting)"), PH("Colours"), PC("color","Target zone (blue)"), PC("color2","Stop zone (grey)"), P("fa","Box opacity",0.05,0.5,0.01), PS("tx","Text size",[[8,"tiny"],[10,"small"],[12,"normal"],[14,"large"]]), PH("Strategy"), P("ratio","Ratio (2.6 / 2.618)",2,3,0.001), P("sw","Swing size (bars each side)",2,20,1), PS("mode","Drawing",[["box","Reversal boxes (zone until first touch)"],["trade","Trade boxes (entry / SL / TP)"]]), PB("p","P · creator method (real swing ÷ ratio beyond the swing)"), P("minAtr","Real swing: min leg (× ATR14)",1,10,0.5), PB("h1","H1 · retracement (old test)"), PB("h2","H2 · liquidity sweep (old test)"), P("wait","Bars to wait for the fill",5,300,5), PH("Shapes"), PB("trd","Trade boxes (position boxes)"), PB("zn","Zone box per setup (harmonic-style: blue H1, gold H2)"), PB("arw","Dotted arrow from the swing to the box (direction)")]},
+      {id:"oob", label:Lg("Own order blocks (strength %, mitigated or not)","أوردر بلوكس خاصة (القوة %، اتعالجت ولا لأ)"), tip:Lg("Descriptive only, NOT a trade signal: no entry, no size, no orders. The last opposite candle before an impulse (body >= 1.5 ATR that closes beyond the last 10 candles). Strength = average of the volume and displacement percentiles over the last 100 candles (a rank, not a probability). Mitigated = a later close came back into the zone. Same rules as modules/own_orderflow.py.","وصفي بس، مش إشارة تداول: مفيش دخول ولا حجم ولا أوامر. آخر شمعة عكسية قبل اندفاع (جسم >= 1.5 ATR وقفل برا آخر 10 شموع). القوة = متوسط ترتيب الفوليوم والاندفاع في آخر 100 شمعة (ترتيب مش احتمال). اتعالج = إغلاق لاحق رجع جوا المنطقة. نفس قواعد modules/own_orderflow.py."), get:() => ch().oobOn, set:v => { ch().oobOn = v; this.state.oob = v; ch().draw && ch().draw(); }},
+      {id:"olv", label:Lg("Nearest level above / below (distance in ATR)","أقرب مستوى فوق / تحت (المسافة بالـ ATR)"), tip:Lg("Descriptive only, NOT a trade signal: no entry, no size, no orders. From the edges of the order blocks that are not mitigated and the POC of the own profile: the closest level at least 0.5 ATR above and below the last close, with its distance in ATR.","وصفي بس، مش إشارة تداول: مفيش دخول ولا حجم ولا أوامر. من أطراف الأوردر بلوكس اللي متعالجتش والـ POC بتاع البروفايل الخاص: أقرب مستوى على بعد 0.5 ATR على الأقل فوق وتحت آخر إغلاق، ومسافته بالـ ATR."), get:() => ch().olvOn, set:v => { ch().olvOn = v; this.state.olv = v; ch().draw && ch().draw(); }},
+      {id:"ovp", label:Lg("Own volume profile from live prints (POC, big bins)","بروفايل فوليوم خاص من الصفقات اللايف (POC، المستويات الكبيرة)"), tip:Lg("Descriptive only, NOT a trade signal: no entry, no size, no orders. Executed volume and delta per price bin (bin = ATR / 10) from the prints this chart received live; POC = the busiest bin; big = 3x the median bin. Empty until live prints arrive.","وصفي بس، مش إشارة تداول: مفيش دخول ولا حجم ولا أوامر. الفوليوم المنفذ والدلتا لكل مستوى سعر (المستوى = ATR / 10) من الصفقات اللي الشارت استلمها لايف؛ POC = أكتر مستوى؛ كبير = 3 أضعاف الوسيط. فاضي لحد ما توصل صفقات لايف."), get:() => ch().ovpOn, set:v => { ch().ovpOn = v; this.state.ovp = v; ch().draw && ch().draw(); }},
+      {id:"oab", label:Lg("Own absorption marks (share of window volume)","علامات امتصاص خاصة (نسبة من فوليوم الدقيقة)"), tip:Lg("Descriptive only, NOT a trade signal: no entry, no size, no orders. 60-second windows with 4+ prints, a range <= 0.05 % and one price level >= 3x the median level. The % is that level's share of the window volume, not a win rate; the colour is only a candidate reading (grey = unclear).","وصفي بس، مش إشارة تداول: مفيش دخول ولا حجم ولا أوامر. نوافذ 60 ثانية فيها 4 صفقات أو أكتر، مدى <= 0.05 % ومستوى سعر واحد >= 3 أضعاف الوسيط. النسبة = حصة المستوى من فوليوم النافذة مش نسبة نجاح؛ اللون قراءة محتملة بس (رمادي = مش واضح)."), get:() => ch().oabOn, set:v => { ch().oabOn = v; this.state.oab = v; ch().draw && ch().draw(); }},
+      {id:"stratb", label:Lg("Strategy setup boxes (lab trades with R)","صناديق صفقات الاستراتيجيات (صفقات المعمل بالـ R)"), tip:Lg("Off by default (owner 2026-12-05: too many boxes covered the chart). Each lab strategy's past setups on this symbol / timeframe: box = target zone, faint red = stop, label = result in R. Click a label to hide that strategy.","مقفولة افتراضياً (المالك 2026-12-05: الصناديق كانت كتير ومغطية الشارت). صفقات كل استراتيجية من المعمل على العملة والفريم ده: الصندوق = الهدف، الأحمر الخفيف = الستوب، والرقم = النتيجة بالـ R. دوس على اسمها عشان تخفيها."), get:() => ch().stratOn === true, set:v => { ch().stratOn = v; this.state.stratB = v; ch().draw && ch().draw(); }},
       {id:"bpr", label:Lg("BPR — Balanced Price Range (opposite FVGs overlapping)","BPR — منطقة سعر متوازنة (فجوتين FVG عكس بعض متقاطعين)"), get:() => ch().bprOn, set:v => { ch().bprOn = v; this.state.bpr = v; }, sty:"bpr",
         params:[PB("ifvg", Lg("Also IFVG-BPR (two inverted gaps facing each other)","كمان IFVG-BPR (فجوتين اتعكسوا قصاد بعض)")), PS("mode", Lg("Entry","الدخول"), [["edge", Lg("Zone edge","طرف المنطقة")], ["ce", Lg("Middle (CE)","النص (CE)")]]),
           PS("min", Lg("Lowest grade in the ready table","أقل تقييم في جدول الجاهز"), [["A+","A+"], ["A","A"], ["B","B"], ["C","C"]]), PB("tbl", Lg("Ready-trades table (with the higher timeframe)","جدول الصفقات الجاهزة (مع الفريم الأكبر)"))]},
@@ -6126,8 +6352,8 @@ class Panel {
         ["ma","trend",0,"Moving averages (MA) · SMA / EMA / WMA, up to 7","المتوسطات المتحركة (MA) · SMA / EMA / WMA حتى 7"], ["vwap","trend",0,"VWAP","VWAP"], ["mt5","trend",0,"MT5 pack (MT5) · MA ribbon + SAR + fractals","حزمة MT5 (MT5) · ريبون MA + SAR + فراكتال"],
         ["don","trend",0,"Donchian ensemble (DON)","قنوات Donchian المجمّعة (DON)"], ["psar","trend",0,"Parabolic SAR (PSAR)","بارابوليك SAR (PSAR)"], ["ich","trend",0,"Ichimoku cloud (ICH)","سحابة إيشيموكو (ICH)"], ["kel","trend",0,"Keltner channel (KEL)","قناة كيلتنر (KEL)"], ["sup","trend",0,"Supertrend (SUP)","سوبرترند (SUP)"], ["lv","trend",0,"Open levels 4H / D / W / M (LV)","مستويات الفتح 4س / يوم / أسبوع / شهر (LV)"],
         ["ll","trend",0,"MTF Liquidity Levels & Targets · XPIX (LL)","مستويات سيولة وأهداف متعددة الفريمات · XPIX (LL)"], ["llt","trend",1,"Targets table (LLT)","جدول الأهداف (LLT)"],
-        ["palert","struct",0,"Pattern alert · blinking light (ALERT)","تنبيه الأنماط · لمبة بتنور (ALERT)"], ["s26","struct",0,"2.6 strategy · position boxes (2.6)","استراتيجية 2.6 · صناديق الصفقات (2.6)"], ["msb","struct",0,"Market Structure Break · OB · BB (MSB)","كسر هيكل السوق · OB · BB (MSB)"], ["bpr","struct",0,"BPR · Balanced Price Range · two opposite FVGs overlapping (BPR)","BPR · منطقة سعر متوازنة · فجوتين FVG عكس بعض متقاطعين (BPR)"], ["ew","struct",0,"Elliott waves (EW) · auto 1-2-3-4-5 / A-B-C","موجات إليوت (EW) · تلقائي 1-2-3-4-5 / A-B-C"], ["ewsc","struct",1,"Elliott scenarios table · primary / alternate / complex (E)","جدول سيناريوهات إليوت · أساسي / بديل / مركب (E)"], ["ewhs","struct",1,"Elliott: all shapes in the history · impulse, diagonals, zigzag, flats, triangles, W-X-Y (H)","إليوت: كل الأشكال في التاريخ · دافعة، دياجونال، زيجزاج، فلات، مثلثات، W-X-Y (H)"], ["ewfr","struct",1,"Elliott frames table 1Y..1m (F)","جدول فريمات إليوت من سنة لدقيقة (F)"], ["ote","struct",1,"OTE waiting zone (OTE)","منطقة انتظار OTE (OTE)"],
-        ["harm","struct",0,"Harmonic patterns (HARM)","الأنماط التوافقية (HARM)"], ["cp","struct",0,"Chart patterns · H&S, double / triple top, wedges, triangles, flags, cup, diamond, island (CP)","شارت باترنز · رأس وكتفين، قمة مزدوجة / ثلاثية، وتد، مثلثات، أعلام، كوب، ماسي، جزيرة (CP)"], ["cdl","struct",0,"Candlestick patterns · 40 kinds (CDL)","أنماط الشموع · 40 نوع (CDL)"], ["cdlN","struct",1,"Candles: also neutral ones (doji, inside / outside bar)","الشموع: وكمان المحايدة (دوجي، داخلية / خارجية)"], ["afib","struct",0,"Auto Fibonacci + confluence zones (AFIB)","فيبوناتشي تلقائي + مناطق التلاقي (AFIB)"], ["smt","struct",0,"SMT divergence with a correlated market (SMT)","دايفرجنس SMT مع سوق مرتبط (SMT)"],
+        ["palert","struct",0,"Pattern alert · blinking light (ALERT)","تنبيه الأنماط · لمبة بتنور (ALERT)"], ["s26","struct",0,"2.6 strategy · reversal / trade boxes (S26)","استراتيجية 2.6 · صناديق الانعكاس / الصفقات (S26)"], ["msb","struct",0,"Market Structure Break · OB · BB (MSB)","كسر هيكل السوق · OB · BB (MSB)"], ["stratb","struct",0,"Strategy setup boxes · lab trades with R, off by default (STRAT)","صناديق صفقات الاستراتيجيات · صفقات المعمل بالـ R، مقفولة افتراضياً (STRAT)"], ["bpr","struct",0,"BPR · Balanced Price Range · two opposite FVGs overlapping (BPR)","BPR · منطقة سعر متوازنة · فجوتين FVG عكس بعض متقاطعين (BPR)"], ["ew","struct",0,"Elliott waves (EW) · auto 1-2-3-4-5 / A-B-C","موجات إليوت (EW) · تلقائي 1-2-3-4-5 / A-B-C"], ["ewsc","struct",1,"Elliott scenarios table · primary / alternate / complex (EWS)","جدول سيناريوهات إليوت · أساسي / بديل / مركب (EWS)"], ["ewhs","struct",1,"Elliott: all shapes in the history · impulse, diagonals, zigzag, flats, triangles, W-X-Y (EWH)","إليوت: كل الأشكال في التاريخ · دافعة، دياجونال، زيجزاج، فلات، مثلثات، W-X-Y (EWH)"], ["ewfr","struct",1,"Elliott frames table 1Y..1m (EWF)","جدول فريمات إليوت من سنة لدقيقة (EWF)"], ["ote","struct",1,"OTE waiting zone (OTE)","منطقة انتظار OTE (OTE)"],
+        ["harm","struct",0,"Harmonic patterns (HARM)","الأنماط التوافقية (HARM)"], ["cp","struct",0,"Chart patterns · H&S, double / triple top, wedges, triangles, flags, cup, diamond, island (CP)","شارت باترنز · رأس وكتفين، قمة مزدوجة / ثلاثية، وتد، مثلثات، أعلام، كوب، ماسي، جزيرة (CP)"], ["cdl","struct",0,"Candlestick patterns · 40 kinds (CDL)","أنماط الشموع · 40 نوع (CDL)"], ["cdlN","struct",1,"Candles: also neutral ones, doji, inside / outside bar (CDLN)","الشموع: وكمان المحايدة، دوجي، داخلية / خارجية (CDLN)"], ["afib","struct",0,"Auto Fibonacci + confluence zones (AFIB)","فيبوناتشي تلقائي + مناطق التلاقي (AFIB)"], ["smt","struct",0,"SMT divergence with a correlated market (SMT)","دايفرجنس SMT مع سوق مرتبط (SMT)"],
         ["gann","struct",0,"Gann: price angles, time levels, star (GANN)","جان: زوايا السعر، مستويات الزمن، النجمة (GANN)"], ["astro","struct",1,"Gann astro: moon, aspects, planetary lines (ASTRO) · optional","جان الفلكي: القمر، الزوايا، خطوط الكواكب (ASTRO) · اختياري"],
         ["x77","sess",0,"X77 schools · live setups by school (X77)","X77 المدارس · السيتابات الحية بالمدرسة (X77)"], ["sig","sess",0,"Signals: Elliott · OB · FVG · trade plan (SIG)","الإشارات: إليوت · OB · FVG · خطة الصفقة (SIG)"], ["mk","sess",1,"Scanner plan badge · SELL / BUY + targets (MK) - same plan as SIG, not order flow","شارة خطة السكانر · SELL / BUY + الأهداف (MK) - نفس خطة SIG، مش أوردر فلو"], ["sbox","sess",1,"Trade box: setup as a box, not lines (SBOX)","صندوق الصفقة بدل الخطوط (SBOX)"],
         ["kz","sess",0,"Sessions & Kill Zones (KZ)","الجلسات وكيل زونز (KZ)"], ["kzs","sess",1,"Kill Zone Sniper · JOAT style (KZS)","كيل زون سنايبر · JOAT (KZS)"],
@@ -6136,6 +6362,7 @@ class Panel {
         ["dcol","flow",0,"Order-flow column · heat map + bubbles (DCOL)","عمود الأوردر فلو · هيت ماب + فقاعات (DCOL)"], ["cwide","flow",1,"WIDE map · the whole book + support / resistance lines (WIDE)","خريطة واسعة · الدفتر كله + خطوط الدعم والمقاومة (WIDE)"],
         ["cown","flow",1,"OWN price scale · wheel = time, Shift + wheel = range (OWN)","مقياس سعر خاص · العجلة = زمن، Shift + العجلة = المدى (OWN)"], ["ofg","flow",1,"Gauge · buy / sell pressure (GAUGE)","مقياس ضغط الشراء والبيع (GAUGE)"],
         ["ofs","flow",1,"Card · lights, OI, setups (CARD)","كارت · الإشارات، OI، الأفكار (CARD)"], ["read","flow",1,"Flow reading · what book + tape + limits did (READ)","قراءة الأوردر فلو · اللي عمله الدفتر والشريط والليمت (READ)"],
+        ["oob","flow",0,"Own order blocks (strength %, mitigated or not) (OOB)","أوردر بلوكس خاصة (القوة %، اتعالجت ولا لأ) (OOB)"], ["olv","flow",0,"Nearest level above / below (distance in ATR) (OLV)","أقرب مستوى فوق / تحت (المسافة بالـ ATR) (OLV)"], ["ovp","flow",0,"Own volume profile from live prints (POC, big bins) (OVP)","بروفايل فوليوم خاص من الصفقات اللايف (POC، المستويات الكبيرة) (OVP)"], ["oab","flow",0,"Own absorption marks (share of window volume) (OAB)","علامات امتصاص خاصة (نسبة من فوليوم الدقيقة) (OAB)"],
         ["bub","flow",0,"Bubbles · big prints (BUB)","الفقاعات · الصفقات الكبيرة (BUB)"], ["dot","flow",0,"Sweep ◆ / absorption ⊗ dots (DOT)","نقاط السحب ◆ / الامتصاص ⊗ (DOT)"], ["dom","flow",0,"Depth heat-map (DOM)","هيت ماب العمق (DOM)"],
         ["dot3","flow",0,"Depth of Trade · bubbles + DOM + dots + BUY/SELL (DOT3)","عمق الصفقة · فقاعات + DOM + نقاط + شراء/بيع (DOT3)"],
         ["flow","flow",0,"Order-flow lines · classic absorb / sweep (FLOW)","خطوط الأوردر فلو · امتصاص / سحب كلاسيك (FLOW)"], ["sync","flow",0,"Order-flow sync · book + tape + limits (SYNC)","تزامن الأوردر فلو · الدفتر + الصفقات + الليمت (SYNC)"],
@@ -6285,12 +6512,12 @@ class Panel {
     this.updEl.textContent = (src === "ws" ? "● WS " : "● ") + hms(Date.now());
   }
   liveTick(row){
-    const ch = this.chart; if (!ch.data.length) return;
-    const last = ch.data[ch.data.length-1];
+    const ch = this.chart, D = ch.liveData(); if (!D.length) return;   // replay on: live candles go to the hidden full series, the view stays where the user stepped
+    const last = D[D.length-1];
     const st = (TFSEC[this.state.tf] || 60)*1000;
     if (row.t > last.t + 2*st){ this.liveGap(); return; }   // the chart holds old candles (saved / stale) and the live candle is far after them: reload, never stitch across the hole
-    if (row.t === last.t) Object.assign(last, row); else if (row.t > last.t) ch.data.push(row); else return;
-    ch.calcEma(); ch.drawSoon(); this.showPx(row.c, "ws");
+    if (row.t === last.t) Object.assign(last, row); else if (row.t > last.t) D.push(row); else return;
+    if (!ch.rp){ ch.calcEma(); ch.drawSoon(); } this.showPx(row.c, "ws");
   }
   liveGap(){ const now = Date.now(); this._lgAt = (this._lgAt || []).filter(x => now - x < 600000); if (this._lgAt.length >= 3) return; this._lgAt.push(now);
     CandleCache.drop(this.state.sym, this.state.tf); this.chart.data = []; this.msg.textContent = T("loading"); this.chart.draw(); this.kick && this.kick(); }
@@ -6370,9 +6597,9 @@ class Panel {
         const ch = this.chart, doApply = !(firstB && hist && ch.data.length);
         (p.rows || []).slice().sort((a,b) => a.t-b.t).forEach(r => {
           if (seen.has(r.id)) return; seen.add(r.id); if (!doApply) return;
-          const b = Math.floor(r.t/(sec*1000))*sec*1000, last = ch.data[ch.data.length-1];
+          const D = ch.liveData(), b = Math.floor(r.t/(sec*1000))*sec*1000, last = D[D.length-1];
           if (last && b === last.t){ last.h = Math.max(last.h, r.p); last.l = Math.min(last.l, r.p); last.c = r.p; last.v += r.q; }
-          else if (!last || b > last.t) ch.data.push({t:b, o:r.p, h:r.p, l:r.p, c:r.p, v:r.q});
+          else if (!last || b > last.t) D.push({t:b, o:r.p, h:r.p, l:r.p, c:r.p, v:r.q});
         });
         firstB = false; if (ch.data.length){ ch.calcEma(); if (ch.data.length < 3) ch.fit(); else if (!ch.r) { if (!ch.restoreView()) ch.fit(); else ch.draw(); } else ch.draw(); this.showPx(ch.data[ch.data.length-1].c, "rest"); }
       }));
@@ -6399,10 +6626,10 @@ class Panel {
     }));
     this.wsUnsubs.push(WSX.sub("public", {channel:"tickers", instId:sym}, data => {
       if (tok !== this.tok || !this.chart.data.length) return;
-      const px = +data[0].last, ch = this.chart, last = ch.data[ch.data.length-1];
+      const px = +data[0].last, ch = this.chart, D = ch.liveData(), last = D[D.length-1];
       if (!(px > 0)) return;
       if (Date.now() - last.t > 3*(TFSEC[tf] || 60)*1000 + 60000){ this.showPx(px, "ws"); return; }   // the last candle is old (saved / not refreshed): the live price must not be painted onto it (it drew a 60k -> 51.9k wick on BTC, owner 2026-12-04)
-      last.c = px; last.h = Math.max(last.h, px); last.l = Math.min(last.l, px); ch.calcEma(); ch.drawSoon(); this.showPx(px, "ws");
+      last.c = px; last.h = Math.max(last.h, px); last.l = Math.min(last.l, px); if (!ch.rp){ ch.calcEma(); ch.drawSoon(); } this.showPx(px, "ws");
     }));
     this.unwatch = () => { (this.wsUnsubs||[]).forEach(u => u()); this.wsUnsubs = []; };
     if (subMin){ this.unwatch = () => { (this.wsUnsubs||[]).forEach(u => u()); this.wsUnsubs = []; }; return; }
@@ -6474,7 +6701,7 @@ class Panel {
       if (tok === this.tok){
         const rows = this.parseC(d);
         if (!rows.length) this.noMore = true;
-        else { const ch = this.chart; ch.r += rows.length; ch.setData(rows.concat(ch.data), false); }
+        else { const ch = this.chart; if (ch.rp) ch.rp.n += rows.length; ch.r += rows.length; ch.setData(rows.concat(ch.liveData()), false); if (ch.rp) ch.rpView(); }
       }
     } catch(e){ this.noMore = true; }
     this.loadingMore = false;
@@ -8146,17 +8373,23 @@ Ws.defaults = () => {
 Ws.builtinStandard = () => {
   // fill the VISIBLE area (the frame can be taller than the screen; a fixed 960 px grid sat in the middle of it). Ws.viewRect() = the visible part of the frame
   const vis = (() => { try { return Ws.viewRect().h; } catch(e){ return 0; } })(), W = Math.max(600, Ws.el.clientWidth || 1200), H = Math.max(400, Math.min((Ws.el.clientHeight || 700), vis || 700) - 8), r = v => Math.round(v), g = 6, GOLD = "HL:xyz:GOLD", S0 = SYMS.includes(GOLD) ? GOLD : SYMS[0];
-  const lw = r(W*0.12), chW = r(W*0.58), cw = r((chW - g)/2), x1 = lw + g, x2 = x1 + cw + g, rx = x1 + chW + g, rw = W - rx, pw = r((rw - 2*g)/3), ch = r((H - g)/2), y2 = ch + g;
-  const OF = {dcol:true, dom:true, bub:true}, E = {9:true, 21:true, 50:false};   // order-flow column + bubbles + book layer on (no Auto-Center since 2026-11-09: it re-centred the chart on every live tick)
+  // A layout: keep symbols on the left, give the four charts a more compact 44% lane,
+  // and reserve a full-height 18% Setup Card lane for the explanation + clear BUY/SELL direction.
+  // DOM stays on the upper-right; Limits and Tape share the lower-right row.
+  const lw = r(W*0.12), chW = r(W*0.44), setupW = r(W*0.18), cw = r((chW - g)/2),
+    x1 = lw + g, x2 = x1 + cw + g, setupX = x1 + chW + g, rx = setupX + setupW + g,
+    rw = Math.max(160, W - rx), half = r((rw - g)/2), ch = r((H - g)/2), y2 = ch + g;
+  const OF = {dcol:true, dom:true, bub:true}, E = {9:true, 21:true, 50:false};   // order-flow column + bubbles + book layer on (no Auto-Center)
   return [
     ["watch", {x:0, y:0, w:lw, h:H}, {group:1}],
     ["chart", {x:x1, y:0, w:cw, h:ch}, Object.assign({sym:S0, group:1, tf:"5m", ema:E}, OF)],
     ["chart", {x:x2, y:0, w:cw, h:ch}, Object.assign({sym:S0, group:1, tf:"15m", ema:E}, OF)],
     ["chart", {x:x1, y:y2, w:cw, h:H - y2}, Object.assign({sym:S0, group:1, tf:"4H", ema:E}, OF)],
     ["chart", {x:x2, y:y2, w:cw, h:H - y2}, Object.assign({sym:S0, group:1, tf:"1D", ema:E}, OF)],
-    ["dom", {x:rx, y:0, w:pw, h:H}, {sym:S0, group:1}],
-    ["limits", {x:rx + pw + g, y:0, w:pw, h:H}, {sym:S0, group:1}],
-    ["tape", {x:rx + 2*(pw + g), y:0, w:rw - 2*(pw + g), h:H}, {sym:S0, group:1}],
+    ["setup", {x:setupX, y:0, w:setupW, h:H}, {group:1}],
+    ["dom", {x:rx, y:0, w:rw, h:ch}, {sym:S0, group:1}],
+    ["limits", {x:rx, y:y2, w:half, h:H - y2}, {sym:S0, group:1}],
+    ["tape", {x:rx + half + g, y:y2, w:rw - half - g, h:H - y2}, {sym:S0, group:1}],
   ]; };
 Ws.defaultsSolo = () => { const W = Math.max(400, Ws.el.clientWidth || 1100), H = Math.max(300, (Ws.el.clientHeight || 620) - 4), S0 = SYMS[0];
   return [["chart", {x:0, y:0, w:W, h:H}, {sym:S0, group:1, tf:"1H", ema:{9:true, 21:true, 50:false}}]]; };   // chart-only widget (RSI page tab): one chart, full size; drag / resize / indicators work as in the Workspace
@@ -8176,6 +8409,29 @@ Ws.defaultsMobile = () => {
     ["scanner", {x:x2,y:top+10,w:dw+10+tw,h:H-top-10}, {}],
   ].map(([t,rc,st]) => [t, Object.assign({}, rc, {y:rc.y+oy}), st]));
 };
+// Unified "why" card (owner 2026-11-20): ONE renderer for every desk / school card.
+// Shape: title, verdict, grade, FOR list, AGAINST list, entry, stop, targets, R:R, evidence (n, t), horizon, source, note.
+// Missing parts are shown as "-" or "not measured" (never invented). Pure function: no DOM access, no state.
+function whyCardFmt(v){ if (v == null || v === "" || (typeof v === "number" && !isFinite(v))) return "-"; if (typeof v === "number") return v >= 1000 ? v.toLocaleString("en-US", {maximumFractionDigits: 0}) : v.toPrecision(5).replace(/\.?0+$/, ""); return esc(v); }
+function whyCard(c, ar){
+  c = c || {};
+  const list = a => { const xs = Array.isArray(a) ? a : (a ? [a] : []); if (!xs.length) return ""; return "<ul>" + xs.slice(0, 8).map(x => `<li>${esc(typeof x === "object" && x ? (x.text || x.label || JSON.stringify(x)) : x)}</li>`).join("") + "</ul>"; };
+  const has = a => Array.isArray(a) ? a.length > 0 : !!a;
+  const px = a => Array.isArray(a) ? a.map(whyCardFmt).join(" / ") : whyCardFmt(a);
+  const ev = c.evidence && typeof c.evidence === "object" ? `n=${whyCardFmt(c.evidence.n)} · t=${whyCardFmt(c.evidence.t)}` : (ar ? "الدليل: مش متقاس لسه" : "evidence: not measured yet");
+  const lbl = (en, arTxt) => ar ? arTxt : en;
+  const color = (c.color) || "#2ea043";
+  return `<div class="cd" style="--vc:${color}">`
+    + `<div class="hd"><b>${esc(c.title || "")}</b>`
+    + (c.verdict ? `<span class="vb">${esc(c.verdict)}</span>` : "")
+    + (c.grade != null && c.grade !== "" ? `<span class="mut">${lbl("grade", "درجة")}: ${whyCardFmt(c.grade)}</span>` : "") + `</div>`
+    + `<div>${lbl("Entry", "دخول")}: ${px(c.entry)} | ${lbl("Stop", "وقف")}: ${whyCardFmt(c.stop)} | ${lbl("Targets", "أهداف")}: ${px(c.targets)}${c.rr != null ? ` | R:R ${whyCardFmt(c.rr)}` : ""}</div>`
+    + (has(c.forList) ? `<div class="mut">${lbl("For", "مع")}</div>${list(c.forList)}` : "")
+    + (has(c.againstList) ? `<div class="mut">${lbl("Against", "ضد")}</div>${list(c.againstList)}` : "")
+    + `<div class="mut">${esc(ev)}${c.horizon ? " · " + esc(c.horizon) : ""}${c.source ? " · " + esc(c.source) : ""}</div>`
+    + (c.note ? `<div class="mut">${esc(c.note)}</div>` : "")
+    + `</div>`;
+}
 /* ---- TRADE CLASSES (owner 2026-11-06): trades sorted by style (Scalp / Day / Swing / Position), each style with its own
    timeframe stack (Elder triple screen: bias -> setup -> entry, same stacks as the Technical Office playbook, modules/office_kpi.py).
    Engine "S/R bounce": price at a support / resistance zone (pivot clusters with >= 2 touches, same as SR.compute) -> a bounce trade
@@ -8898,10 +9154,12 @@ Panel.prototype.build_spot = function(){
   function build(){
     const A = S.asset; let h = "";
     if (S.view === "ideas"){
-      const L = ideas.filter(i => (!A || i.asset === A) && (!S.cls || clsOf(i.asset) === S.cls));
-      h = L.length ? L.map(i => `<div class="cd" style="--vc:${i.kind === "avoid" ? "#f85149" : "#2ea043"}"><div class="hd"><b>${esc(i.name || i.asset)}</b><span class="vb">${esc(i.title || i.kind || "")}</span><span class="mut">${esc(i.conf || "")}</span></div>`
-        + `<div>${ar ? "دخول" : "Entry"}: ${tg(i.entry)} | ${ar ? "وقف" : "Stop"}: ${fp(i.stop)} | ${ar ? "أهداف" : "Targets"}: ${tg(i.targets)} | R:R ${fp(i.rr)}</div>`
-        + list(i.pros || i.why) + list(i.cons || i.against) + "</div>").join("")
+      const L = ideas.filter(i => (!A || i.asset === A) && (!S.cls || clsOf(i.asset) === S.cls) && (S.hz === "all" || i.hz === S.hz));
+      h = L.length ? L.map(i => whyCard({
+          title: (i.name || i.asset) + " - " + (i.title || i.kind || ""), verdict: i.kind === "avoid" ? (ar ? "تجنّب / خد ربح" : "avoid / take profit") : (ar ? "فكرة شراء سبوت" : "spot long idea"),
+          grade: i.conf, rr: i.rr, entry: i.entry, stop: i.stop, targets: i.targets, forList: i.pros || i.why, againstList: i.cons || i.against,
+          evidence: null, horizon: i.horizon, source: ar ? "ديسك السبوت" : "Spot desk", note: i.alt }, ar))
+        .join("")
         : `<div class="mut">${ar ? "مفيش أفكار للسوق ده دلوقتي (الديسك بيقول كده بصراحة)" : "No ideas for this market right now (the desk says so openly)"}</div>`;
     } else if (S.view === "brain"){
       const B = brains.filter(b => (!A || b.asset === A) && (!S.cls || clsOf(b.asset) === S.cls));
@@ -8999,7 +9257,7 @@ CandleChart.prototype.paintX77 = function(c, py, PR){
    CFG.radar = {cols, h, items:[{sym, tf, tag, info, pts:[{label, dir, kind, ind, lines}]}]} comes from main.py (render_chart_scanner).
    Under every chart: numbered points = what the scanner found on it. A click switches it on the chart: kind "ind" = one item of the
    indicators menu (Elliott, harmonic, MSB ...), "lines" = the chart pattern's own lines (modules/patterns.py), "sr" = the S/R button,
-   "info" = shown only. The first point opens by itself. ▾ opens the explanation under the chart, over the chart below it only.
+   "info" = shown only. Nothing opens by itself (owner 2026-12-05). ▾ opens the explanation under the chart, over the chart below it only.
    Saved layout: LS = "ai_ws_radar" (never the Workspace one); a chart keeps its indicator choices while its symbol stays in the grid.
    Nothing here places an order. ---- */
 const RadarMode = {
@@ -9118,11 +9376,11 @@ const RadarMode = {
       box = el("div", "rdinfo", it.info || esc(Lg("No explanation for this chart yet.", "مفيش شرح للشارت ده لسه.")));
       const r = p.rect; box.style.cssText = "left:" + r.x + "px;top:" + (r.y + r.h) + "px;width:" + r.w + "px;max-height:" + Math.max(160, r.h - 4) + "px";
       box.style.zIndex = ++Ws.z + 1000; Ws.el.append(box); more.textContent = "▴"; };
-    // the chart needs a moment to load its candles (and the indicators menu); then mark what is on and open the first point
+    // the chart needs a moment to load its candles (and the indicators menu); then mark what is on (nothing opens by itself)
     let tries = 0; const sync = () => { if (!p.chart || !p.chart.data.length){ if (++tries < 40) setTimeout(sync, 500); return; }
       this.applyAll(p); if (store.get(this.cleanKey(), false)){ p.chart.sidesOff = true; p.chart.draw(); }
       btns.forEach((b, i) => b.classList.toggle("on", this.isOn(p, pts[i])));
-      const first = store.get(this.cleanKey(), false) ? -1 : pts.findIndex(x => x.kind !== "info"); if (first >= 0 && !btns[first].classList.contains("on")){ this.toggle(p, pts[first], true); btns[first].classList.add("on"); } };   // the main find (point 1) always opens
+    };   // owner 2026-12-05: no point opens by itself any more (point 1 drew many boxes over the chart); click a point to show it
     setTimeout(sync, 300);
   },
 };
@@ -9793,8 +10051,8 @@ function buildBar(){
   const sel = el("select"); sel.append(Object.assign(el("option"), {textContent:T("add"), value:""}));
   WGROUPS().map(([g, , ts]) => [g, ts])
     .forEach(([g, ts]) => { const og_ = Object.assign(el("optgroup"), {label:g}); ts.forEach(t => og_.append(Object.assign(el("option"), {textContent:T(t), value:t}))); sel.append(og_); });
-  const og = Object.assign(el("optgroup"), {label: lang === "ar" ? "التخطيط" : "Layout"}); [["@std",Lg("Standard: 4 charts + order flow","الستاندر: ٤ شارتس + أوردر فلو")],["@save",Lg("Save current layout as my standard","احفظ التخطيط الحالي كستاندر بتاعي")],["@trading",T("trading")],["@blank",T("blank")]].forEach(([v,t]) => og.append(Object.assign(el("option"), {textContent:t, value:v}))); sel.append(og);
-  sel.onchange = () => { const v = sel.value; if (v === "@trading" || v === "@std"){ Ws.clear(); Ws.build(Ws.defaults()); Ws.save(); } else if (v === "@save"){ try { store.set(LS+"_std", { v:7, panels: Ws.panels.map(p => ({type:p.type, rect: p.max && p.prev ? p.prev : p.rect, state:p.state})) }); alert(Lg("Saved: this layout is now your standard (it opens first, and \"Standard\" restores it).", "اتحفظ: التخطيط ده بقى الستاندر بتاعك (بيفتح أول حاجة، و«الستاندر» بيرجّعه).")); } catch(e){} } else if (v === "@blank"){ Ws.clear(); Ws.save(); } else if (v) Ws.add(v); sel.value = ""; };
+  const og = Object.assign(el("optgroup"), {label: lang === "ar" ? "التخطيط" : "Layout"}); [["@a",Lg("A: charts + explanation","A: شارتات + شرح")],["@std",Lg("Standard: my saved layout","الستاندر: تخطيطي المحفوظ")],["@save",Lg("Save current layout as my standard","احفظ التخطيط الحالي كستاندر بتاعي")],["@trading",T("trading")],["@blank",T("blank")]].forEach(([v,t]) => og.append(Object.assign(el("option"), {textContent:t, value:v}))); sel.append(og);
+  sel.onchange = () => { const v = sel.value; if (v === "@a"){ Ws.clear(); Ws.build(Ws.builtinStandard()); Ws.save(); } else if (v === "@trading" || v === "@std"){ Ws.clear(); Ws.build(Ws.defaults()); Ws.save(); } else if (v === "@save"){ try { store.set(LS+"_std", { v:7, panels: Ws.panels.map(p => ({type:p.type, rect: p.max && p.prev ? p.prev : p.rect, state:p.state})) }); alert(Lg("Saved: this layout is now your standard (it opens first, and \"Standard\" restores it).", "اتحفظ: التخطيط ده بقى الستاندر بتاعك (بيفتح أول حاجة، و«الستاندر» بيرجّعه).")); } catch(e){} } else if (v === "@blank"){ Ws.clear(); Ws.save(); } else if (v) Ws.add(v); sel.value = ""; };
   const ub = el("button", null, "↶"), rb = el("button", null, "↷"); ub.id = "undoB"; rb.id = "redoB"; ub.onclick = () => Ws.undo(); rb.onclick = () => Ws.redo(); ub.style.cssText = rb.style.cssText = "padding:2px 8px;font-size:14px";
   const zKey = LS+"_us_"+(CFG.ui || "classic"), zDef = {lux:1.06, hud:1.04}[CFG.ui] || 1, zSet = v => { v = Math.max(.5, Math.min(1.4, Math.round(v*100)/100)); document.documentElement.style.setProperty("--us", v); CHART_S = Math.max(.5, Math.min(1.4, v/zDef)); store.set(zKey, v); zLbl.textContent = Math.round(v*100)+"%"; setTimeout(() => { try { Ws.panels.forEach(p => p.chart && (p.chart.resize ? p.chart.resize() : 0, p.chart.draw())); } catch(e){} }, 320); };
   const zm = el("button", null, "−"), zp = el("button", null, "+"), zLbl = el("span"); zm.title = Lg("Smaller interface","تصغير الواجهة"); zp.title = Lg("Bigger interface","تكبير الواجهة"); zLbl.style.cssText = "color:var(--mut);min-width:34px;text-align:center;cursor:pointer"; zLbl.title = Lg("Back to the theme's size","رجوع لحجم الثيم");

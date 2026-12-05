@@ -114,6 +114,22 @@
 - البوتات: معرفة وتذكير بس. مفيش ربط ولا تنفيذ. تذكير لبوت معين في وقت معين بتوقيت القاهرة. الـ research بيتحفظ كملف بخيار.
 - **اختبارات:** 15 مجموعة على بيانات وهمية، والـ AppTest بيعدّي. **مش متجربة على داتا حية.** الـ 5m موجود في الإعدادات بس مفيش استراتيجية بتستخدمه لسه.
 - 2026-12-04 (Claude): workspace_app.html size budget 1.40 MB -> 1.45 MB. Why: owner asked for the Elliott scenarios table (primary / alternate / complex), every Elliott shape in the history on the chart, and × to close the tables (21c EWSCEN block).
+- 2026-12-04 (Claude): workspace_app.html size budget 1.45 MB -> 1.50 MB, per-part budget 310 KB -> 320 KB. Why: owner asked for own order flow on the chart (4 indicators OOB / OLV / OVP / OAB + read-out panel, `modules/ws/21h_own_of.js`); file 1,463,245 bytes, `22_panels.js` 310,999 bytes. Splitting `22_panels.js` is still the better long-term fix.
+
+
+## 2026-11-15 — A: تعديلات شارت الـWorkspace
+- الحالة: **التنفيذ مكتمل على فرع مستقل، بانتظار مراجعة MR** — `team/workspace-chart-a-2026-11-15`.
+- النطاق المنفذ: تخطيط شارت الـWorkspace الرئيسي فقط؛ لم يتم تعديل TIA Workspace أو Order Flow أو Spot أو أي بند آخر.
+- التخطيط الجديد: Watchlist على الشمال (12%)؛ أربع شارتات مترابطة 5m / 15m / 4H / 1D في مساحة أصغر (44%)؛ Setup Card رأسي كامل لشرح الصفقة (18%)؛ DOM في أعلى اليمين وLimits + Time & Sales أسفلهما.
+- اتجاه الصفقة: تم إبراز BUY / SELL بسهم وشارة أكبر، بإطار وخلفية بلون الاتجاه، داخل Setup Card. الشارة تستند إلى اتجاه الـsetup الحالي ولا تنشئ إشارة جديدة.
+- التوافق: تم تحديث مصدر الجزء `modules/ws/24_flow_confluence_misc.js` ومصدر الشارة `modules/ws/14_journal_chain.js`، وإضافة اختيار صريح `A: charts + explanation` في قائمة Layout عبر `modules/ws/26_snap.js` حتى يستطيع صاحب التخطيط المحفوظ الوصول للتصميم الجديد دون الكتابة فوق تخطيطه الشخصي. تم تحديث الملف المولّد `modules/workspace_app.html` بالتغييرات نفسها.
+- الاختبارات: تم تحديث `tests/browser/standard_layout_mock.js` للتحقق من 9 panels، مواضع Watchlist / charts / Setup / DOM، واستعادة preset A. **لم يتم تشغيل Playwright أو `python3 scripts/build_workspace.py --check` في هذه البيئة**؛ لذلك لا تُسجّل الاختبارات كناجحة. Pipeline MR !76 رقم 638 بدأ تلقائيًا لكنه توقف قبل تنفيذ الـjobs بسبب `ci_quota_exceeded` (حد CI)، وليس نتيجة فشل اختبار كود. كما لم يتم اختبار الشارت على بيانات حية أو واجهة Render.
+- النتيجة: تغييرات الكود والاختبار والتوثيق مرفوعة على الفرع أعلاه؛ Draft MR منفصل إلى `main`. لا merge ولا deploy.
+
+## 2026-11-20 — [Claude — حساب Mohamed] المرحلة 3 (Replay) + أول تعديل مبني على النتايج — فرع `feat/trade-review-lab-card-2026-11-20`
+- **Replay للشارت (زي TradingView bar replay):** زرار ⏪ في شريط الشارت + ◀◀ ◀ ▶ ⏯ ▶▶ ✕ وتاريخ الشمعة. الشارت بيعرض الشموع لحد النقطة اللي اخترتها بس، فكل المؤشرات والإشارات والرسومات بتتحسب على الماضي فقط (نشوف الإشارة ظهرت إزاي وقتها). اللايف بيتحفظ في الخلفية ويرجع مع ✕. تحميل رمز/فريم جديد بيقفل الـreplay. تست `tests/test_chart_replay.py` (node). **مش متجرّب في متصفح حقيقي.**
+- **سطر جديد في قايمة التحقق في الـSetup Card: "موقع اليومي / 4س (مُختبر)":** ✗ لما الدخول ضد الترند اليومي من نص المدى (أسوأ حالة في الاختبار -0.25R)، ✓ مع الترند اليومي، ومعلومة "تصحيح 4س: الأقل خسارة". نفس تعريف الاختبار المسجّل مسبقًا؛ تست parity JS/Python على 60 حالة `tests/test_htf_arm_parity.py`. ده تحذير ومعلومة، مش فلتر بيمنع.
+- **المرحلة 4 (أول جزء): "المتشكك" في الـSetup Card** (منقول من orchestrator بتاع المكتب): حكم **READY / WATCH / SKIP**. SKIP لو في مانع صريح (خبر قوي خلال ساعة، أو ضد الترند اليومي من نص المدى)؛ WATCH لو في شكّين أو أكتر؛ ومعاه سطر **"ليه لأ / الشكوك"** بأسامي الأسباب، ومنها "كل مؤشرات السيت أب خسرانة بعد التكلفة في المعمل". قراءة مش إشارة. compile + parts sync ok؛ **مش متجرّب في متصفح.**
 - 2026-12-04 (Claude): workspace_app.html size budget 1.45 MB -> 1.50 MB. Why: owner asked for a blinking pattern-alert light in the chart corner that lists every school hit (Elliott, Gann, Harmonic, chart patterns, candles) and turns its indicator on (`modules/ws/21h_pat_alert.js`, ~6 KB). Current size 1,450,743 bytes.
 ## 2026-12-04 — تسليم نواة Order Flow المستقلة
 - المالك وجّه بالاستكمال والدمج على GitLab على الفرع `feature/own-orderflow-core`.

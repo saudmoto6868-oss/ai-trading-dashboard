@@ -44,7 +44,7 @@ class CandleChart {
     this.st = {vwap:{color:"#e6e6e6",w:1.2,dash:"6,3"},
       rsi:{color:"#b57cff",w:1.2,dash:"",len:14,ob:70,os:30,hp:18}, vol:{color:"#848e9c",w:1,dash:"",h:18,delta:1}, of:{hm:"book",hmm:"fix",hmBright:1,color:"#0ecb81",color2:"#f6465d",w:1,dash:"",min:1,dom:1,bsz:1,bop:1,sidec:1,sweepC:"#4aa3ff",absC:"#f0b90b",bigx:2.5, fpMode:"bidask", fpRow:1, fpImb:3, fpStk:3, fpMin:10, fpDiag:1, fpStack:1, fpNaked:1, fpDelta:1, fpAuc:1}, macd:{color:"#4aa3ff",color2:"#f0b90b",w:1.2,dash:"",fast:12,slow:26,sig:9,hp:18},
       zn:{color:"#f0e442",color2:"#8a94a3",w:1.4,dash:"",k:5,d:9,s:3,rl:14,sell:85,buy:15,hp:20}, bso:{color:"#4aa3ff",color2:"#f0b90b",w:1.2,dash:"",bb:20,dev:2,k:5,d:3,s:3,fast:12,slow:26,sig:9,hp:20}, rm:{color:"#b57cff",color2:"#f0b90b",w:1.3,dash:"",len:14,ma:8,m1:21,m2:30,m3:40,hi:92,lo:8,hp:18}, r2:{color:"#e6e600",color2:"#00e000",w:1.3,dash:"",len:2,fast:1000,slow:2,sig:2000,hp:20}, cvd:{color:"#4aa3ff",w:1.4,hp:18}, adx:{color:"#f0b90b",color2:"#0ecb81",w:1.3,dash:"",len:14,lvl:25,hp:18}, cci:{color:"#26c6da",w:1.3,dash:"",len:20,hp:18}, ewo:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",fast:5,slow:35,hp:18}, psar:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",step:.02,max:.2}, kel:{color:"#26c6da",w:1.1,dash:"",len:20,atr:10,mult:2}, ich:{color:"#2962ff",color2:"#b71c1c",w:1.1,dash:"",ten:9,kij:26,sb:52,sh:26}, sup:{color:"#0ecb81",color2:"#f6465d",w:1.6,dash:"",atr:10,mult:3},
-      pos26:{color:"#4f8fd8",color2:"#8a94a3",w:1.4,dash:"",ratio:2.6,sw:5,show:3,h1:1,h2:1,wait:80,tx:10,fa:.16,lbl:1,mtf:1,htfL:0,leg:0,path:0,hist:1,histN:8,ha:.08,bw:24,piv:1,pivL:1,meas:1,info:1,ipos:1,mtfT:1,str:1,trd:1,zn:0,arw:0},   // 2.6 position boxes (was s26 with green / red: new key so the calm colours apply to saved layouts too)
+      pos26:{mode:"box",bsw:3,half:.25,color:"#4f8fd8",color2:"#8a94a3",w:1.4,dash:"",ratio:2.6,sw:10,show:1,p:1,minAtr:3,h1:0,h2:0,wait:80,tx:10,fa:.16,lbl:1,mtf:1,htfL:0,leg:0,path:0,hist:1,histN:8,ha:.08,bw:24,piv:1,pivL:1,meas:1,info:1,ipos:1,mtfT:1,str:1,trd:1,zn:0,arw:0},   // 2.6 position boxes (was s26 with green / red: new key so the calm colours apply to saved layouts too)
       bpr:{ifvg:1,mode:"edge",min:"B",tbl:1}, msb:{color:"#0ecb81",color2:"#f6465d",w:2,dash:"",zl:9,zz:1,fib:0.237,tx:10,del:1,fa:0.3,obuF:"#0ecb81",obuB:"#0ecb81",obuT:"#0ecb81",obeF:"#f6465d",obeB:"#f6465d",obeT:"#f6465d",bbuF:"#0ecb81",bbuB:"#0ecb81",bbuT:"#0ecb81",bbeF:"#f6465d",bbeB:"#f6465d",bbeT:"#f6465d"}, gann:{color:"#26c6da",color2:"#f6465d",w:1,dash:"",v3:1,v4:1,v5:1,lcyc:"auto",mtf:"auto",mtfn:3,ctol:.35,ctolT:3,zsrc:"clusters",zw:2,htf:"auto",anc:"best",tq:"off",sqr:1,cbox:0,mode:"auto",src:"auto",start:0,spacing:0,tback:0,dir:"both",shape:4,calc:"avg",cycles:1,sec:1,lbl:1,ext:1,tlv:1,tsp:0,toff:0,tdate:"",star:0,starc:"#f0b90b",spts:8,fan:1,zone:1},liq:{color:"#f6465d",color2:"#0ecb81",w:1,dash:"",min:10000,size:1},astro:{color:"#f0b90b",color2:"#9aa4b2",w:1,dash:"",moon:1,mq:0,asp:1,p1:"jupiter",p2:"saturn",ahel:0,aset:"major",retro:1,rp:"mercury",pl:0,plp:"sun",plhel:0,scale:0,harm:4},sync:{color:"#0ecb81",color2:"#f6465d",w:1,dash:"",book:.15,tape:.2,lim:1,win:60,rr:1.5,cool:3,exp:60},vp:{v:3,mode:"vd",range:"vis",rowpx:3,wpct:10,lbl:0,book:1,walls:1},
       flow:{color:"#f0b90b",color2:"#b57cff",w:1.5,dash:"",anchor:1,len:0,max:6,age:120,tgt:0},   // tgt off by default (2026-11-20): the absorption "reversal" arrow is a fixed 1.5
       dcandle:{tf:"1D",n:1,w:26,gap:6,off:8,lbl:1},
@@ -85,7 +85,15 @@ class CandleChart {
     this.cv.style.width = hw+"px"; this.cv.style.height = hh+"px";
     this.ctx.setTransform(dpr,0,0,dpr,0,0); this.paint();   // paint NOW, not draw(): ResizeObserver runs after the frame's rAF callbacks, so a rAF-deferred repaint leaves one blank canvas frame on screen = the blink
   }
+  /* REPLAY (owner 2026-11-20, like TradingView bar replay): the view shows candles 0..n-1 only, so every indicator / signal / drawing
+     recomputes on the past bars; live candles keep arriving into rp.full and are shown again on rpStop. */
+  liveData(){ return this.rp ? this.rp.full : this.data; }
+  rpStart(){ if (this.rp || this.data.length < 80) return; this.rp = {full:this.data, n:Math.max(60, this.data.length - Math.max(30, Math.round(this.PR/this.bw/2)))}; this.rpView(); }
+  rpStep(k){ const R = this.rp; if (!R) return; R.n = Math.min(R.full.length, Math.max(60, R.n + k)); this.rpView(); }
+  rpStop(){ const R = this.rp; if (!R) return; this.rp = null; this.data = R.full; this.calcEma(); this.r = this.data.length - 1 + Math.round(0.3*this.PR/this.bw); this.clampR(); this.draw(); this.onReplay && this.onReplay(null); }
+  rpView(){ const R = this.rp; this.data = R.full.slice(0, R.n); this.calcEma(); this.r = R.n - 1 + Math.round(0.3*this.PR/this.bw); this.clampR(); this.draw(); this.onReplay && this.onReplay(R); }
   setData(arr, fit){
+    if (this.rp){ if (fit){ this.rp = null; this.onReplay && this.onReplay(null); } else { this.rp.full = arr; this.onReplay && this.onReplay(this.rp); return; } }   // replay: a fresh load (new symbol / timeframe, fit) ends it; a refresh is kept aside
     this.data = arr; this.calcEma();
     if (fit){ const sv = this.viewGet(); this.fit(); if (sv && arr.length > 3 && sv.bw){ this.restoreFrom(sv); this.r = arr.length-1 + Math.round(0.5*this.PR/this.bw); this.clampR(); this.saveView(); /* open always centers the latest candle; saved zoom and price scale are kept */ const lc = arr[arr.length-1].c; if (this.lockR && (lc < this.lockR[0] || lc > this.lockR[1])) this.lockR = null; /* on open only: a saved lock that does not even contain the latest price (taken on stale cached candles) is re-fitted once */ this.draw(); } }   // fit() overwrote the saved view with the default: put back what was saved (zoom, position, price scale) so a reload opens exactly where it was left
     else this.draw();   // 2026-11-09 owner: no auto-follow and no automatic reset of the price scale: the chart moves only when you move it
@@ -390,8 +398,9 @@ class CandleChart {
     if (this.donOn) this.paintDon(c, py, i0, i1);
     if (this.msbOn) this.paintMsb(c, py, i0, i1);
     if (this.bprOn) this.paintBpr(c, py, i0, i1);   // BPR: opposite FVGs overlapping (21g_bpr.js, owner 2026-12-04)
+    if (this.oofAny && this.oofAny()) this.paintOof(c, py, i0, i1);   // own order flow: OB / nearest levels / profile / absorption, descriptive only (21h_own_of.js)
     if (this.s26On) this.paintS26(c, py);
-    if (this.stratOn !== false) this.paintStrat(c, py);
+    if (this.stratOn === true) this.paintStrat(c, py);   // off unless turned on in the menu (owner 2026-12-05)
     if (this.mt5On) this.paintMt5(c, py, i0, i1);
     if (this.dcOn) this.paintHtfCandles(c, py);   // 2026-11-20: higher-timeframe candles (default: today as one big candle), fixed at the right edge
     if (this.lvOn) this.paintLv(c, py, PR);

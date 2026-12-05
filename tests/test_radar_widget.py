@@ -20,8 +20,9 @@ assert '"solo": ""' in build_workspace_html(["BTC-USDT"], None, "en", solo="bogu
 src = open(os.path.join(ROOT, "modules", "workspace_app.html"), encoding="utf-8").read()
 for s in ('CFG.solo === "radar" ? "ai_ws_radar"', "RadarMode.decorate(this)", "const save = this.indSave =", "this.draws.filter(d => !d._rd)",
           "Ws.build(RadarMode.layout(", "const RadarMode = {", "RadarMode.allBar()", 'allKey(){ return LS + "_all"; }', "this.applyAll(p);",
-          "clearAll(){", "this.actions(bar);", "this.tbBtns = {refresh:refreshNow, fit, drw, rf};", 'store.get(this.cleanKey(), false) ? -1'):
+          "clearAll(){", "this.actions(bar);", "this.tbBtns = {refresh:refreshNow, fit, drw, rf};", 'store.get(this.cleanKey(), false)'):
     assert s in src, s
+assert "pts.findIndex(x => x.kind !== \"info\")" not in src, "no Radar point may open by itself (owner 2026-12-05)"
 
 # 3) features() hands back the pattern lines per pattern (Radar points draw them)
 rng = np.random.default_rng(1)

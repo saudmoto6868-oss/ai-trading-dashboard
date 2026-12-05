@@ -36,7 +36,7 @@ function candles(n, endMs, bar) {            // OKX /market/candles rows: [ts, o
   await p.waitForTimeout(3000);
 
   // turn the 2.6 overlay on the first chart and draw it (same flag the settings menu sets)
-  await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart').chart; ch.s26On = true; ch.draw(); });
+  await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart').chart; ch.s26On = true; ch.st.pos26.mode = 'trade'; ch._s26 = null; ch.draw(); });   // trade drawing: the info tab belongs to it (box is the default)
   await p.waitForTimeout(800);
 
   const before = await p.evaluate(() => {

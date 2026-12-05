@@ -3,7 +3,7 @@
    CFG.radar = {cols, h, items:[{sym, tf, tag, info, pts:[{label, dir, kind, ind, lines}]}]} comes from main.py (render_chart_scanner).
    Under every chart: numbered points = what the scanner found on it. A click switches it on the chart: kind "ind" = one item of the
    indicators menu (Elliott, harmonic, MSB ...), "lines" = the chart pattern's own lines (modules/patterns.py), "sr" = the S/R button,
-   "info" = shown only. The first point opens by itself. ▾ opens the explanation under the chart, over the chart below it only.
+   "info" = shown only. Nothing opens by itself (owner 2026-12-05). ▾ opens the explanation under the chart, over the chart below it only.
    Saved layout: LS = "ai_ws_radar" (never the Workspace one); a chart keeps its indicator choices while its symbol stays in the grid.
    Nothing here places an order. ---- */
 const RadarMode = {
@@ -122,11 +122,11 @@ const RadarMode = {
       box = el("div", "rdinfo", it.info || esc(Lg("No explanation for this chart yet.", "مفيش شرح للشارت ده لسه.")));
       const r = p.rect; box.style.cssText = "left:" + r.x + "px;top:" + (r.y + r.h) + "px;width:" + r.w + "px;max-height:" + Math.max(160, r.h - 4) + "px";
       box.style.zIndex = ++Ws.z + 1000; Ws.el.append(box); more.textContent = "▴"; };
-    // the chart needs a moment to load its candles (and the indicators menu); then mark what is on and open the first point
+    // the chart needs a moment to load its candles (and the indicators menu); then mark what is on (nothing opens by itself)
     let tries = 0; const sync = () => { if (!p.chart || !p.chart.data.length){ if (++tries < 40) setTimeout(sync, 500); return; }
       this.applyAll(p); if (store.get(this.cleanKey(), false)){ p.chart.sidesOff = true; p.chart.draw(); }
       btns.forEach((b, i) => b.classList.toggle("on", this.isOn(p, pts[i])));
-      const first = store.get(this.cleanKey(), false) ? -1 : pts.findIndex(x => x.kind !== "info"); if (first >= 0 && !btns[first].classList.contains("on")){ this.toggle(p, pts[first], true); btns[first].classList.add("on"); } };   // the main find (point 1) always opens
+    };   // owner 2026-12-05: no point opens by itself any more (point 1 drew many boxes over the chart); click a point to show it
     setTimeout(sync, 300);
   },
 };

@@ -199,3 +199,13 @@
 - **تداخل:** Jarvis بقى يبعت ملخص فيديو 3 مرات في اليوم من الماك (قسم 7.4)، والرادار بيبعت تقارير السيشن. المالك يقرر: الاتنين يفضلوا ولا واحد بس.
 - **المطلوب من المالك (من الموبايل):** `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` (+ `GEMINI_API_KEY` و `GH_DISPATCH_TOKEN`) في secrets ريبو `market-radar-bot`. بعدها Claude يشغّل الـ deploy.
 - **ماتتحطش** `JARVIS_BOT_TOKEN` / `HERMES_BOT_TOKEN` طول ما هما شغالين على الماك.
+
+### 7.6) إصلاح قاعدة بيانات agent `main` بعد الريستارت — 2026-12-01
+- **الأعراض:** الحسابات والبوتات وJarvis وHermes والتطبيق كلهم بيرجعوا 502/500. في `~/Library/Logs/openclaw/gateway.log`: `SQLite session reclamation commit checkpoint expired` و`AgentDatabaseAdmissionError` لـ `agents/main/agent/openclaw-agent.sqlite`.
+- **الإصلاح:** وقف الـgateway، backup في `~/openclaw_backup_20261201_sqlite` (256M: agent-main + state)، وبعدين `openclaw doctor --fix` (exit 0). الـlog: `~/openclaw_doctor_20261201.log`. الـdoctor صلّح 47 session title وbindings لـ 58 session.
+- **بعد الإصلاح:** الـgateway رجع 200 بعد حوالي 6 دقايق startup (الـload كان عالي). Jarvis عبر gateway 16 ث أول مرة، Jarvis عبر التطبيق 2.3 ث، Hermes عبر التطبيق 2.5 ث. Telegram `xpix77bot` و`hermes_6868_77_bot` الاتنين connected وmode polling.
+- **Claude CLI:** logged in (claude.ai). الدخول بينتهي 2026-12-10، لازم يتجدد قبلها.
+- **مفتوح (المالك):**
+  - `commands.ownerAllowFrom` مش متضبط: doctor بيطلب تحديده (تحديد صاحب الأوامر، تغيير config أمني، ما اتعملش بدون موافقة).
+  - الـload وقت الفحص 300–460: Google Drive، Chrome helpers، Safari WebKit، وchrome-headless-shell (Playwright). ما اتقفلش حاجة من دول بدون إذن.
+  - `tg "تجربة"` من حساب المالك، وrestart كامل للجهاز، وsudo pmset: المالك.

@@ -57,7 +57,7 @@
       "role": "crypto trades / depth",
       "license": "Binance Terms of Use (not retrieved)",
       "license_status": "unverified",
-      "terms_note": "Market-data-only URLs need no API key (data-api / data-stream.binance.vision). No redistribution or commercial-use clause found: Prohibited Use Policy, Product Terms fetched without body text; Terms of Use body not retrievable by fetch. Unresolved: read Terms of Use and API Keys terms in a browser. Limits: 5 msg/s per connection, 1024 streams, 24h lifetime.",
+      "terms_note": "Market-data-only URLs need no API key (data-api / data-stream.binance.vision). No redistribution or commercial-use clause found: Prohibited Use Policy, Product Terms fetched without body text; Terms of Use body not retrievable by fetch. Unresolved: read Terms of Use and API Keys terms in a browser. Limits: 5 msg/s per connection, 1024 streams, 24h lifetime. Vision historical dataset terms PDF: text not extractable here; CC BY-NC-SA claim unconfirmed.",
       "status": "needs-check",
       "risk": "ToS not read; redistribution rights unknown"
     },
@@ -110,6 +110,66 @@
       "terms_note": "copyleft; reference only",
       "status": "reference-only",
       "risk": "copyleft network clause"
+    },
+    {
+      "name": "CCXT",
+      "url": "https://github.com/ccxt/ccxt",
+      "role": "exchange API adapters (multi-venue)",
+      "license": "MIT",
+      "license_status": "verified",
+      "terms_note": "Software license only; each exchange's data terms apply separately",
+      "status": "adopt-candidate",
+      "risk": "exchange ToS per venue"
+    },
+    {
+      "name": "KLineChart",
+      "url": "https://github.com/klinecharts/KLineChart",
+      "role": "candlestick chart library",
+      "license": "Apache-2.0",
+      "license_status": "verified",
+      "terms_note": "Keep copyright notice (holder: lihu)",
+      "status": "needs-check",
+      "risk": "compare with Lightweight Charts before choosing one"
+    },
+    {
+      "name": "vectorbt",
+      "url": "https://github.com/polakowo/vectorbt",
+      "role": "vectorised backtesting",
+      "license": "Apache-2.0 with Commons Clause",
+      "license_status": "verified",
+      "terms_note": "Commons Clause: no right to Sell software or products whose value derives from it",
+      "status": "reference-only",
+      "risk": "not Apache for commercial product use"
+    },
+    {
+      "name": "Backtrader",
+      "url": "https://github.com/mementum/backtrader",
+      "role": "backtesting framework",
+      "license": "GPL-3.0 (from ChatGPT research, not checked)",
+      "license_status": "unverified",
+      "terms_note": "copyleft; check before any distribution",
+      "status": "reference-only",
+      "risk": "copyleft"
+    },
+    {
+      "name": "Freqtrade",
+      "url": "https://github.com/freqtrade/freqtrade",
+      "role": "bot/backtest framework (reference)",
+      "license": "GPL-3.0 (from ChatGPT research, not checked)",
+      "license_status": "unverified",
+      "terms_note": "copyleft; reference only",
+      "status": "reference-only",
+      "risk": "copyleft"
+    },
+    {
+      "name": "yfinance",
+      "url": "https://github.com/ranaroussi/yfinance",
+      "role": "Yahoo data wrapper (research only)",
+      "license": "Apache-2.0 for code (from ChatGPT research, not checked); Yahoo data terms separate",
+      "license_status": "unverified",
+      "terms_note": "data rights belong to Yahoo; personal/research use only",
+      "status": "reference-only",
+      "risk": "data terms"
     }
   ]
 }

@@ -265,12 +265,23 @@ function applyLang(rebuild){
    are rebuilt from the current layout (the same path as the rebuild above); the live sockets and the parsed script stay.
    A changed layout key (symbols, language, theme, mode, build...) returns false and the loader reloads the frame instead. */
 Ws.applyCfg = n => {
-  const DATA = ["news","world","feedStatus","ready","smtx","scan","scanning","tfstats","cmc","macrof","stockf","cal","alerts","spot","seed","meme","links","filters","x77","gannoos"];
+  const DATA = ["news","world","feedStatus","ready","smtx","scan","scanning","tfstats","cmc","macrof","stockf","cal","alerts","spot","seed","meme","links","filters","x77","gannoos",
+    "taker","ledger","strat","yf","smt"];   // the last five are read while a chart paints: updated in place, no frame reload (owner 2026-12-05: "the chart keeps blinking")
   const diff = Object.keys(Object.assign({}, CFG, n)).filter(k => JSON.stringify(CFG[k]) !== JSON.stringify(n[k]));
   if (diff.some(k => !DATA.includes(k))) return false;
   if (!diff.length) return true;
   diff.forEach(k => { CFG[k] = n[k]; });
   cfgAlerts();
-  const snap = Ws.panels.map(p => [p.type, p.max && p.prev ? p.prev : p.rect, p.state]); Ws.clear(); Ws.build(snap); Ws.save();
+  // charts stay as they are (no blink, zoom / size / live socket kept) and only repaint; the other widgets are rebuilt in their place,
+  // a maximized one stays maximized (owner 2026-12-05: "after a refresh my enlarged widget goes small again")
+  const order = Ws.panels.slice(); Ws.hist.mute++;
+  try {
+    const fresh = order.map(p => { if (p.type === "chart") return p;
+      const r = p.max && p.prev ? p.prev : p.rect, was = !!p.max; p.clearSubs(); p.destroy && p.destroy(); p.root.remove(); Ws.panels = Ws.panels.filter(q => q !== p);
+      const np = new Panel(p.type, r, p.state); if (was) np.toggleMax(); return np; });
+    Ws.panels = fresh.filter(p => Ws.panels.includes(p));
+  } finally { Ws.hist.mute--; }
+  Ws.panels.forEach(p => { if (p.type === "chart" && p.chart && p.chart.draw) p.chart.draw(); });
+  Ws.save();
   return true;
 };

@@ -79,6 +79,22 @@ MODELS = [
  {"id":"tirex","name":"TiRex","use":"Additional forecasting benchmark.","status":"evaluate_model_card"},
 ]
 
+INTEGRATIONS = [
+ {"id":"ccxt","name":"CCXT / exchange adapter","kind":"library","status":"candidate","purpose":"Normalize REST market-data calls across crypto exchanges; not a feed or a WebSocket entitlement by itself."},
+ {"id":"ccxt_mcp","name":"CCXT MCP-style server","kind":"mcp","status":"research","purpose":"Expose approved exchange read methods to specialist agents; verify exact upstream project and schema."},
+ {"id":"openbb","name":"OpenBB / financial research MCP","kind":"mcp","status":"research","purpose":"Financial research and provider discovery; not a substitute for exchange L2."},
+ {"id":"unusual_whales","name":"Unusual Whales connector","kind":"plugin_api","status":"existing_code_paid_unverified","purpose":"Options flow and GEX context; current repo client needs paid key and live API validation."},
+ {"id":"github_gitlab","name":"GitHub / GitLab connectors","kind":"plugin","status":"external_integration","purpose":"Source review, issue/MR tracking and upstream catalog refresh; not market data."},
+ {"id":"huggingface","name":"Hugging Face Hub","kind":"model_registry","status":"candidate","purpose":"Model cards, datasets, weights and inference; check model-specific license and compute."},
+ {"id":"fred","name":"FRED connector","kind":"provider_skill","status":"existing_adapter","purpose":"Macro time series with API key; preserve observation, release and revision timestamps."},
+ {"id":"data_steward_skill","name":"Data Steward Skill","kind":"skill","status":"planned","purpose":"Validate provider health, freshness, event timestamps, units, coverage and licensing."},
+ {"id":"orderflow_skill","name":"Order Flow Skill","kind":"skill","status":"planned","purpose":"Read executed trades, bid/ask aggressor, footprint, Delta/CVD and absorption with limitations."},
+ {"id":"options_skill","name":"Options Intelligence Skill","kind":"skill","status":"planned","purpose":"Read option chains, Greeks, GEX, IV surface and dealer-sign assumptions."},
+ {"id":"quant_validation_skill","name":"Quant Validation Skill","kind":"skill","status":"planned","purpose":"Enforce replay, holdout, walk-forward, costs, no-lookahead and calibration."},
+ {"id":"license_audit_skill","name":"Data & License Audit Skill","kind":"skill","status":"planned","purpose":"Track API terms, display/redistribution rights, rate limits and model/code licenses."},
+ {"id":"widget_publishing_skill","name":"Widget Publishing Skill","kind":"skill","status":"planned","purpose":"Validate widget manifests, data contracts, permissions and cross-page embedding."},
+]
+
 AGENTS = [
  {"id":"data_steward","name":"Data Steward","role":"Provider health, freshness, timestamps, schema and license checks."},
  {"id":"orderflow","name":"Order Flow Specialist","role":"Executed trades, Delta, CVD, Footprint, absorption and tape."},

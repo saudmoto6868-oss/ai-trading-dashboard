@@ -1,8 +1,8 @@
-from modules.institutional_intelligence.catalog import AGENTS, MODELS, PLATFORMS, PROVIDERS, SCHOOLS, WIDGETS
+from modules.institutional_intelligence.catalog import AGENTS, INTEGRATIONS, MODELS, PLATFORMS, PROVIDERS, SCHOOLS, WIDGETS
 
 
 def test_catalog_ids_are_unique_per_registry():
-    for rows in (AGENTS, MODELS, PLATFORMS, PROVIDERS, SCHOOLS, WIDGETS):
+    for rows in (AGENTS, INTEGRATIONS, MODELS, PLATFORMS, PROVIDERS, SCHOOLS, WIDGETS):
         ids = [row["id"] for row in rows]
         assert len(ids) == len(set(ids))
 
@@ -26,3 +26,8 @@ def test_provider_statuses_distinguish_existing_from_candidates():
     assert "candidate_free_public" in statuses
     assert "code_only_paid_unverified" in statuses
     assert "experimental_unofficial" in statuses
+
+
+def test_integrations_have_kind_and_status():
+    assert INTEGRATIONS
+    assert all({"id", "name", "kind", "status", "purpose"}.issubset(row) for row in INTEGRATIONS)

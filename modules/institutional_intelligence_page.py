@@ -4,9 +4,9 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from modules.institutional_intelligence.catalog import AGENTS, MODELS, PLATFORMS, PROVIDERS, SCHOOLS, WIDGETS
+from modules.institutional_intelligence.catalog import AGENTS, INTEGRATIONS, MODELS, PLATFORMS, PROVIDERS, SCHOOLS, WIDGETS
 
-_SECTIONS = ["Overview", "Schools & Engines", "Widget Catalog", "Data Providers", "Platforms & Open Source", "AI Models & Agents", "Implementation Roadmap"]
+_SECTIONS = ["Overview", "Schools & Engines", "Widget Catalog", "Data Providers", "Platforms & Open Source", "AI Models & Agents", "Skills & Plugins", "Implementation Roadmap"]
 
 
 def _table(rows: list[dict], columns: list[str] | None = None) -> None:
@@ -55,6 +55,9 @@ def render() -> None:
     elif section == "Platforms & Open Source":
         _table(PLATFORMS, ["name", "kind", "fit", "license"])
         st.caption("License and upstream terms must be checked at the exact commit before copying or embedding code.")
+    elif section == "Skills & Plugins":
+        _table(INTEGRATIONS, ["name", "kind", "status", "purpose"])
+        st.caption("External plugins/MCP tools are optional adapters. They do not bypass the provider registry, licenses or read-only scopes.")
     elif section == "AI Models & Agents":
         st.subheader("Time-series model candidates")
         _table(MODELS, ["name", "use", "status"])

@@ -60,3 +60,7 @@ confirmation, a trade plan and three scenarios. Trade type (Scalp / Day / Swing 
 Position) comes from which higher timeframe confirms the trigger, not from the
 tab. All detectors are own-built from the framework doc; Elliott counting is a
 rule-based heuristic, not a guarantee. Prefer academy roles: Levels/Trend as primary candidates; Elliott/Gann/Harmonic/SMC as context until Lab says otherwise.
+
+
+## Institutional Intelligence (standalone workstream)
+Owner-approved team handoff and full tool/provider/open-source/AI catalog: [`docs/INSTITUTIONAL_INTELLIGENCE_TEAM_ROOM.md`](https://gitlab.com/6868-group/ai-trading-dashboard/-/blob/feat/institutional-intelligence-standalone/docs/INSTITUTIONAL_INTELLIGENCE_TEAM_ROOM.md). It currently lives on branch `feat/institutional-intelligence-standalone`, not necessarily on the default branch.

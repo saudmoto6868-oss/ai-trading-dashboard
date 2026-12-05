@@ -52,3 +52,7 @@ Full state + priority table: `PROJECT_STATUS.md` (read only the rows you need, n
 
 ## After launch (owner rule): token budget for the app's own AI features
 - When an LLM / voice agent is added (item 23 phase 2): cache answers per setup id, send the stored short analysis (not raw candles), smallest model that works, hard per-day cap, summarise long chats instead of resending them.
+
+
+## Institutional Intelligence — new standalone workstream (2026-12-05)
+The owner approved Institutional Intelligence as a standalone product under 6868-group, integrated with XPiX/XBX and AI Desk. **Before doing any task in this workstream, read `docs/INSTITUTIONAL_INTELLIGENCE_TEAM_ROOM.md`**. It contains the team handoff, architecture, provider/tool/OSS/model/agent/skills catalog, roadmap, open blockers, and copy-ready multi-agent prompt. Current working branch: `feat/institutional-intelligence-standalone`. Do not assume this file exists on main or GitHub; switch to the branch above. Direct URL: https://gitlab.com/6868-group/ai-trading-dashboard/-/blob/feat/institutional-intelligence-standalone/docs/INSTITUTIONAL_INTELLIGENCE_TEAM_ROOM.md

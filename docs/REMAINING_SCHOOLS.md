@@ -17,7 +17,7 @@ Read this file instead of the old chat. Update a row when it is done. Main is at
 | 4 | DONE 2026-12-04: daily "patterns" school call (`school_calls.pattern_call`) | | |
 | 5 | DONE 2026-12-04: spot desk uses `elliott_shapes.impulse_shape` (same rules as the chart). `signals.elliott_bull` (wave-3 start signal) and the lab's `impulse_rules` score stay as they are on purpose (lab keys stay comparable) | | |
 | 6 | DONE 2026-12-04: degree by timeframe on the wave caption (`ewDegree`: 1D Intermediate, 4H Minor, 1H Minute...), waves inside = one degree lower | | |
-| 7 | Lab run on Shark, Three Drives, new Elliott shapes, school calls (n >= 100 each) | `strategy_lab` | **yes (cost)** |
+| 7 | Lab run on Shark, Three Drives, new Elliott shapes, school calls, chart patterns (n >= 100 each). Owner approved 2026-12-05; new keys in `modules/new_pattern_lab.py` (cp_*, sc_*, ews_*); run started via the Strategy lab workflow | `strategy_lab` | approved |
 | 8 | Gann Square of 12 and circles | — | left out: no measurable rule |
 
 Not done on purpose: claiming any school "works" before the review shows n >= 100 and a lower bound above break-even.

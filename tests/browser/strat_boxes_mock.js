@@ -26,7 +26,8 @@ function candles(n, endMs, bar) {
     const mk = (i, key, side, col) => { const e = D[i].c, s = side === 'LONG' ? e - 2 : e + 2, t = side === 'LONG' ? e + 3 : e - 3;
       return { key, school: 'test', colour: col, side, t: D[i].t, te: D[Math.min(n - 1, i + 2)].t, entry: e, stop: s, target: t, why: 'time', r: 1.5 }; };
     CFG.strat = { [sym + '|' + tf]: { symbol: sym, tf, bars: n, note: 'mock', marks: [mk(n - 8, 'mock_a', 'LONG', '#4da3ff'), mk(n - 6, 'mock_b', 'SHORT', '#f0b429'), mk(n - 4, 'mock_c', 'LONG', '#db61a2')] } };
-    ch.draw();
+    ch.draw(); window._offByDefault = ch.stratOn !== true && !(ch._strLbl || []).length;   // owner 2026-12-05: off unless turned on
+    ch.stratOn = true; ch.draw();
   });
   await p.waitForTimeout(600);
   const before = await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart').chart; const r = ch.cv.getBoundingClientRect();
@@ -39,6 +40,7 @@ function candles(n, endMs, bar) {
   const shown = await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart').chart; ch.draw(); return { off: (ch.st.strat || {}).off || [] }; });
   const okShow = shown.off.length === 0;
   console.log(JSON.stringify({ drawn: before.labels.length, hid, shown }));
-  console.log((okDrawn && okHide && okShow && errs.length === 0 ? 'PASS' : 'FAIL') + ' errors ' + errs.length + ' ' + errs.slice(0, 2).join(' | '));
+  const okOff = await p.evaluate(() => window._offByDefault === true);
+  console.log((okOff && okDrawn && okHide && okShow && errs.length === 0 ? 'PASS' : 'FAIL') + ' errors ' + errs.length + ' ' + errs.slice(0, 2).join(' | '));
   await b.close();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -3,7 +3,7 @@
 // Run: NODE_PATH=$(npm root -g) node tests/browser/montecarlo_pvalue_mock.js modules/montecarlo_app.html
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
-  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }).catch(() => chromium.launch());
   const p = await (await b.newContext()).newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 120)));
   await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
   await p.goto('file://' + path.resolve(process.argv[2])); await p.waitForTimeout(1500);

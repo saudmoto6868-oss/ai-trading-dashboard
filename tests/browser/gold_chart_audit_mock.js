@@ -2,7 +2,7 @@
 // Run: NODE_PATH=$(npm root -g) node tests/browser/gold_chart_audit_mock.js /tmp/ws.html   (use a page built from a branch that has the per-symbol lock + sub-minute fallback, e.g. #130)
 const { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }).catch(() => chromium.launch());
   const p = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 120)));
   const IV = { '1s': 1e3, '1m': 6e4, '3m': 18e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1H': 36e5, '1h': 36e5, '2H': 72e5, '2h': 72e5, '4H': 144e5, '4h': 144e5, '12h': 432e5, '1D': 864e5, '1d': 864e5, '3d': 2592e5, '1w': 6048e5 }, h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
   const mk = (ms, n) => { const end = Math.floor(Date.now() / ms) * ms, o = []; for (let i = 0; i < n; i++) { const t = end - (n - 1 - i) * ms, c = 4100 + Math.sin(i / 9) * 30; o.push([t, c - 2, c + 5, c - 5, c]); } return o; };

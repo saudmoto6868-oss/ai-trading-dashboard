@@ -11,6 +11,6 @@ const { chromium } = require('playwright');
     o.saved = Ws.panels.find(q => q.type === 'chart').state.st.msb.fib;
     o.blank = X.layout('blank'); o.blankN = X.state().panels.length; o.stdBack = X.layout('standard'); o.stdN = X.state().panels.length; o.save = X.layout('save'); o.badLayout = X.layout('x');
     return o; });
-  const ok = r.std === 8 && r.hasParams && r.fib.ok && r.fibV === 0.5 && r.bad && r.sel.ok && r.bool.ok && r.boolV === 0 && r.col.ok && r.saved === 0.5 && r.blank.ok && r.blankN === 0 && r.stdBack.ok && r.stdN === 8 && r.save.ok && !r.badLayout.ok && !errs.length;
+  const ok = r.std === 9 && r.hasParams && r.fib.ok && r.fibV === 0.5 && r.bad && r.sel.ok && r.bool.ok && r.boolV === 0 && r.col.ok && r.saved === 0.5 && r.blank.ok && r.blankN === 0 && r.stdBack.ok && r.stdN === 9 && r.save.ok && !r.badLayout.ok && !errs.length;
   console.log(JSON.stringify(r), 'errors', errs.length, errs[0] || '', ok ? 'PASS' : 'FAIL'); await b.close(); process.exit(ok ? 0 : 1);
 })();

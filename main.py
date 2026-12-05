@@ -269,6 +269,11 @@ elif UI_THEME == "hud":   # theme 2 "Orbit HUD": misty sky behind the page, squa
 .stApp::before,.stApp::after{{content:"";position:fixed;top:80px;bottom:30px;width:12px;pointer-events:none;z-index:0;background:repeating-linear-gradient(180deg,rgba(255,255,255,.35) 0 1px,transparent 1px 38px)}}
 .stApp::before{{left:3px}} .stApp::after{{right:3px}}</style>""", unsafe_allow_html=True)
 
+# ---- Calm look on every page (owner 2026-12-04): alerts as a thin line, not green / red boxes; one single-colour emoji set ----
+from modules.calm_ui import calm_css as _calm_css
+_THEME_FONT = "Rajdhani,'Barlow Condensed','Segoe UI',sans-serif" if UI_THEME == "hud" else ((_ui_vars(UI_THEME) or {}).get("font") or None)
+st.markdown(_calm_css(_THEME_FONT), unsafe_allow_html=True)
+
 # ---- Header (filled in below once the scanner helpers exist) ----------------------
 header_box = st.container()
 

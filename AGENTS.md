@@ -20,3 +20,7 @@
 3. ماتعملش merge على `main` ولا تشغّل workflows من غير إذن المالك.
 4. ماتعتبرش نتيجة اختبار على بيانات وهمية دليل ربح.
 5. كل شغل تسجله في `docs/ACTIVITY_LOG.md`، وفي آخر جلسة اكتب ملخص في `docs/sessions/`.
+
+
+## Institutional Intelligence workstream (owner-approved)
+When the task concerns Institutional Intelligence, use branch `feat/institutional-intelligence-standalone` and read `docs/INSTITUTIONAL_INTELLIGENCE_TEAM_ROOM.md` before planning or editing. That file is the authoritative handoff for the standalone project architecture, XPiX/XBX + AI Desk integration, inventory of tools/providers/open-source/models/agents/skills/MCP, roadmap, collaboration rules, and agent prompt. The handoff is branch-specific and may not exist on the default branch. Direct URL: https://gitlab.com/6868-group/ai-trading-dashboard/-/blob/feat/institutional-intelligence-standalone/docs/INSTITUTIONAL_INTELLIGENCE_TEAM_ROOM.md

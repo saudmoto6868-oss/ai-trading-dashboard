@@ -103,5 +103,25 @@ class RunTests(unittest.TestCase):
             self.assertEqual(out[0]["delay_class"], "delayed")
 
 
+class GexEmptyChainTests(unittest.TestCase):
+    def test_empty_chain_is_partial_and_unknown(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "modules"))
+            with open(os.path.join(root, "modules", "gex.py"), "w") as f:
+                f.write("def levels(chain, spot, today):\n    return {}\n")
+            old = os.environ.get("II_DASHBOARD_PATH")
+            os.environ["II_DASHBOARD_PATH"] = root
+            try:
+                out = run({"gex_levels": {"chain": [], "spot": 1.0, "today": None,
+                                          "delay_class": "live"}}, as_of=5)
+            finally:
+                if old is None:
+                    os.environ.pop("II_DASHBOARD_PATH", None)
+                else:
+                    os.environ["II_DASHBOARD_PATH"] = old
+            self.assertEqual(out[0]["quality"], "partial")
+            self.assertEqual(out[0]["label"], "UNKNOWN")
+
+
 if __name__ == "__main__":
     unittest.main()

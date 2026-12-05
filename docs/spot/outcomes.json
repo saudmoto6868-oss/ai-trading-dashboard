@@ -35,8 +35,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 11
   },
   {
    "day": "2026-11-22",
@@ -68,8 +70,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 11
   },
   {
    "day": "2026-11-23",
@@ -85,8 +89,10 @@
     95.2,
     97.67
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.005,
+   "bars": 11
   },
   {
    "day": "2026-11-23",
@@ -102,8 +108,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 11
   },
   {
    "day": "2026-11-24",
@@ -119,8 +127,10 @@
     90.74,
     95.2
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.007,
+   "bars": 10
   },
   {
    "day": "2026-11-24",
@@ -136,8 +146,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 10
   },
   {
    "day": "2026-11-25",
@@ -153,8 +165,10 @@
     90.74,
     95.2
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 3
   },
   {
    "day": "2026-11-25",
@@ -186,8 +200,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 7
   },
   {
    "day": "2026-11-26",
@@ -203,8 +219,10 @@
     95.2,
     97.67
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.006,
+   "bars": 8
   },
   {
    "day": "2026-11-26",
@@ -220,8 +238,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 8
   },
   {
    "day": "2026-11-27",
@@ -237,8 +257,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 7
   },
   {
    "day": "2026-11-28",
@@ -254,8 +276,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 6
   },
   {
    "day": "2026-11-29",
@@ -271,8 +295,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 5
   },
   {
    "day": "2026-11-30",
@@ -304,8 +330,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 3
   },
   {
    "day": "2026-11-30",
@@ -321,8 +349,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.009,
+   "bars": 3
   },
   {
    "day": "2026-12-01",
@@ -354,8 +384,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 3
   },
   {
    "day": "2026-12-01",
@@ -371,8 +403,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "still open"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.009,
+   "bars": 3
   },
   {
    "day": "2026-12-03",
@@ -388,8 +422,10 @@
     1981.26,
     2029.07
    ],
-   "status": "open",
-   "result": "no fill"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.008,
+   "bars": 1
   },
   {
    "day": "2026-12-03",
@@ -457,8 +493,55 @@
    ],
    "status": "open",
    "result": "no fill"
+  },
+  {
+   "day": "2026-12-05",
+   "asset": "ETH",
+   "kind": "divergence",
+   "entry": [
+    1602.8,
+    1284.0
+   ],
+   "stop": 1429.9640669496616,
+   "targets": [
+    1529.6578496817,
+    1678.0,
+    1723.1869774949
+   ],
+   "status": "open",
+   "result": "no fill"
+  },
+  {
+   "day": "2026-12-05",
+   "asset": "ETH",
+   "kind": "pattern",
+   "entry": [
+    1051.5349746513014,
+    1284.0
+   ],
+   "stop": 821.0870639175168,
+   "targets": [
+    1723.1869774949,
+    1742.47,
+    1785.0
+   ],
+   "status": "open",
+   "result": "no fill"
   }
  ],
- "summary": {},
+ "summary": {
+  "discount": {
+   "n": 12,
+   "winPct": 0.0,
+   "meanR": -1.008,
+   "verdict": "not evidence (n < 30)"
+  },
+  "divergence": {
+   "n": 6,
+   "winPct": 0.0,
+   "meanR": -1.007,
+   "verdict": "not evidence (n < 30)"
+  }
+ },
  "note": "Measured from the log, not decided here. Past prices only; not a forecast."
 }

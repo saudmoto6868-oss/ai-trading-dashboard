@@ -1,16 +1,115 @@
 {
   "_note": "External candidates. license_status: 'verified' = official source found in 2026-12-05 search; 'secondary' = only third-party source; 'unverified' = nothing found. status: 'adopt-candidate' | 'needs-check' | 'reference-only' | 'rejected'. Nothing here is integrated. Check primary source before any use.",
   "entries": [
-    {"name": "OpenBB Platform", "url": "https://docs.openbb.co/platform/licensing", "role": "data aggregation / research", "license": "Apache-2.0 since V5; AGPL-3.0 for V4 and earlier", "license_status": "verified", "terms_note": "older AGPL snapshots still listed on third-party sites", "status": "reference-only", "risk": "wide surface; do not add as runtime dependency without review"},
-    {"name": "NautilusTrader", "url": "https://github.com/nautechsystems/nautilus_trader", "role": "event-driven backtest engine", "license": "LGPL-3.0 per README; some crate metadata lists AGPL-3.0-only", "license_status": "secondary", "terms_note": "CLA required for contributions; verify LICENSE file", "status": "needs-check", "risk": "license metadata conflict"},
-    {"name": "Lightweight Charts", "url": "https://github.com/TradingView-Host/lightweight-charts", "role": "chart rendering library", "license": "Apache-2.0", "license_status": "verified", "terms_note": "must keep TradingView attribution notice and link (NOTICE file)", "status": "adopt-candidate", "risk": "attribution must be shown in UI"},
-    {"name": "Alpaca Market Data", "url": "https://docs.alpaca.markets/docs/market-data", "role": "US equities / options data", "license": "service terms, not open source", "license_status": "verified", "terms_note": "Basic: IEX equities only, indicative options; SIP needs paid plan. Sources disagree on 200 req/min and plan names", "status": "needs-check", "risk": "limits and plan names must be confirmed on live docs"},
-    {"name": "FRED API", "url": "https://fred.stlouisfed.org/docs/api/fred/v2/api_key.html", "role": "macro economic data", "license": "FRED Terms of Use", "license_status": "verified", "terms_note": "API key required. Official FAQ restricts commercial use; third-party sites say no restriction. 120 req/min is third-party only", "status": "needs-check", "risk": "commercial use unclear; personal/research use is clear"},
-    {"name": "Binance public market streams", "url": "https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams", "role": "crypto trades / depth", "license": "Binance Terms of Use (not retrieved)", "license_status": "unverified", "terms_note": "5 incoming msgs/s per connection; 1024 streams per connection; 24h connection lifetime", "status": "needs-check", "risk": "ToS not read; redistribution rights unknown"},
-    {"name": "Chronos-2 (Amazon)", "url": "https://huggingface.co/amazon/chronos-2", "role": "time-series forecasting model", "license": "Apache-2.0", "license_status": "secondary", "terms_note": "model card read via search mirror; confirm on primary HF page", "status": "adopt-candidate", "risk": "probabilistic output must be calibrated before use"},
-    {"name": "TimesFM 2.5 (Google)", "url": "https://github.com/google-research/timesfm", "role": "time-series forecasting model", "license": "Apache-2.0 per secondary sources", "license_status": "secondary", "terms_note": "TimesFM 3.0 weights described as non-commercial by one blog; check primary", "status": "needs-check", "risk": "version and weights license must match"},
-    {"name": "Kronos", "url": "", "role": "time-series model (from team room)", "license": "unknown", "license_status": "unverified", "terms_note": "no result in search; URL not confirmed", "status": "needs-check", "risk": "cannot assess"},
-    {"name": "Flowdepth", "url": "", "role": "order-flow UI reference (from team room)", "license": "GPL-3.0-or-later per prior review, not re-verified", "license_status": "unverified", "terms_note": "copyleft; reference only, no code copy", "status": "reference-only", "risk": "copyleft"},
-    {"name": "tradoor terminal", "url": "", "role": "crypto terminal reference (from team room)", "license": "AGPL-3.0 per prior review, not re-verified", "license_status": "unverified", "terms_note": "copyleft; reference only", "status": "reference-only", "risk": "copyleft network clause"}
+    {
+      "name": "OpenBB Platform",
+      "url": "https://docs.openbb.co/platform/licensing",
+      "role": "data aggregation / research",
+      "license": "Apache-2.0 since V5; AGPL-3.0 for V4 and earlier",
+      "license_status": "verified",
+      "terms_note": "older AGPL snapshots still listed on third-party sites",
+      "status": "reference-only",
+      "risk": "wide surface; do not add as runtime dependency without review"
+    },
+    {
+      "name": "NautilusTrader",
+      "url": "https://github.com/nautechsystems/nautilus_trader",
+      "role": "event-driven backtest engine",
+      "license": "LGPL-3.0 per README; some crate metadata lists AGPL-3.0-only",
+      "license_status": "secondary",
+      "terms_note": "LGPL-3.0 (README, policy page, source headers; 'or later' per policy). Some crate pages list AGPL-3.0-only: unverified against LICENSE file. CLA required for contributions. Sources: nautilustrader.io/legal/open-source-licensing, docs.rs nautilus-cli README",
+      "status": "needs-check",
+      "risk": "license metadata conflict"
+    },
+    {
+      "name": "Lightweight Charts",
+      "url": "https://github.com/TradingView-Host/lightweight-charts",
+      "role": "chart rendering library",
+      "license": "Apache-2.0",
+      "license_status": "verified",
+      "terms_note": "must keep TradingView attribution notice and link (NOTICE file)",
+      "status": "adopt-candidate",
+      "risk": "attribution must be shown in UI"
+    },
+    {
+      "name": "Alpaca Market Data",
+      "url": "https://docs.alpaca.markets/docs/market-data",
+      "role": "US equities / options data",
+      "license": "service terms, not open source",
+      "license_status": "verified",
+      "terms_note": "Basic: IEX equities real-time, 15-min delayed REST; indicative options; 200 req/min REST. Docs conflict on older plan names (Standard 1,000 RPM, Algo Trader Plus $99). Treat docs.alpaca.markets as authoritative. Sources: docs.alpaca.markets/docs/market-data",
+      "status": "needs-check",
+      "risk": "limits and plan names must be confirmed on live docs"
+    },
+    {
+      "name": "FRED API",
+      "url": "https://fred.stlouisfed.org/docs/api/fred/v2/api_key.html",
+      "role": "macro economic data",
+      "license": "FRED Terms of Use",
+      "license_status": "verified",
+      "terms_note": "FRED Terms: non-commercial/personal default; commercial use of third-party series needs written permission from provider; API key required. Confirm series-level rights before any commercial use. Sources: fred.stlouisfed.org/legal/terms_of_use.html, fred.stlouisfed.org/docs/api/fred/v2/api_key.html",
+      "status": "needs-check",
+      "risk": "commercial use unclear; personal/research use is clear"
+    },
+    {
+      "name": "Binance public market streams",
+      "url": "https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams",
+      "role": "crypto trades / depth",
+      "license": "Binance Terms of Use (not retrieved)",
+      "license_status": "unverified",
+      "terms_note": "No redistribution clause found in search; ToS not read; Vision dataset terms cover derived data. Limits: 5 msg/s per connection, 1024 streams, 24h lifetime. Sources: developers.binance.com web-socket-streams, data.binance.vision Vision terms",
+      "status": "needs-check",
+      "risk": "ToS not read; redistribution rights unknown"
+    },
+    {
+      "name": "Chronos-2 (Amazon)",
+      "url": "https://huggingface.co/amazon/chronos-2",
+      "role": "time-series forecasting model",
+      "license": "Apache-2.0",
+      "license_status": "secondary",
+      "terms_note": "model card read via search mirror; confirm on primary HF page",
+      "status": "adopt-candidate",
+      "risk": "probabilistic output must be calibrated before use"
+    },
+    {
+      "name": "TimesFM 2.5 (Google)",
+      "url": "https://github.com/google-research/timesfm",
+      "role": "time-series forecasting model",
+      "license": "Apache-2.0 per secondary sources",
+      "license_status": "secondary",
+      "terms_note": "Flax HF card lists apache-2.0; PyTorch card not read. TimesFM 3.0 weights described as non-commercial by a mirror: do not use 3.0 without check. Sources: huggingface.co/google/timesfm-2.5-200m-flax, github.com/google-research/timesfm",
+      "status": "needs-check",
+      "risk": "version and weights license must match"
+    },
+    {
+      "name": "Kronos",
+      "url": "",
+      "role": "time-series model (from team room)",
+      "license": "unknown",
+      "license_status": "unverified",
+      "terms_note": "no result in search; URL not confirmed",
+      "status": "needs-check",
+      "risk": "cannot assess"
+    },
+    {
+      "name": "Flowdepth",
+      "url": "",
+      "role": "order-flow UI reference (from team room)",
+      "license": "GPL-3.0-or-later per prior review, not re-verified",
+      "license_status": "unverified",
+      "terms_note": "copyleft; reference only, no code copy",
+      "status": "reference-only",
+      "risk": "copyleft"
+    },
+    {
+      "name": "tradoor terminal",
+      "url": "",
+      "role": "crypto terminal reference (from team room)",
+      "license": "AGPL-3.0 per prior review, not re-verified",
+      "license_status": "unverified",
+      "terms_note": "copyleft; reference only",
+      "status": "reference-only",
+      "risk": "copyleft network clause"
+    }
   ]
 }

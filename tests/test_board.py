@@ -9,6 +9,7 @@ sys.path.insert(0, ROOT)
 from adapters.source_catalog import load_source_catalog  # noqa: E402
 from core.evidence import Evidence  # noqa: E402
 from display.board import label, render_text, rows, run  # noqa: E402
+from display.render_html import render_html  # noqa: E402
 
 
 def ev(**kw):
@@ -121,6 +122,33 @@ class GexEmptyChainTests(unittest.TestCase):
                     os.environ["II_DASHBOARD_PATH"] = old
             self.assertEqual(out[0]["quality"], "partial")
             self.assertEqual(out[0]["label"], "UNKNOWN")
+
+
+class OrderflowAndHtmlTests(unittest.TestCase):
+    def test_orderflow_profile_through_fake_dashboard(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "modules"))
+            with open(os.path.join(root, "modules", "own_orderflow.py"), "w") as f:
+                f.write("def volume_profile(trades, tick):\n    return {'n': len(trades), 'tick': tick}\n")
+            old = os.environ.get("II_DASHBOARD_PATH")
+            os.environ["II_DASHBOARD_PATH"] = root
+            try:
+                out = run({"orderflow_profile": {"trades": [1, 2], "tick": 0.5,
+                                                 "delay_class": "live"}}, as_of=5)
+            finally:
+                if old is None:
+                    os.environ.pop("II_DASHBOARD_PATH", None)
+                else:
+                    os.environ["II_DASHBOARD_PATH"] = old
+            self.assertEqual(out[0]["value"], {"n": 2, "tick": 0.5})
+            self.assertEqual(out[0]["label"], "UNKNOWN")  # assumption -> fail closed
+
+    def test_html_escapes_values_and_has_label(self):
+        html = render_html([{"label": "REAL", "engine": "<x>", "value": "<script>", "as_of": 1,
+                             "delay_class": "live", "quality": "ok", "source": "s", "assumptions": []}])
+        self.assertNotIn("<script>", html)
+        self.assertIn("&lt;script&gt;", html)
+        self.assertIn("REAL", html)
 
 
 if __name__ == "__main__":

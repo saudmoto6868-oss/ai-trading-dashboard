@@ -21,3 +21,4 @@ def load(name):
 
 register("cvd", "engines.cvd:cvd")
 register("gex_levels", "engines.gex_levels:gex_levels")
+register("orderflow_profile", "engines.orderflow_profile:orderflow_profile")

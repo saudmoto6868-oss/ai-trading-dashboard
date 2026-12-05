@@ -16,7 +16,8 @@ def fetch_trades(inst_id, limit=100, opener=urllib.request.urlopen):
         raise ValueError(f"bad instId: {inst_id!r}")
     limit = max(1, min(int(limit), MAX_LIMIT))
     query = urllib.parse.urlencode({"instId": inst_id, "limit": limit})
-    with opener(f"{URL}?{query}", timeout=TIMEOUT_S) as resp:
+    req = urllib.request.Request(f"{URL}?{query}", headers={"User-Agent": "ii-research/0.1"})
+    with opener(req, timeout=TIMEOUT_S) as resp:
         body = json.loads(resp.read(2_000_000))
     if body.get("code") != "0":
         raise RuntimeError(f"okx error {body.get('code')}: {body.get('msg')}")

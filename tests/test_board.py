@@ -155,8 +155,8 @@ class OrderflowAndHtmlTests(unittest.TestCase):
 class OkxTests(unittest.TestCase):
     def _opener(self, payload):
         import io
-        def opener(url, timeout):
-            self.assertIn("instId=BTC-USDT", url)
+        def opener(req, timeout):
+            self.assertIn("instId=BTC-USDT", req.full_url)
             return io.BytesIO(json.dumps(payload).encode())
         return opener
 

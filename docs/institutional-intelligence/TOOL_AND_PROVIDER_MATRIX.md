@@ -66,3 +66,37 @@ This matrix distinguishes what is already in the XPiX repository from candidates
 4. GEX is an estimate; public OI does not reveal dealer inventory sign.
 5. A candle-volume approximation must not be labelled true footprint or trade-level VP.
 6. Provider health, freshness, coverage and entitlement are shown per widget.
+
+
+## F. Options-data route comparison
+
+| Route | What we can get | Main limitation | Role |
+|---|---|---|---|
+| Deribit public (existing) | BTC/ETH option summaries, OI, volume, mark IV, DVOL history | Crypto options only; current adapter is summary-oriented | Keep as first free options source |
+| Cboe delayed endpoint (existing) | US option chain fields parsed by current adapter | Undocumented JSON path, delayed, not live-verified, terms not established | Experimental fallback only |
+| Alpaca Basic | US equities IEX; options indicative feed | IEX is not the full consolidated tape; indicative options are not OPRA | Useful for prototyping, not institutional options flow |
+| Tradier | Potential option chain / quotes depending on account and plan | Confirm brokerage/account requirements, OPRA entitlement, delay, historical coverage and redistribution | Evaluate against a documented plan |
+| Massive / Polygon | US equity and options datasets depending on plan | Paid tiers and exchange entitlements; validate exact historical/realtime fields | Paid candidate |
+| Unusual Whales | Options flow, prints and GEX views | Paid API; current XPiX client not live-verified; prints do not prove opening/closing intent | Existing code, gated |
+| ORATS / ThetaData / Cboe LiveVol | Specialist options history, Greeks, volatility analytics | Commercial licensing and methodology differences | Compare only if options becomes a core requirement |
+| CME / dxFeed / CQG / Rithmic | Futures and depth feeds | Commercial exchange/vendor licensing | Required budget route for serious ES/NQ/GC/CL institutional data |
+
+## G. Official provider references
+
+- Binance public market streams: https://developers.binance.info/en/docs/catalog/core-trading-spot-trading/api/ws-streams/~
+- Coinbase Exchange WebSocket feeds: https://help.coinbase.com/en/developer-platform/websocket-feeds/exchange
+- Coinbase market-data connection limits: https://help.coinbase.com/en/exchange/managing-my-account/market-data-connections
+- Deribit API documentation: https://docs.deribit.com/
+- Alpaca market-data plan comparison: https://docs.alpaca.markets/us/v1.1/docs/about-market-data-api
+- Twelve Data pricing and usage license: https://twelvedata.com/pricing
+- FRED API key requirements: https://fred.stlouisfed.org/docs/api/fred/v2/api_key.html
+- CFTC Commitments of Traders reports: https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm
+
+### Verified free-tier details that affect architecture
+
+- Binance public market streams expose public trade, book and ticker streams without a trading credential; sequence handling and depth reconstruction still belong in our adapter.
+- Coinbase Exchange provides Level 2 and matches channels, but its default WebSocket subscription allowance is limited; higher limits are paid.
+- Alpaca Basic is free but equity coverage is IEX only and options coverage is indicative, not OPRA. It is not a full consolidated US equity/options feed.
+- Twelve Data Basic is free for personal/internal use with 8 API credits per minute, 800 per day and 8 trial WebSocket credits. The provider explicitly says customer-facing or public display requires a business plan; Basic is not licensed for commercial use.
+- FRED web-service calls require an API key even though the service is free.
+- Deribit public options summaries and DVOL are the existing practical crypto-options baseline; do not extrapolate them to SPX/ES options.

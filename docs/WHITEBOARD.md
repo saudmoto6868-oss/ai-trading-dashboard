@@ -32,3 +32,5 @@
 
 
 | 32 | نواة Order Flow مستقلة (Volume Profile/Delta + Absorption + Order Blocks + Targets) | A | ChatGPT | MR !91 — تحقق محلي مؤقت 12/12؛ CI محجوب بحصة GitLab | 2026-12-04 | `modules/own_orderflow.py`, `tests/test_own_orderflow.py`; لا تعديل Workspace/Footprint؛ لا OKX حي ولا lab؛ لا تعتبر النتائج edge مثبتة. MR !91 ما زال مفتوحًا؛ محاولة الدمج أعادت HTTP 405 من GitLab. CI quota blocked. |
+
+| 33 | XPiX Institutional Intelligence Workspace — page 24 | A | ChatGPT | **شغال — Draft MR !102** | 2026-12-05 | Branch feat/institutional-intelligence-workspace؛ 15 مدرسة، 24 Widget، 22 Provider، 21 منصة/OSS، 5 نماذج، 16 Skill/Plugin/MCP، 10 Agents. مقارنة الموجود والجديد وخطة التنفيذ. CI pipeline 3157996526 فشل قبل تشغيل jobs بسبب ci_quota_exceeded؛ الاختبارات وAppTest لم تُشغّل بعد. لا دمج/نشر. |

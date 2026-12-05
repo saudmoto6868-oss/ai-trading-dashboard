@@ -96,6 +96,7 @@
 | 4 | ترندات AI | MEETING_AI_TRENDS_TOOLS.md |
 | 5 | **جارفز وهرمس وبوتات التليجرام** | [MEETING_BOTS_JARVIS_HERMES.md](MEETING_BOTS_JARVIS_HERMES.md) |
 | — | **أساسيات مؤسسات/محترفين** | [INSTITUTIONAL_FOUNDATIONS.md](INSTITUTIONAL_FOUNDATIONS.md) |
+| — | **Institutional Intelligence Workspace** | [INSTITUTIONAL_INTELLIGENCE_WORKSPACE.md](INSTITUTIONAL_INTELLIGENCE_WORKSPACE.md) |
 
 ## قبل ما تبدأ
 أوامر المالك · المحضر المعني · WHITEBOARD · عند الحاجة: INSTITUTIONAL_FOUNDATIONS.
@@ -121,3 +122,12 @@
 - Commit: `988c0b40`; MR !91: https://gitlab.com/6868-group/ai-trading-dashboard/-/merge_requests/91
 - التحقق: 12/12 حالة في تشغيل مؤقت معزول. GitLab CI pipeline 3151500793 لم يشغّل jobs بسبب `ci_quota_exceeded`؛ لا يُسجل كنجاح CI.
 - غير مختبر: OKX حي، المتصفح/الواجهة، الأداء على بيانات فعلية، والـstrategy lab. لا توجد نتيجة ربحية مثبتة.
+
+
+## [2026-12-05] [ChatGPT — XPiX Institutional Intelligence]
+- المالك طلب جمع كل المدارس والأدوات والمنصات ومصادر البيانات والمشاريع المفتوحة والـ Skills/Plugins/MCP في تبويب مستقل داخل XPiX، مع مقارنة الموجود بالفعل بالخيارات الجديدة.
+- تم فحص GitLab main عند 66bf6bb7؛ اكتشاف أن TIA موجودة بالفعل في page 12 كـ Director عام، وأن Options & macro في index 16، وWorkspace في page 0. تم فصل Institutional Intelligence كمعمل تحليلات سوق متخصص في page 24 لتجنب تكرار TIA.
+- الموجود الذي يجب إعادة استخدامه: OKX / Hyperliquid feeds، Deribit BTC/ETH options + DVOL، Cboe delayed unofficial parser، GEX estimator، Unusual Whales client (paid/unverified)، own_orderflow.py / orderflow_panel.py، flow_manual.py، FRED / CMC / intermarket، risk / journal / Strategy Lab.
+- أُنشئ branch feat/institutional-intelligence-workspace وDraft MR !102. تمت إضافة صفحة catalog مستقلة وكتالوج 15 مدرسة و24 Widget و22 Provider و21 platform/OSS و5 model candidates و16 skill/plugin/MCP و10 specialist roles.
+- الوثائق: architecture، source/provider matrix، options/free-tier comparison، open-source/AI catalog، roadmap.
+- CI pipeline 3157996526 فشل قبل بدء أي job بسبب ci_quota_exceeded؛ لم تُشغّل unit tests أو AppTest أو browser/mobile checks. لا merge/deploy، ولا توجد بيانات live معروضة من الصفحة الجديدة.

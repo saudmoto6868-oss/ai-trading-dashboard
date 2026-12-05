@@ -13,6 +13,10 @@ SCHOOLS = [
  {"id":"positioning","name":"Positioning & Sentiment","status":"partial","existing":"Crypto funding, OI and liquidation context in existing market views","gap":"COT, validated equity positioning and cross-venue aggregation."},
  {"id":"elliott_gann","name":"Elliott / Gann / Harmonic","status":"partial","existing":"Existing Elliott, Gann, harmonic and pattern modules / Workspace alerts","gap":"Publish outputs as separate evidence; validate repaint/lookahead behavior."},
  {"id":"risk","name":"Portfolio & Risk","status":"partial","existing":"desk_risk.py, decision desk, journal limits and Strategy Ledger","gap":"Unified exposure, correlation clusters, scenario shocks and risk attribution."},
+ {"id":"price_action","name":"Price Action & Candlestick Structure","status":"partial","existing":"Existing chart patterns, candle patterns and market-structure scanners","gap":"Normalize definitions and test signal timing, repainting and out-of-sample value."},
+ {"id":"wyckoff","name":"Wyckoff / Accumulation & Distribution","status":"research","existing":"Concepts overlap with volume, range and structure tools","gap":"Create a separately versioned methodology; do not infer institutional intent from a schematic alone."},
+ {"id":"market_making","name":"Market Making & Dealer Hedging","status":"partial","existing":"Options GEX estimates and order-book context","gap":"Separate observed trades, public OI and inferred inventory; no claim to know dealer books."},
+ {"id":"stat_arb","name":"Statistical Arbitrage & Relative Value","status":"partial","existing":"Correlation / intermarket and backtest foundations","gap":"Cointegration, spread residuals, regime tests and realistic execution costs."},
 ]
 
 WIDGETS = [
@@ -35,6 +39,11 @@ WIDGETS = [
  {"id":"risk_board","name":"Exposure / Drawdown / Scenario Risk","school":"Portfolio & Risk","status":"existing_partial","data":"Journal, positions, portfolio and risk parameters"},
  {"id":"replay","name":"Market Replay & Research Recorder","school":"Quantitative Research","status":"planned","data":"Timestamped raw events and reproducible snapshots"},
  {"id":"confluence","name":"Evidence Confluence & Specialist Agents","school":"Intelligence Core","status":"planned","data":"Validated outputs with provenance, age, units and conflicts"},
+ {"id":"tpo_session","name":"Session TPO / Initial Balance","school":"Volume & Auction","status":"planned","data":"Session calendar, timestamped bars/trades and exchange timezone"},
+ {"id":"options_greeks","name":"Options Greeks / Vanna / Charm / DEX","school":"Options","status":"existing_partial","data":"Option chain, underlying, rates, IV, expiry and validated Greek conventions"},
+ {"id":"vol_surface","name":"Volatility Surface / Skew / Term Structure","school":"Options","status":"planned","data":"Clean option quotes, expiries, strikes and implied-volatility solver"},
+ {"id":"cot","name":"COT Positioning","school":"Positioning","status":"planned","data":"CFTC weekly report categories and publication timestamps"},
+ {"id":"correlation","name":"Correlation / Cointegration / Lead-Lag","school":"Quantitative Research","status":"planned","data":"Aligned time series, window, sample size and regime tags"},
 ]
 
 PROVIDERS = [
@@ -53,6 +62,13 @@ PROVIDERS = [
  {"id":"alpaca","name":"Alpaca Basic","markets":"US equities / options","status":"candidate_free_limited","coverage":"Basic equities feed is IEX, not full consolidated tape; options Basic is indicative, not OPRA.","cost":"Free tier; full coverage is paid."},
  {"id":"twelve_data","name":"Twelve Data","markets":"Equities / FX / crypto","status":"candidate_free_limited","coverage":"Quota-limited; not assumed to be L2 or institutional options flow.","cost":"Free quota and commercial display terms need review."},
  {"id":"cme","name":"CME / CQG / Rithmic / dxFeed","markets":"Futures / commodities","status":"candidate_licensed","coverage":"Commercial route for reliable ES/NQ/GC/CL depth and history; delayed website quotes are not a feed.","cost":"Licensed exchange/vendor entitlements."},
+ {"id":"coingecko","name":"CoinGecko API","markets":"Crypto market aggregates","status":"candidate_free_limited","coverage":"Market/reference data and historical aggregates; not exchange-level order flow.","cost":"Free/demo quotas and paid tiers; terms apply."},
+ {"id":"defillama","name":"DefiLlama API","markets":"DeFi / on-chain","status":"candidate_public","coverage":"TVL, protocol, chain and DeFi metrics; not centralized-exchange trades.","cost":"Public endpoints vary; verify terms and rate limits."},
+ {"id":"cftc_cot","name":"CFTC Commitments of Traders","markets":"US futures positioning","status":"candidate_public_delayed","coverage":"Weekly positioning reports by trader category; publication is delayed and categories are not intraday flow.","cost":"Public government data."},
+ {"id":"ecb_worldbank_eia","name":"ECB / World Bank / EIA / IMF / OECD","markets":"Macro / FX / energy / global economy","status":"candidate_public","coverage":"Official macro series and reference data; release calendars and revisions must be retained.","cost":"Public data services; API and reuse terms vary."},
+ {"id":"tradier","name":"Tradier options API","markets":"US listed options","status":"candidate_plan_review","coverage":"Potential chain and quote access; confirm OPRA entitlement, delay, history and redistribution for the chosen plan.","cost":"Broker/account/plan conditions; not assumed free."},
+ {"id":"massive","name":"Massive / Polygon","markets":"US equities / options","status":"candidate_licensed","coverage":"Potential historical and realtime options datasets depending on plan and exchange entitlement.","cost":"Paid market-data plans and exchange fees may apply."},
+ {"id":"orats_thetadata","name":"ORATS / ThetaData / Cboe LiveVol","markets":"US options analytics and history","status":"candidate_licensed","coverage":"Specialist options history, Greeks and volatility analytics; compare coverage and calculation methodology.","cost":"Commercial subscriptions / licensing."},
 ]
 
 PLATFORMS = [
@@ -69,6 +85,14 @@ PLATFORMS = [
  {"id":"openbb","name":"OpenBB","kind":"oss_reference","fit":"Financial research and provider integration, not exchange-grade L2.","license":"Verify current license and each provider extension."},
  {"id":"quantlib","name":"QuantLib","kind":"oss_reference","fit":"Derivatives pricing and quantitative finance primitives.","license":"Verify license and bundling obligations."},
  {"id":"vectorbt","name":"vectorbt","kind":"oss_reference","fit":"Vectorized research and backtesting candidate.","license":"Verify edition/license before production."},
+ {"id":"backtrader","name":"Backtrader","kind":"oss_reference","fit":"Python strategy research and event-based backtesting.","license":"Verify current upstream license and maintenance."},
+ {"id":"freqtrade","name":"Freqtrade","kind":"oss_reference","fit":"Crypto research, dry-run and strategy testing; not a market microstructure feed.","license":"Verify current upstream license and exchange coverage."},
+ {"id":"tradecanvas","name":"TradeCanvas","kind":"research_lead","fit":"Previously surfaced chart / depth workspace lead; verify exact upstream repository and maintenance.","license":"Unverified; do not adopt yet."},
+ {"id":"klinechart","name":"KLineChart","kind":"research_lead","fit":"Alternative chart-rendering library candidate.","license":"Verify exact version, license and plugin surface."},
+ {"id":"openchart","name":"OpenChart","kind":"research_lead","fit":"Lightweight chart / indicator engine candidate.","license":"Verify exact upstream identity and license."},
+ {"id":"gamma_grid","name":"GammaGrid / GEX tracker leads","kind":"research_lead","fit":"Options GEX, IV and strike-profile research reference.","license":"Verify exact repository, data sources and license."},
+ {"id":"kairos","name":"Kairos order-flow chart lead","kind":"research_lead","fit":"Previously surfaced Rust chart / order-flow lead.","license":"Verify exact upstream repository and license."},
+ {"id":"openalgo_options","name":"OpenAlgo Options Analytics","kind":"research_lead","fit":"Options chain, IV and GEX analytics lead associated with OpenAlgo ecosystem.","license":"Verify exact project boundary and license."},
 ]
 
 MODELS = [
@@ -93,6 +117,9 @@ INTEGRATIONS = [
  {"id":"quant_validation_skill","name":"Quant Validation Skill","kind":"skill","status":"planned","purpose":"Enforce replay, holdout, walk-forward, costs, no-lookahead and calibration."},
  {"id":"license_audit_skill","name":"Data & License Audit Skill","kind":"skill","status":"planned","purpose":"Track API terms, display/redistribution rights, rate limits and model/code licenses."},
  {"id":"widget_publishing_skill","name":"Widget Publishing Skill","kind":"skill","status":"planned","purpose":"Validate widget manifests, data contracts, permissions and cross-page embedding."},
+ {"id":"fin_data_mcp","name":"Financial Data MCP servers","kind":"mcp","status":"research","purpose":"Research candidate for read-only financial data tools; verify upstream repository, provider licensing and tool schemas."},
+ {"id":"openmarkets_mcp","name":"OpenMarkets / market research MCP","kind":"mcp","status":"research","purpose":"Candidate research and cross-provider tools; verify exact project, supported sources and maintenance."},
+ {"id":"options_research_plugin","name":"Options research plugin","kind":"plugin","status":"optional_external","purpose":"Use connected options provider tools when authorized; distinguish plugin access from XPiX server credentials."},
 ]
 
 AGENTS = [

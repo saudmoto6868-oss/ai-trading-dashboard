@@ -859,7 +859,7 @@ Object.assign(CandleChart.prototype, {
     const open = this.infoOpen !== false, gx = this.PR - 22, gy = 4; c.save(); c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(gx, gy, 18, 14); c.fillStyle = "#9aa4b2"; c.font = "10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(open ? "▾" : "▸", gx + 9, gy + 7); c.restore();
     this._gChip = {x:gx, y:gy, w:18, h:14};
     const offN = ((this.st.strat || {}).off || []).length; this._strChip = null;
-    if (offN){ const t2 = "◌ "+offN+" "+Lg("strategy hidden: show all","استراتيجية مخفية: إظهار الكل"); c.save(); c.font = "10px sans-serif"; const w2 = c.measureText(t2).width + 12, x2 = gx - w2 - 6, y2 = gy + 18;
+    if (offN){ const t2 = "◌ "+offN+" "+Lg("strategy hidden: show all","استراتيجية مخفية: إظهار الكل"); c.save(); c.font = "10px sans-serif"; const w2 = c.measureText(t2).width + 12, x2 = Math.max(this.noteX || 52, gx - w2 - 6), y2 = gy + 18;   /* never under the left drawing toolbar (narrow charts) */
       c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(x2, y2, w2, 14); c.fillStyle = "#9aa4b2"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(t2, x2 + 6, y2 + 7); c.restore();
       this._strChip = {x:x2, y:y2, w:w2, h:14}; }
     const nh = this.draws.filter(d => d.hidden).length; this._hidChip = null;

@@ -400,7 +400,7 @@ class CandleChart {
     if (this.bprOn) this.paintBpr(c, py, i0, i1);   // BPR: opposite FVGs overlapping (21g_bpr.js, owner 2026-12-04)
     if (this.oofAny && this.oofAny()) this.paintOof(c, py, i0, i1);   // own order flow: OB / nearest levels / profile / absorption, descriptive only (21h_own_of.js)
     if (this.s26On) this.paintS26(c, py);
-    if (this.stratOn !== false) this.paintStrat(c, py);
+    if (this.stratOn === true) this.paintStrat(c, py);   // off unless turned on in the menu (owner 2026-12-05)
     if (this.mt5On) this.paintMt5(c, py, i0, i1);
     if (this.dcOn) this.paintHtfCandles(c, py);   // 2026-11-20: higher-timeframe candles (default: today as one big candle), fixed at the right edge
     if (this.lvOn) this.paintLv(c, py, PR);

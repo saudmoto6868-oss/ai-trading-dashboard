@@ -38,6 +38,7 @@ PATTERNS = {   # id -> (label, textbook bias)
     "cp_broadening": ("Broadening (megaphone)", None),
     "cp_diamond_top": ("Diamond top (broken down)", "sell"), "cp_diamond_bottom": ("Diamond bottom (broken up)", "buy"),
     "cp_island_top": ("Island reversal top", "sell"), "cp_island_bottom": ("Island reversal bottom", "buy"),
+    "cp_bump_top": ("Bump-and-run top (line broken)", "sell"), "cp_bump_bottom": ("Bump-and-run bottom (line broken)", "buy"),
 }
 SHORT = {"cp_channel_up": "Chan↑", "cp_channel_dn": "Chan↓", "cp_channel_h": "Range", "cp_wedge_up": "Wedge↑", "cp_wedge_dn": "Wedge↓",
          "cp_tri_asc": "Tri asc", "cp_tri_desc": "Tri desc", "cp_tri_sym": "Tri sym", "cp_hs": "H&S", "cp_ihs": "Inv H&S",
@@ -45,7 +46,7 @@ SHORT = {"cp_channel_up": "Chan↑", "cp_channel_dn": "Chan↓", "cp_channel_h":
          "cp_dbl_top": "Dbl top", "cp_dbl_bottom": "Dbl bot", "cp_flag_bull": "Flag↑", "cp_flag_bear": "Flag↓",
          "cp_pennant_bull": "Pennant↑", "cp_pennant_bear": "Pennant↓", "cp_cup_handle": "Cup&H", "cp_round_bottom": "Round bot",
          "cp_broadening": "Megaphone", "cp_diamond_top": "Diamond↓", "cp_diamond_bottom": "Diamond↑", "cp_island_top": "Island↓",
-         "cp_island_bottom": "Island↑"}
+         "cp_island_bottom": "Island↑", "cp_bump_top": "Bump↓", "cp_bump_bottom": "Bump↑"}
 
 
 def _fit(pts):
@@ -200,6 +201,37 @@ def _island(df, atr, look=5, width=10):
     return None
 
 
+def _bump(df, atr, lead=30, span=120, step=5):
+    """Bump-and-run top (our own measurable reading of Bulkowski's BARR; nothing here is backtested):
+    lead-in = `lead` bars with a rising least-squares line through the lows, shifted down under every lead-in low; its
+    height H1 = highest lead-in high above the line. Bump = the highest high after the lead-in: >= 2 x H1 and >= 3 ATR above
+    the line, climbing at least 1.5x the lead-in slope from where price left the lead-in band. Run = the close is under the
+    line now and the first close under it after the bump peak is <= 10 bars old. The lead-in start is tried every `step` bars
+    over the last `span` bars, newest first. -> [trend line, bump climb, run] or None."""
+    h, lo, c = (df[k].to_numpy(float) for k in ("high", "low", "close"))
+    n = len(c); last = n - 1
+    for i0 in range(n - 60, max(0, n - span) - 1, -step):
+        e = i0 + lead
+        k, b = _fit([(i, lo[i]) for i in range(i0, e)])
+        if k <= 0:
+            continue
+        b -= max(k * i + b - lo[i] for i in range(i0, e))
+        ln = lambda i: k * i + b
+        h1 = max(h[i] - ln(i) for i in range(i0, e))
+        ip = e + int(np.argmax(h[e:last]))
+        h2 = h[ip] - ln(ip)
+        if h1 <= 0 or h2 < 2 * h1 or h2 < 3 * atr:
+            continue
+        js = next((j for j in range(ip - 1, e - 1, -1) if h[j] - ln(j) <= h1), e - 1)
+        if (h[ip] - h[js]) / (ip - js) < 1.5 * k or c[last] >= ln(last):
+            continue
+        j1 = next(j for j in range(ip + 1, n) if c[j] < ln(j))
+        if last - j1 > 10:
+            continue
+        return [(i0, ln(i0), last, ln(last)), (js, float(h[js]), ip, float(h[ip])), (ip, float(h[ip]), last, float(c[last]))]
+    return None
+
+
 def find(df: pd.DataFrame) -> dict:
     """-> {pattern id: [(i0, p0, i1, p1), ...] lines in df's own bar indices}. Empty dict when nothing qualifies."""
     if df is None or len(df) < 60:
@@ -268,6 +300,12 @@ def find(df: pd.DataFrame) -> dict:
     ilb = _island(invert(df), atr)
     if ilb:
         out["cp_island_bottom"] = [(a, -p, b, -q) for a, p, b, q in ilb]
+    bp = _bump(df, atr)
+    if bp:
+        out["cp_bump_top"] = bp
+    bpb = _bump(invert(df), atr)
+    if bpb:
+        out["cp_bump_bottom"] = [(a, -p, b, -q) for a, p, b, q in bpb]
     hs = _hs(df, atr)
     if hs:
         out["cp_hs"] = hs

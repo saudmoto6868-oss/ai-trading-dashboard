@@ -49,7 +49,9 @@ def island(up):   # gap into a 4-bar island, then a gap out of it
 shapes += [shape([100, 100], [40])[:-1] + shape([100, 103, 98, 105, 95, 107, 93, 100], [8, 10, 10, 10, 10, 10, 8]),   # megaphone
            shape([80, 100, 95, 104, 91, 101, 96, 99.5, 94], [30, 8, 8, 10, 10, 8, 8, 6]),                            # diamond top
            shape([120, 100, 105, 96, 109, 99, 104, 100.5, 106], [30, 8, 8, 10, 10, 8, 8, 6]),                        # diamond bottom
-           island(True), island(False)]
+           island(True), island(False),
+           shape([100, 103, 115, 104], [30, 15, 25]),                                                                  # bump-and-run top
+           shape([115, 112, 100, 111], [30, 15, 25])]                                                                  # bump-and-run bottom
 cases += shapes
 out = subprocess.run(["node", "-e", js], input=json.dumps([[r[:3] for r in cs] for cs in cases]), capture_output=True, text=True, timeout=120)
 assert out.returncode == 0, out.stderr
@@ -68,5 +70,5 @@ for i, (cs, jr) in enumerate(zip(cases, jsr)):
 assert not bad, bad[:3]
 assert len(found) >= 5, found
 assert {"cp_dbl_top", "cp_flag_bull", "cp_flag_bear", "cp_cup_handle", "cp_round_bottom", "cp_broadening",
-        "cp_diamond_top", "cp_diamond_bottom", "cp_island_top", "cp_island_bottom"} <= set(found), found
+        "cp_diamond_top", "cp_diamond_bottom", "cp_island_top", "cp_island_bottom", "cp_bump_top", "cp_bump_bottom"} <= set(found), found
 print("test_chart_patterns_js_parity: OK", len(cases), "cases", found)

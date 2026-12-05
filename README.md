@@ -1,14 +1,21 @@
 # Institutional Intelligence
 
-مشروع مستقل تحت مجموعة 6868. قواعد العمل في [RULES.md](RULES.md).
+Standalone market-intelligence and quantitative-research project under 6868.
 
-## التشغيل
+## Start here
+- [Master context, research library and sustainable roadmap](docs/INSTITUTIONAL_INTELLIGENCE_MASTER_CONTEXT.md)
+- [Project rules](RULES.md)
+- [Agent instructions](CLAUDE.md)
+
+## Run tests
 ```bash
 python3 -m unittest discover -s tests
 ```
 
-## الهيكل
-- `core/` عقد Evidence، حارس lookahead، سجل المحركات (lazy)، مهام الخلفية.
-- `engines/` محركات تحليل (كل محرك ملف واحد، دالة واحدة، تستقبل `as_of`).
-- `adapters/` قراءة كود الداشبورد بالمسار، بدون نسخ. يحتاج `II_DASHBOARD_PATH`.
-- `tests/` اختبارات stdlib.
+## Current structure
+- `core/`: Evidence contract, no-lookahead guard, lazy engine registry, background jobs.
+- `engines/`: analytical engines; currently CVD example.
+- `adapters/`: read-only integration adapters; currently path-based dashboard loader requiring `II_DASHBOARD_PATH`.
+- `tests/`: standard-library tests.
+
+The master context separates implemented functionality from existing dashboard assets, plans, and unverified research leads. Do not assume a listed tool or provider is already integrated.

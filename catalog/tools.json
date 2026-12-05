@@ -57,7 +57,7 @@
       "role": "crypto trades / depth",
       "license": "Binance Terms of Use (not retrieved)",
       "license_status": "unverified",
-      "terms_note": "Binance Terms and legal index fetched: terms body not in fetch, no data-use clause confirmed or excluded. Unresolved: check Prohibited Use Policy, Product Terms, API docs. Limits: 5 msg/s per connection, 1024 streams, 24h lifetime.",
+      "terms_note": "Market-data-only URLs need no API key (data-api / data-stream.binance.vision). No redistribution or commercial-use clause found: Prohibited Use Policy, Product Terms fetched without body text; Terms of Use body not retrievable by fetch. Unresolved: read Terms of Use and API Keys terms in a browser. Limits: 5 msg/s per connection, 1024 streams, 24h lifetime.",
       "status": "needs-check",
       "risk": "ToS not read; redistribution rights unknown"
     },

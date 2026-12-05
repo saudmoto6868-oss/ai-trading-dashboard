@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import tempfile
@@ -149,6 +150,47 @@ class OrderflowAndHtmlTests(unittest.TestCase):
         self.assertNotIn("<script>", html)
         self.assertIn("&lt;script&gt;", html)
         self.assertIn("REAL", html)
+
+
+class OkxTests(unittest.TestCase):
+    def _opener(self, payload):
+        import io
+        def opener(url, timeout):
+            self.assertIn("instId=BTC-USDT", url)
+            return io.BytesIO(json.dumps(payload).encode())
+        return opener
+
+    def test_fetch_trades_maps_fields(self):
+        from adapters.okx_trades import fetch_trades
+        p = {"code": "0", "msg": "", "data": [
+            {"px": "2", "sz": "0.5", "side": "buy", "ts": "10"},
+            {"px": "2", "sz": "1.0", "side": "sell", "ts": "9"}]}
+        out = fetch_trades("BTC-USDT", 2, opener=self._opener(p))
+        self.assertEqual(out[0], {"ts": 10, "side": "buy", "qty": 0.5, "px": 2.0})
+
+    def test_bad_inst_id_rejected_before_network(self):
+        from adapters.okx_trades import fetch_trades
+        with self.assertRaises(ValueError):
+            fetch_trades("../x", opener=None)
+
+    def test_api_error_raises(self):
+        from adapters.okx_trades import fetch_trades
+        with self.assertRaises(RuntimeError):
+            fetch_trades("BTC-USDT", opener=self._opener({"code": "51001", "msg": "x", "data": []}))
+
+    def test_okx_cvd_live_snapshot_is_real_when_clean(self):
+        import unittest.mock as m
+        from engines import okx_cvd
+        trades = [{"ts": 1, "side": "buy", "qty": 2.0, "px": 1.0}]
+        with m.patch.object(okx_cvd, "fetch_trades", return_value=trades):
+            out = run({"okx_cvd": {"inst_id": "BTC-USDT"}}, as_of=5, replay=False)
+        self.assertEqual(out[0]["value"], 2.0)
+        self.assertEqual(out[0]["delay_class"], "live")
+        self.assertEqual(out[0]["label"], "UNKNOWN")  # cvd carries an assumption -> fail closed
+
+    def test_render_text_handles_error_row(self):
+        text = render_text([{"engine": "x", "label": "UNKNOWN", "error": "boom"}])
+        self.assertIn("ERROR boom", text)
 
 
 if __name__ == "__main__":

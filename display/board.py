@@ -45,6 +45,9 @@ def rows(evidences, replay: bool = False) -> list:
 def render_text(board_rows) -> str:
     lines = []
     for r in board_rows:
+        if "error" in r:
+            lines.append(f"[{r['label']:<8}] {r.get('engine', '?')} ERROR {r['error']}")
+            continue
         note = "; ".join(r["assumptions"]) or "-"
         lines.append(
             f"[{r['label']:<8}] {r['engine']} v{r['engine_version']} = {r['value']} "
@@ -58,6 +61,7 @@ def run(inputs, as_of, replay=True):
     """Run each engine in inputs (name -> its input dict) through the lazy registry.
 
     replay=True by default: a value built for a past as_of is never REAL.
+    Pass replay=False only for a live snapshot taken at as_of (now).
     A failing engine becomes an UNKNOWN row with its error, never a crash.
     """
     from core import registry

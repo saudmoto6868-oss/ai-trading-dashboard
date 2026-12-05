@@ -22,8 +22,14 @@ class BoardLabelTests(unittest.TestCase):
     def test_live_ok_without_assumptions_is_real(self):
         self.assertEqual(label(ev()), "REAL")
 
-    def test_assumptions_make_it_estimate(self):
-        self.assertEqual(label(ev(assumptions=("dealer sign assumed",))), "ESTIMATE")
+    def test_assumptions_fail_closed_to_unknown(self):
+        self.assertEqual(label(ev(assumptions=("dealer sign assumed",))), "UNKNOWN")
+
+    def test_replay_is_never_real(self):
+        self.assertEqual(label(ev(), replay=True), "UNKNOWN")
+
+    def test_cached_label(self):
+        self.assertEqual(label(ev(delay_class="cached")), "CACHED")
 
     def test_delayed_and_mock_are_labelled_as_such(self):
         self.assertEqual(label(ev(delay_class="delayed")), "DELAYED")

@@ -1,41 +1,45 @@
 """Evidence board: turns Evidence objects into labelled rows a person can read.
 
-Labels say how much to trust a number. They never imply a trade signal.
+Labels follow docs/PLAN.md row 5 (REAL / DELAYED / CACHED / MOCK) and fail closed
+to UNKNOWN. A label says how much to trust a number; it never implies a trade.
 """
+from dataclasses import asdict
+
 from core.evidence import Evidence
 
-LABELS = ("REAL", "DELAYED", "ESTIMATE", "MOCK", "UNKNOWN")
+LABELS = ("REAL", "DELAYED", "CACHED", "MOCK", "UNKNOWN")
 
 
-def label(ev: Evidence) -> str:
+def label(ev: Evidence, replay: bool = False) -> str:
+    """replay=True means the value was rebuilt for a past as_of: never REAL."""
     if ev.delay_class == "mock":
         return "MOCK"
+    if ev.assumptions:
+        return "UNKNOWN"
+    if ev.quality != "ok":
+        return "UNKNOWN"
     if ev.delay_class == "delayed":
         return "DELAYED"
-    if ev.assumptions:
-        return "ESTIMATE"
-    if ev.delay_class == "live" and ev.quality == "ok":
+    if ev.delay_class == "cached":
+        return "CACHED"
+    if ev.delay_class == "live" and not replay:
         return "REAL"
     return "UNKNOWN"
 
 
-def row(ev: Evidence) -> dict:
-    return {
-        "engine": ev.engine,
-        "engine_version": ev.engine_version,
-        "value": ev.value,
-        "label": label(ev),
-        "as_of": ev.as_of,
-        "source": ev.source,
-        "quality": ev.quality,
-        "license": ev.license,
-        "assumptions": list(ev.assumptions),
-    }
+def row(ev: Evidence, replay: bool = False) -> dict:
+    if not isinstance(ev, Evidence):
+        raise TypeError("row() needs an Evidence")
+    out = asdict(ev)
+    out["assumptions"] = list(ev.assumptions)
+    out["label"] = label(ev, replay)
+    out["replay"] = replay
+    return out
 
 
-def rows(evidences) -> list:
+def rows(evidences, replay: bool = False) -> list:
     """Rows sorted by engine name, then as_of, so the board order is stable."""
-    return sorted((row(e) for e in evidences), key=lambda r: (r["engine"], r["as_of"]))
+    return sorted((row(e, replay) for e in evidences), key=lambda r: (r["engine"], r["as_of"]))
 
 
 def render_text(board_rows) -> str:
@@ -44,7 +48,7 @@ def render_text(board_rows) -> str:
         note = "; ".join(r["assumptions"]) or "-"
         lines.append(
             f"[{r['label']:<8}] {r['engine']} v{r['engine_version']} = {r['value']} "
-            f"as_of={r['as_of']} quality={r['quality']} source={r['source']} "
-            f"assumptions: {note}"
+            f"as_of={r['as_of']} delay={r['delay_class']} quality={r['quality']} "
+            f"source={r['source']} assumptions: {note}"
         )
     return "\n".join(lines)

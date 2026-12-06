@@ -5944,6 +5944,174 @@ function picFind(d){
   out.sort((x, y) => y.i - x.i);   // stable: ties keep long ids (rule order) before short ids
   return out; }
 /* PIC-END */
+/* PIC-MA-BEGIN X77 moving-average setups - a port of modules/pic_ma.py (same rules, constants, order of arithmetic;
+   tests/test_pic_ma_js_parity.py). Rules: docs/X77_PREREG_2026-12-06_MA.md - rules to test, not evidence.
+   picMaFind(d) -> hits as picFind. Uses cpAtr, picEma, picInvert, picHit. Long side only; short = mirrored candles. No DOM. */
+const PIC_MA_MIN = 40;
+const PIC_MA_N = [["pic_ma_ribbon", "5-8-13 trend shift", "تحول الاتجاه 5-8-13"], ["pic_ema_scalp", "EMA 9/21 scalp", "سكالب EMA 9/21"],
+  ["pic_wedge_pop", "Wedge pop", "انطلاق الوتد"], ["pic_ema_crossback", "EMA crossback", "ارتداد EMA"],
+  ["pic_exhaustion", "Exhaustion fade", "إنهاك الامتداد"]];
+function picMaHL(d, f, t){ let hi = f, lo = f;   // bars of the highest high / lowest low in f..t
+  for (let j = f + 1; j <= t; j++){ if (d[j].h > d[hi].h) hi = j; if (d[j].l < d[lo].l) lo = j; }
+  return [hi, lo]; }
+function picMaUp(d){ let g = 0, l = 0; const out = [false];   // RSI(14, Wilder) > 50 = average gain > average loss
+  for (let i = 1; i < d.length; i++){ const ch = d[i].c - d[i-1].c, k = Math.min(i, 14);
+    g = (g*(k - 1) + Math.max(ch, 0))/k; l = (l*(k - 1) + Math.max(-ch, 0))/k; out.push(g > l); }
+  return out; }
+function picMaRibbon(d, a, e5, e8, e13){ const n = d.length, st = j => e5[j] > e8[j] && e8[j] > e13[j];   // first bar of 5 > 8 > 13, close on top
+  for (let i = n - 1; i > n - PIC_FRESH - 1; i--){
+    if (!(st(i) && d[i].c > e5[i]) || (st(i-1) && d[i-1].c > e5[i-1])) continue;
+    let u = -1;
+    for (let j = i - 1; j > i - 11; j--) if (!st(j)){ u = j; break; }
+    if (u < 0) continue;
+    const lo = picMaHL(d, i - 4, i)[1], entry = d[i].c, stop = d[lo].l - 0.25*a[i], U = [u, d[u].c], L = [lo, d[lo].l];
+    const hit = picHit(d, i, entry, stop, entry + 2*(entry - stop), (u < lo ? [U, L] : [L, U]).concat([[i, entry]]));
+    if (hit) return hit; }
+  return null; }
+function picMaScalp(d, a, e9, e21, up, m, sg){ const n = d.length;   // EMA 9 crosses above EMA 21, RSI > 50, MACD > signal
+  for (let i = n - 1; i > n - PIC_FRESH - 1; i--){
+    if (!(e9[i] > e21[i] && e9[i-1] <= e21[i-1] && up[i] && m[i] > sg[i])) continue;
+    const entry = d[i].c, hit = picHit(d, i, entry, entry - 1.5*a[i], entry + 3*a[i], [[i - 1, e9[i-1]], [i, e9[i]], [i, entry]]);
+    if (hit) return hit; }
+  return null; }
+function picMaWedge(d, a, e10, e20){ const n = d.length;   // 8 tightening bars under the EMAs, then a close above both and the wedge high
+  for (let i = n - 1; i > n - PIC_FRESH - 1; i--){
+    const [H, L] = picMaHL(d, i - 8, i - 1), p = picMaHL(d, i - 8, i - 5), q = picMaHL(d, i - 4, i - 1);
+    const bh = d[H].h, bl = d[L].l, c = d[i].c;
+    if (bh - bl > 3*a[i-1] || d[q[0]].h - d[q[1]].l > d[p[0]].h - d[p[1]].l) continue;
+    if (!(c > e10[i] && c > e20[i] && c > bh)) continue;
+    let m = 0;
+    for (let j = i - 10; j < i; j++) if (d[j].c < e20[j]) m++;
+    if (m < 5) continue;
+    const hit = picHit(d, i, bh, bl, bh + 2*(bh - bl), (H < L ? [[H, bh], [L, bl]] : [[L, bl], [H, bh]]).concat([[i, c]]));
+    if (hit) return hit; }
+  return null; }
+function picMaCross(d, a, e10, e20){ const n = d.length;   // uptrend, pullback touches EMA 20 and holds, close above EMA 10 and the last high
+  for (let i = n - 1; i > n - PIC_FRESH - 1; i--){ const entry = d[i].c;
+    if (!(entry > e10[i] && entry > d[i-1].h)) continue;
+    let ok = true, t = -1;
+    for (let j = i - 14; j <= i; j++) if (e10[j] <= e20[j]) ok = false;
+    for (let j = i - 5; j < i; j++) if (d[j].l <= e20[j] + 0.25*a[j]){ t = j; break; }
+    if (!ok || t < 0) continue;
+    for (let j = t; j <= i; j++) if (d[j].c < e20[j] - 0.5*a[j]) ok = false;
+    const lo = picMaHL(d, t, i)[1], hh = picMaHL(d, i - 29, i)[0], stop = d[lo].l - 0.25*a[i], target = d[hh].h;
+    if (!ok || target - entry < entry - stop) continue;
+    const hit = picHit(d, i, entry, stop, target, [[t, e20[t]], [lo, d[lo].l], [i, entry]]);
+    if (hit) return hit; }
+  return null; }
+function picMaExh(d, a, e10, e20){ const n = d.length;   // bottom fade: 4 lower closes >= 4 ATR under EMA 20, first close above the last high
+  for (let i = n - 1; i > n - PIC_FRESH - 1; i--){ const entry = d[i].c;
+    if (entry <= d[i-1].h) continue;
+    for (let r = i - 1; r > i - 4; r--){
+      if (r < i - 1 && d[r+1].c > d[r].h) break;   // an earlier reversal bar: i is not the first
+      if (!(d[r].c < d[r-1].c && d[r-1].c < d[r-2].c && d[r-2].c < d[r-3].c && d[r-3].c < d[r-4].c && e20[r] - d[r].c >= 4*a[r])) continue;
+      const lo = picMaHL(d, r - 4, i)[1], stop = d[lo].l - 0.25*a[i];
+      if (e10[i] - entry < 0.5*(entry - stop)) continue;
+      const hit = picHit(d, i, entry, stop, e10[i], [[r - 4, d[r-4].c], [lo, d[lo].l], [i, entry]]);
+      if (hit) return hit; } }
+  return null; }
+function picMaFind(d){
+  if (!d || d.length < PIC_MA_MIN) return [];
+  const out = [];
+  for (let inv = 0; inv < 2; inv++){
+    const x = inv ? picInvert(d) : d, a = cpAtr(x, 14), e10 = picEma(x, 10), e20 = picEma(x, 20), e12 = picEma(x, 12), e26 = picEma(x, 26);
+    const m = e12.map((v, j) => v - e26[j]);
+    const hits = [picMaRibbon(x, a, picEma(x, 5), picEma(x, 8), picEma(x, 13)),
+      picMaScalp(x, a, picEma(x, 9), picEma(x, 21), picMaUp(x), m, picEma(m.map(c => ({c})), 9)),
+      picMaWedge(x, a, e10, e20), picMaCross(x, a, e10, e20), picMaExh(x, a, e10, e20)];
+    hits.forEach((h, k) => { if (!h) return;
+      const s = inv ? -1 : 1, N = PIC_MA_N[k];
+      out.push({id: N[0] + (inv ? "_short" : "_long"), name: [N[1] + (inv ? " (short)" : " (long)"), N[2] + (inv ? " (بيع)" : " (شراء)")],
+        dir: inv ? "short" : "long", state: h.state, entry: s*h.entry, stop: s*h.stop, target: s*h.target,
+        i: h.i, pts: h.pts.map(q => [q[0], s*q[1]])}); }); }
+  out.sort((x, y) => y.i - x.i);   // stable: ties keep long ids (rule order) before short ids
+  return out; }
+/* PIC-MA-END */
+/* PICSMC-BEGIN X77 SMC picture detectors = modules/pic_smc.py, line by line (tests/test_pic_smc_js_parity.py).
+   Rules: docs/X77_PREREG_2026-12-06_SMC.md - rules to test, not evidence. Long side only; short = mirrored candles.
+   Uses cpAtr / cpFractal / cpZigzag and picInvert / picHit / PIC_FRESH / PIC_MIN (21i). No DOM. */
+const PIC_SMC_IDS = ["m1", "m2", "m3", "fakeout", "flag_limit", "compression"];
+const PIC_SMC_NAMES = [["Model 1: sweep + shift + FVG", "نموذج 1: سحب سيولة + تحول + فجوة"], ["Model 2: + inducement", "نموذج 2: + إغراء"],
+  ["Model 3: + OTE", "نموذج 3: + OTE"], ["False breakout", "كسر كاذب"], ["Flag limit", "فلاج ليمت"], ["Compression into a level", "انضغاط نحو مستوى"]];
+function picSmcTouch(d, i, e){ for (let j = i + 1; j < d.length; j++) if (d[j].l <= e) return true;
+  return false; }
+function picSmcLvl(d, a, piv, k, f){ const n = d.length, ps = piv.filter(p => p[2] === k && p[0] >= n - 60);   // two pivots at one level
+  for (let qi = ps.length - 1; qi > 0; qi--) for (let pi = qi - 1; pi >= 0; pi--){ const p = ps[pi], q = ps[qi];
+    if (q[0] - p[0] < 5 || Math.abs(p[1] - q[1]) > 0.25*a[q[0]]) continue;
+    const h = f(p, q, (p[1] + q[1])/2);
+    if (h) return h; }
+  return null; }
+function picSmcModels(d, a, piv, piv2){ const n = d.length, out = [null, null, null], lows = piv.filter(p => p[2] === "L");
+  for (let k = lows.length - 1; k >= 0 && lows[k][0] >= n - 65; k--){ const p = lows[k];   // sweep of p, shift above H, FVG
+    let s = -1, r = -1, i = -1, c = -1, H = null;
+    for (let j = p[0] + 4; j < n; j++) if (d[j].l < p[1]){ s = j; break; }
+    if (s < 0 || s - p[0] > 40 || (k + 1 < lows.length && lows[k+1][0] + 3 < s)) continue;
+    for (let j = s; j < Math.min(s + 4, n); j++) if (d[j].c > p[1]){ r = j; break; }
+    for (const q of piv) if (q[2] === "H" && q[0] + 3 < s) H = q;
+    if (r < 0 || !H) continue;
+    for (let j = r; j < Math.min(s + 16, n); j++) if (d[j].c > H[1]){ i = j; break; }
+    if (i < n - PIC_FRESH) continue;
+    let lo = s, hi = s, T = d[s-1].h, ind = false;
+    for (let j = s; j <= i; j++){ if (d[j].l < d[lo].l) lo = j; if (d[j].h > d[hi].h) hi = j; }
+    for (let j = i; j >= s + 2; j--) if (d[j].l - d[j-2].h >= 0.1*a[i]){ c = j; break; }
+    if (c < 0) continue;
+    for (let j = Math.max(s - 40, 0); j < s; j++) if (d[j].h > T) T = d[j].h;
+    const e = d[c].l, m = (d[c-2].h + e)/2, L = d[hi].h - d[lo].l;
+    if (T <= e) continue;
+    const h = picHit(d, i, e, d[lo].l - 0.25*a[i], T, [[p[0], p[1]], [lo, d[lo].l], [c, e], [i, d[i].c]], picSmcTouch(d, i, e));
+    if (!h) continue;
+    for (const q of piv2) if (q[2] === "L" && q[0] > i && q[1] > e) for (let j = q[0] + 1; j < n; j++) if (d[j].l < q[1]) ind = true;
+    if (!out[0]) out[0] = h;
+    if (!out[1] && ind) out[1] = h;
+    if (!out[2] && m >= d[hi].h - 0.79*L && m <= d[hi].h - 0.62*L) out[2] = h;
+    if (out[0] && out[1] && out[2]) break; }
+  return out; }
+function picSmcFake(d, a, piv){ const n = d.length;   // two swing lows, a close below the level, a close back above within 3 bars
+  return picSmcLvl(d, a, piv, "L", (p, q, lvl) => { let b = -1, i = -1;
+    for (let j = q[0] + 4; j < n; j++) if (d[j].c < lvl - 0.1*a[j]){ b = j; break; }
+    if (b < 0) return null;
+    for (let j = b + 1; j < Math.min(b + 4, n); j++) if (d[j].c > lvl){ i = j; break; }
+    if (i < n - PIC_FRESH) return null;
+    let lo = b, hi = p[0];
+    for (let j = b; j <= i; j++) if (d[j].l < d[lo].l) lo = j;
+    for (let j = p[0]; j <= q[0]; j++) if (d[j].h > d[hi].h) hi = j;
+    const e = d[i].c;
+    return d[hi].h > e ? picHit(d, i, e, d[lo].l - 0.25*a[i], d[hi].h, [[p[0], p[1]], [hi, d[hi].h], [q[0], q[1]], [lo, d[lo].l], [i, e]]) : null; }); }
+function picSmcFlag(d, a, piv){ const n = d.length;   // base of 3-8 bars under two swing highs, then a close 0.5 ATR above the level
+  for (let i = n - 1; i > n - PIC_FRESH - 1; i--){ let hi = i - 1, lo = i - 1, m = 0;
+    for (let j = i - 1; j > i - 9; j--){ const th = d[j].h >= d[hi].h ? j : hi, tl = d[j].l <= d[lo].l ? j : lo;
+      if (d[th].h - d[tl].l > 1.2*a[i-1]) break;
+      hi = th; lo = tl; m = i - j; }
+    if (m < 3) continue;
+    const bh = d[hi].h, A = a[i-1], st = d[lo].l - 0.25*a[i];
+    const h = picSmcLvl(d, a, piv, "H", (p, q, lvl) => q[0] < i - m && d[i].c > lvl + 0.5*a[i] && bh >= lvl - 0.5*A && bh <= lvl + 0.25*A
+      ? picHit(d, i, bh, st, bh + 2*(bh - st), [[p[0], p[1]], [q[0], q[1]], [hi, bh], [lo, d[lo].l], [i, d[i].c]], picSmcTouch(d, i, bh)) : null);
+    if (h) return h; }
+  return null; }
+function picSmcComp(d, a, piv, zz){ const n = d.length;   // lower highs and lows, shrinking down-legs, into a prior swing low
+  for (let k = zz.length - 1; k > 4; k--){ const z = zz.slice(k - 5, k + 1), v = z.map(q => q[1]);
+    if (z[5][2] !== "L" || !(v[0] > v[2] && v[2] > v[4] && v[1] > v[3] && v[3] > v[5] && v[0] - v[1] > v[2] - v[3] && v[2] - v[3] > v[4] - v[5])) continue;
+    let i = -1, D = null, lo = z[0][0];
+    for (let j = z[5][0] + 1; j < n; j++) if (d[j].c > v[4]){ i = j; break; }
+    if (i < n - PIC_FRESH) continue;
+    for (const q of piv) if (q[2] === "L" && q[0] < z[0][0] && Math.abs(q[1] - v[5]) <= a[z[5][0]]) D = q;
+    if (!D) continue;
+    for (let j = z[0][0]; j <= i; j++) if (d[j].l < d[lo].l) lo = j;
+    const e = d[i].c, h = e < v[0] ? picHit(d, i, e, d[lo].l - 0.25*a[i], v[0], [D].concat(z, [[i, e]]).map(q => [q[0], q[1]])) : null;
+    if (h) return h; }
+  return null; }
+function picSmcFind(d){
+  if (!d || d.length < PIC_MIN) return [];
+  const out = [];
+  for (let inv = 0; inv < 2; inv++){ const x = inv ? picInvert(d) : d, a = cpAtr(x, 14), piv = cpFractal(x, 3), s = inv ? -1 : 1;
+    picSmcModels(x, a, piv, cpFractal(x, 2)).concat([picSmcFake(x, a, piv), picSmcFlag(x, a, piv), picSmcComp(x, a, piv, cpZigzag(x, a.map(() => 0)))])
+      .forEach((h, k) => { if (!h) return;
+        const N = PIC_SMC_NAMES[k];
+        out.push({id: "pic_" + PIC_SMC_IDS[k] + (inv ? "_short" : "_long"), name: [N[0] + (inv ? " (short)" : " (long)"), N[1] + (inv ? " (بيع)" : " (شراء)")],
+          dir: inv ? "short" : "long", state: h.state, entry: s*h.entry, stop: s*h.stop, target: s*h.target, i: h.i, pts: h.pts.map(q => [q[0], s*q[1]])}); }); }
+  out.sort((x, y) => y.i - x.i);   // stable: ties keep rule order, long before short
+  return out; }
+/* PICSMC-END */
 
 /* ORDER FLOW MAP (owner 2026-11-05: "a big price area like Bookmap"): its own panel. X = time, Y = price (+-0.25 % ... +-5 % around the market), colour = resting size of the order book at that price and time
    (the wide book: OKX up to 2000 levels a side, Hyperliquid stitched by hlWideBook), the mid price as a line, trade prints as bubbles, and the CURRENT book as bars on the right. Reads the same Hub "book" and

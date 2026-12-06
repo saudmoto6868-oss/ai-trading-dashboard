@@ -28,6 +28,7 @@ from modules.harmonic import find_harmonics
 from modules.signals import BEAR, BULL, atr_series, detect_all
 from modules.smt import smt_signals, peers_of
 from modules.elliott_lab import DEGREES as EW_DEGREES, elliott_signals
+from modules.new_pattern_lab import SCHOOLS as NEW_SCHOOLS, new_signals
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_JSON, OUT_MD = ROOT / "data" / "strategy_lab.json", ROOT / "STRATEGY_LAB.md"
@@ -67,6 +68,7 @@ for _n in ("gartley", "bat", "butterfly", "crab", "cypher", "deepcrab", "altbat"
     SCHOOL.update({f"harm_vol_{_n}": f"Harmonic: {_n.title()} (vol swings)", f"harm_vol_{_n}_tight": f"Harmonic: {_n.title()} (vol swings)"})
 for _d in EW_DEGREES:   # Elliott keys: all three hard rules (r3) or two of three (r2), per degree
     SCHOOL.update({f"ew_r3_{_d}": "Elliott wave", f"ew_r2_{_d}": "Elliott wave"})
+SCHOOL.update(NEW_SCHOOLS)   # chart patterns, school calls, Elliott shapes (added 2026-12-05, modules/new_pattern_lab.py)
 
 
 def _fetch(sym, tf, bars):
@@ -191,6 +193,7 @@ def walk(df, tf, stride=4, seed=0, peers=()):
     H, last, events, bars = HORIZON[tf], {}, [], []
     vol = df["volume"].values.astype(float) if "volume" in df else np.zeros(len(df))
     natr = atr / np.where(cl > 0, cl, 1)
+    nstate = {}   # new_pattern_lab: what was already seen at the previous step (count each pattern / shape once)
     for i in range(150, len(df) - 2, stride):
         win = df.iloc[max(0, i + 1 - WIN):i + 1].reset_index(drop=True)
         sigs, _ = detect_all(win)
@@ -208,6 +211,7 @@ def walk(df, tf, stride=4, seed=0, peers=()):
                 sigs.append({"key": hk, "family": "Harmonic", "direction": d})
                 if p.get("fit", 0) >= HARM_FIT:
                     sigs.append({"key": hk + "_tight", "family": "Harmonic", "direction": d})
+        sigs += new_signals(win, nstate)   # chart patterns, school calls, Elliott shapes (added 2026-12-05)
         sigs += elliott_signals(win)   # Elliott impulse candidates per degree, scored by rules held (added 2026-10-19)
         for pdf, label, inv in peers:   # SMT: this market vs a correlated peer, over the same window (added 2026-10-19)
             sigs += smt_signals(win, _peer_slice(pdf, win["time"].iloc[0], win["time"].iloc[-1]), label, inv)

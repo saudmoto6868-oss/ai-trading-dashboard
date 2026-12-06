@@ -137,3 +137,4 @@
 - Commit: `988c0b40`; MR !91: https://gitlab.com/6868-group/ai-trading-dashboard/-/merge_requests/91
 - التحقق: 12/12 حالة في تشغيل مؤقت معزول. GitLab CI pipeline 3151500793 لم يشغّل jobs بسبب `ci_quota_exceeded`؛ لا يُسجل كنجاح CI.
 - غير مختبر: OKX حي، المتصفح/الواجهة، الأداء على بيانات فعلية، والـstrategy lab. لا توجد نتيجة ربحية مثبتة.
+- 2026-12-06 (Claude): workspace_app.html size budget 1.50 MB -> 1.53 MB (file is 1,509,664 bytes). Why: owner asked that X77 draws every pattern with entry / stop / target and a forecast path from every plan source (`24g_x77_forecast.js`, 11 KB) plus 4 picture detectors (`21i_pic_patterns.js`, 7 KB). No other part grew.

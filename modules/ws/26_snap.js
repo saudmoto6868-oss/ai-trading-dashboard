@@ -264,13 +264,30 @@ function applyLang(rebuild){
 /* M2 / P6: new page data from Streamlit (WS_LITE page) is applied without reloading the frame: data keys update CFG and the widgets
    are rebuilt from the current layout (the same path as the rebuild above); the live sockets and the parsed script stay.
    A changed layout key (symbols, language, theme, mode, build...) returns false and the loader reloads the frame instead. */
+/* 2026-12-05 (owner: "charts flicker, live updates slow"): taker / ledger / strat / yf are refreshed server data too (the charts read them when
+   they paint), so they no longer force a reload; and a data refresh keeps the running charts (no new 300-candle load per chart, no blink)
+   and the widgets that only hold another site's frame; every other widget is rebuilt in its own place (same order, same stacking). */
 Ws.applyCfg = n => {
-  const DATA = ["news","world","feedStatus","ready","smtx","scan","scanning","tfstats","cmc","macrof","stockf","cal","alerts","spot","seed","meme","links","filters","x77","gannoos"];
+  const DATA = ["news","world","feedStatus","ready","smtx","scan","scanning","tfstats","cmc","macrof","stockf","cal","alerts","spot","seed","meme","links","filters","x77","gannoos","taker","ledger","strat","yf"];
   const diff = Object.keys(Object.assign({}, CFG, n)).filter(k => JSON.stringify(CFG[k]) !== JSON.stringify(n[k]));
   if (diff.some(k => !DATA.includes(k))) return false;
   if (!diff.length) return true;
   diff.forEach(k => { CFG[k] = n[k]; });
+  if (diff.includes("yf")){ Object.keys(YF).forEach(k => { delete YF[k]; }); Object.assign(YF, CFG.yf || {}); }   // YF was taken from CFG at boot
   cfgAlerts();
-  const snap = Ws.panels.map(p => [p.type, p.max && p.prev ? p.prev : p.rect, p.state]); Ws.clear(); Ws.build(snap); Ws.save();
+  const KEEP = ["chart","tvc","video","web"], fi = Ws.panels.findIndex(p => p.root.classList.contains("focus"));
+  Ws.hist.mute++;
+  try {
+    Ws.panels = Ws.panels.slice().map(p => {
+      if (KEEP.includes(p.type)){
+        if (p.type === "chart" && p.chart){ const sc = CFG.scan && CFG.scan[p.state.sym] && CFG.scan[p.state.sym][p.state.tf];   // same rule as the chart's load
+          p.chart.overlay = (sc && planOk(sc.plan, sc.dir) && passFilters(sc.dir, sc.ttype)) ? sc : null; p.chart.draw(); }
+        return p; }
+      const z = p.root.style.zIndex, old = p.root; p.clearSubs(); p.destroy && p.destroy();
+      const q = new Panel(p.type, p.max && p.prev ? p.prev : p.rect, p.state); old.replaceWith(q.root); q.root.style.zIndex = z; return q;
+    });
+  } finally { Ws.hist.mute--; }
+  Ws.panels.forEach((p, i) => p.root.classList.toggle("focus", i === fi));   // a new Panel takes the focus: give it back
+  Ws.save();
   return true;
 };

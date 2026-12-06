@@ -62,7 +62,24 @@ with sync_playwright() as pw:
     p = b.new_page(viewport={"width": 1400, "height": 900})
     errs = []
     p.on("pageerror", lambda e: errs.append(str(e)[:160]))
-    p.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
+    import json as _json
+    import time as _time
+    big = []   # first loads of a chart (300 candles): a data refresh must not cause any
+
+    def _candles(r):   # fake OKX candles (newest first), so the charts load like on the real site
+        q = r.request.url
+        if "limit=300" in q:
+            big.append(q)
+        bar = q.split("bar=", 1)[1].split("&", 1)[0] if "bar=" in q else "1H"
+        step = {"1m": 60, "5m": 300, "15m": 900, "1H": 3600, "4H": 14400, "1D": 86400}.get(bar, 3600) * 1000
+        t, rows = int(_time.time() * 1000) // step * step, []
+        n = 0 if "history-candles" in q else int((q.split("limit=", 1)[1].split("&", 1)[0] if "limit=" in q else "100") or 100)
+        for i in range(n):
+            c = 100 + (i % 7)
+            rows.append([str(t - i * step), str(c), str(c + 1), str(c - 1), str(c), "10", "0", "0", "1"])
+        r.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=_json.dumps({"code": "0", "data": rows}))
+
+    p.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base) else _candles(r) if "/market/candles" in r.request.url or "/market/history-candles" in r.request.url else r.abort())
     p.add_init_script("window.__cfg = %s;" % __import__("json").dumps(cfg))
     p.add_init_script("""if (window !== window.top){ window.__live = new Set(); const si = setInterval, ci = clearInterval;
       window.setInterval = (f, ms, ...r) => { const id = si(f, ms, ...r); window.__live.add(id); return id; };
@@ -106,6 +123,27 @@ with sync_playwright() as pw:
     assert fr().evaluate("Ws.panels.length") == n0 and n0 > 0
     live1 = fr().evaluate("window.__live.size")
     assert live1 <= live0 + 3, ("rebuilding the widgets must not pile up timers", live0, live1)
+    # owner 2026-12-05 "charts flicker, live updates slow": a data refresh (every 3-10 min) must keep the frame AND the running charts.
+    # Server data the charts read when they paint (taker CVD, ledger, strategy boxes, Yahoo candles) is applied in place, never a reload;
+    # the chart widgets stay (same object, no new 300-candle load), only the other widgets are rebuilt.
+    fr().evaluate("() => Ws.panels.forEach(p => { p.__keep = 1; })")
+    n_ch = fr().evaluate("Ws.panels.filter(p => p.type === 'chart').length")
+    order0 = fr().evaluate("Ws.panels.map(p => p.type).join()")
+    assert n_ch > 0
+    p.wait_for_timeout(1500)
+    fr().evaluate("() => Object.keys(OKX_CACHE).forEach(k => delete OKX_CACHE[k])")   # a real refresh comes 3+ min later: the 10 s request cache is gone by then
+    big0 = len(big)
+    for stamp, upd in (("g", {"taker": {"BTC|CONTRACTS": {}}, "ledger": {"bpr": {"n": 3}}, "strat": {"_alias": {}}, "yf": {"Y:EURUSD=X": {"1d": [[1, 1, 1, 1, 1, 0]]}}}),
+                       ("h", {"news": [{"headline": "NEWS-9", "source": "x", "url": "", "summary": "", "datetime": ""}], "scan": {"BTC-USDT": {}}})):
+        p.evaluate("([s, u]) => { window.__cfg = Object.assign({}, window.__cfg, u); window.__stamp = s; render(); }", [stamp, upd])
+        p.wait_for_timeout(1500)
+        assert fr().evaluate("window.__old === 1"), ("a data refresh must not reload the frame", stamp)
+    assert fr().evaluate("CFG.ledger.bpr.n === 3 && 'BTC|CONTRACTS' in CFG.taker && CFG.news[0].headline === 'NEWS-9'")
+    assert fr().evaluate("'Y:EURUSD=X' in YF"), "Yahoo candles captured at boot (const YF) must see the new data"
+    kept = fr().evaluate("Ws.panels.filter(p => p.type === 'chart' && p.__keep).length")
+    assert kept == n_ch, ("chart widgets must survive a data refresh", kept, n_ch)
+    assert fr().evaluate("Ws.panels.map(p => p.type).join()") == order0, "widget order (= saved layout) unchanged"
+    assert len(big) == big0, ("a data refresh must not reload the charts' candles", big[big0:])
     # a layout key changed (language): the frame reloads and boots again
     p.evaluate("() => { window.__cfg = Object.assign({}, window.__cfg, {lang:'ar'}); window.__stamp = 'f'; render(); }")
     for _ in range(100):

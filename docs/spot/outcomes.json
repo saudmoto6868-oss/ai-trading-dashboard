@@ -527,6 +527,23 @@
    ],
    "status": "open",
    "result": "no fill"
+  },
+  {
+   "day": "2026-12-06",
+   "asset": "ETH",
+   "kind": "divergence",
+   "entry": [
+    1602.8,
+    1416.4
+   ],
+   "stop": 1429.9640669496616,
+   "targets": [
+    1678.0,
+    1723.1869774949,
+    1742.47
+   ],
+   "status": "open",
+   "result": "no fill"
   }
  ],
  "summary": {

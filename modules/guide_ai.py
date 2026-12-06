@@ -219,6 +219,10 @@ def answer(req: dict, hist: list) -> dict:
     q = str(req.get("q", ""))[:500].strip()
     if not q:
         return {"id": rid, "err": "empty"}
+    if _cfg("GUIDE_ADVICE_GUARD", "0") == "1":   # business plan phase 1: no personal money advice (off until the owner turns it on)
+        from modules import advice_guard as _AG
+        if _AG.is_personal_advice(q):
+            return {"id": rid, "say": _AG.refusal((req.get("ctx") or {}).get("lang")), "go": "none", "page": "none"}
     if not provider():
         return {"id": rid, "err": "nokey"}
     cnt = _day_counter()

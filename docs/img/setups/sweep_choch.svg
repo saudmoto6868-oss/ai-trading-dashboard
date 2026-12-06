@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" font-family="Arial, sans-serif">
+  <title>Liquidity sweep then CHoCH (bullish reversal case)</title>
+  <rect width="640" height="380" fill="#ffffff"/>
+  <!-- equal lows -->
+  <line x1="40" y1="260" x2="600" y2="260" stroke="#c62828" stroke-dasharray="6 4"/>
+  <text x="520" y="252" font-size="12" fill="#c62828">equal lows (stop pool)</text>
+  <!-- path -->
+  <polyline points="60,120 130,200 200,150 260,260 330,140 400,230 470,70 520,130" fill="none" stroke="#333" stroke-width="2"/>
+  <!-- sweep marker -->
+  <circle cx="260" cy="262" r="6" fill="#c62828"/>
+  <text x="270" y="290" font-size="12" fill="#222">1. wick below lows = sweep</text>
+  <text x="270" y="306" font-size="12" fill="#222">2. close back inside range</text>
+  <!-- last lower high -->
+  <line x1="330" y1="140" x2="470" y2="70" stroke="#1565c0" stroke-dasharray="4 3"/>
+  <text x="380" y="60" font-size="12" fill="#1565c0">3. close above last lower high = CHoCH</text>
+  <text x="40" y="350" font-size="12" fill="#555">Definition only. Entry, stop and target rules are NOT given by this picture.</text>
+</svg>

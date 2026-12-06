@@ -50,3 +50,14 @@ Not done on purpose: claiming any school "works" before the review shows n >= 10
 | 23 | Owner review on #329 (forming daily candle): fixed on main by `_closed_daily_frame` + test; the chart guide's `schools` context now also uses closed candles only (forming bar left out), mock check changes the forming bar and expects the same answer | DONE 2026-12-04 |
 | 24 | Pattern alert (owner: "show any pattern at once, a blinking light in the corner, click = the indicator list"): `modules/ws/21h_pat_alert.js`. On every symbol / timeframe, on closed candles only, it scans Elliott (newest shape + golden-zone trade), Gann 1x1 trade, Harmonic (newest 2), chart patterns (last 10 bars) and candlestick patterns (last closed bar) even when those indicators are off; a 🔔 light bottom-right blinks on a new set of hits; click = list with Show (turns the indicator on + flashes its row) and Show all. Menu "Structure & patterns" → Pattern alert (ALERT), on by default. Scan runs once per new closed candle. Mock test: forming bar does not change hits, light / blink / list / show all / off | DONE 2026-12-04 |
 | 25 | Bump-and-run reversal top / bottom (`cp_bump_top` / `cp_bump_bottom`): our own measurable rule (30-bar lead-in line under the lows, bump >= 2x lead-in height and >= 3 ATR, climbing >= 1.5x the lead-in slope, close back under the line <= 10 bars ago). `patterns._bump` = JS `cpBump` (parity test incl. 2 synthetic shapes); shows on the chart, in the pattern alert, guide and brain school calls. Not backtested | DONE 2026-12-05 |
+
+## Round X77 (owner 2026-12-06: "the indicator must draw and forecast, everything in the project, find the matching ones")
+Full map: `docs/X77_COVERAGE.md`.
+| # | item | status |
+|---|---|---|
+| X1 | X77 draws every pattern with entry / stop / target and a dashed forecast path (`24g_x77_forecast.js`), on by default | DONE 2026-12-06 |
+| X2 | All plan sources: chart patterns, harmonics, Elliott / Gann calls, every scanner setup on the symbol, every strategy that writes to the ledger; matching plans merged ("+N"), sides counted | DONE 2026-12-06 |
+| X3 | Triggered chart / picture patterns recorded forward in the signal ledger (src `x77`) | DONE 2026-12-06 (no trades yet, so no win rate) |
+| X4 | Picture setups: Quasimodo, break and retest, Wyckoff spring / upthrust, base and break (`pic_patterns.py` + `21i_pic_patterns.js`, parity 618 cases) | DONE 2026-12-06 (rules untested on market data; Quasimodo fires on 1 of 3 random walks, needs a filter before judging it) |
+| X5 | Gaps from the pictures: inducement + the 4 entry models, flag limit / compression / can-can / fakeouts, 5-8-13 and EMA 9/21 + RSI + MACD rules, Kell wedge pop / EMA crossback / exhaustion, volume-profile shape classifier | left (each needs a prereg rule first) |
+| X6 | Ledger review of src `x77` per pattern once n >= 30 (works = n >= 100); lab run = item 7 (owner approval, costs money) | waiting on data / owner |

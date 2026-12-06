@@ -5837,6 +5837,113 @@ Object.assign(CandleChart.prototype, {
   }
 });
 /* PAT-ALERT-END */
+/* PIC-BEGIN X77 picture detectors - a port of modules/pic_patterns.py (same rules, same constants, same order of arithmetic;
+   tests/test_pic_patterns_js_parity.py). Rules: docs/X77_PREREG_2026-12-06.md - rules to test, not evidence.
+   picFind(d): d = closed candles [{t,o,h,l,c,v}], oldest first -> hits, newest first, at most one per id:
+   {id, name:[english, arabic], dir, state, entry, stop, target, i, pts:[[bar, price], ...]}.
+   Uses cpAtr / cpFractal / cpZigzag from 10_feeds_charts_math.js. No DOM, no chart access. Each rule is written for the long side; the short
+   side runs it on mirrored candles. */
+const PIC_W = 100, PIC_FRESH = 10, PIC_MIN = 30;
+const PIC_IDS = [["pic_qm_bottom", "pic_qm_top"], ["pic_retest_long", "pic_retest_short"],
+  ["pic_spring", "pic_upthrust"], ["pic_base_break_long", "pic_base_break_short"]];
+const PIC_NAMES = {
+  pic_qm_bottom: ["Quasimodo bottom", "كوازيمودو قاع"], pic_qm_top: ["Quasimodo top", "كوازيمودو قمة"],
+  pic_retest_long: ["Break and retest (long)", "كسر وإعادة اختبار (شراء)"],
+  pic_retest_short: ["Break and retest (short)", "كسر وإعادة اختبار (بيع)"],
+  pic_spring: ["Wyckoff spring", "سبرينج وايكوف"], pic_upthrust: ["Wyckoff upthrust", "أبثرست وايكوف"],
+  pic_base_break_long: ["Base and break (long)", "قاعدة وكسر (شراء)"],
+  pic_base_break_short: ["Base and break (short)", "قاعدة وكسر (بيع)"]};
+function picEma(d, p){ let e = d[0].c; const k = 2/(p + 1), out = [];
+  for (const b of d){ e = e + (b.c - e)*k; out.push(e); }
+  return out; }
+function picInvert(d){ return d.map(b => ({o: -b.o, h: -b.l, l: -b.h, c: -b.c})); }
+function picHit(d, i, entry, stop, target, pts, touch){   // long hit completed at bar i, or null when the stop was already reached
+  const n = d.length;
+  for (let j = i + 1; j < n; j++) if (d[j].l <= stop) return null;
+  return {i, entry, stop, target, pts, state: touch !== false && d[n-1].c > entry ? "triggered" : "forming"}; }
+function picQm(d, a, zz){ const n = d.length;   // Quasimodo bottom: L1, H1, lower low L2, then a close above H1; buy the retest of L1
+  for (let k = zz.length - 1; k > 1; k--){ const L2 = zz[k], H1 = zz[k-1], L1 = zz[k-2];
+    if (L2[2] !== "L" || L2[1] >= L1[1]) continue;
+    let i = -1;
+    for (let j = L2[0] + 1; j < n; j++) if (d[j].c > H1[1]){ i = j; break; }
+    if (i < n - PIC_FRESH) continue;
+    let hi = i, touch = false;
+    for (let j = i + 1; j < n; j++){ if (d[j].h > d[hi].h) hi = j; if (d[j].l <= L1[1]) touch = true; }
+    const hit = picHit(d, i, L1[1], L2[1] - 0.25*a[i], d[hi].h, [[L1[0], L1[1]], [H1[0], H1[1]], [L2[0], L2[1]], [hi, d[hi].h]], touch);
+    if (hit) return hit; }
+  return null; }
+function picRetest(d, a, piv){ const n = d.length;   // two swing highs at one level, a close above it, then a bullish retest
+  const hs = piv.filter(p => p[2] === "H" && p[0] >= n - PIC_W);
+  for (let qi = hs.length - 1; qi > 0; qi--){ const q = hs[qi];
+    for (let pi = qi - 1; pi >= 0; pi--){ const p = hs[pi];
+      if (q[0] - p[0] < 5 || Math.abs(p[1] - q[1]) > 0.25*a[q[0]]) continue;
+      const lvl = (p[1] + q[1])/2;
+      let b = -1;
+      for (let j = p[0]; j < n; j++) if (d[j].c > lvl){ b = j; break; }
+      if (b <= q[0]) continue;   // never broken, or a close above the level before the second touch
+      let lo = p[0];
+      for (let j = p[0]; j < b; j++) if (d[j].l < d[lo].l) lo = j;
+      const height = lvl - d[lo].l;
+      if (height < a[b]) continue;
+      let r = -1, away = d[b].c > lvl + 0.5*a[b];   // away: price first left the level, so the return is a retest
+      for (let j = b + 1; j < n; j++){
+        if (d[j].c < lvl - 0.25*a[j]) break;
+        if (away && Math.abs(d[j].l - lvl) <= 0.25*a[j] && d[j].c > lvl && d[j].c > d[j].o){ r = j; break; }
+        if (d[j].c > lvl + 0.5*a[j]) away = true; }
+      if (r < n - PIC_FRESH) continue;
+      const P = [p[0], p[1]], Q = [q[0], q[1]], LO = [lo, d[lo].l], entry = d[r].c;
+      const hit = picHit(d, r, entry, lvl - 0.5*a[r], entry + height, (lo < q[0] ? [P, LO, Q] : [P, Q, LO]).concat([[b, d[b].c], [r, d[r].l]]));
+      if (hit) return hit; } }
+  return null; }
+function picSpring(d, a){ const n = d.length;   // 20-bar range, its low is pierced, a close back inside within 3 bars
+  for (let r = n - 1; r > n - PIC_FRESH - 1; r--){
+    for (let p = r; p > r - 4; p--){
+      if (p < 20) continue;
+      let si = p - 20, ri = p - 20;
+      for (let j = p - 20; j < p; j++){ if (d[j].l < d[si].l) si = j; if (d[j].h > d[ri].h) ri = j; }
+      const S = d[si].l, R = d[ri].h;
+      if (R - S > 6*a[p-1] || si > p - 5 || d[p].l >= S) continue;
+      let first = -1;
+      for (let j = p; j <= r; j++) if (S < d[j].c && d[j].c < R){ first = j; break; }
+      if (first !== r) continue;
+      let pl = p;
+      for (let j = p; j <= r; j++) if (d[j].l < d[pl].l) pl = j;
+      if (S - d[pl].l > 1.5*a[p-1]) continue;
+      const lo = [si, S], hi = [ri, R];
+      const hit = picHit(d, r, d[r].c, d[pl].l, R, (si < ri ? [lo, hi] : [hi, lo]).concat([[pl, d[pl].l], [r, d[r].c]]));
+      if (hit) return hit; } }
+  return null; }
+function picBase(d, a, e10, e20){ const n = d.length;   // tight base of 5-15 bars sitting on EMA 10 / 20, then a close above the base high
+  for (let b = n - 1; b > n - PIC_FRESH - 1; b--){
+    let hi = b - 1, lo = b - 1, m = 0;
+    for (let j = b - 1; j > Math.max(b - 16, -1); j--){
+      const th = d[j].h >= d[hi].h ? j : hi, tl = d[j].l <= d[lo].l ? j : lo;
+      if (d[th].h - d[tl].l > 1.5*a[b-1]) break;
+      hi = th; lo = tl; m = b - j; }
+    if (m < 5) continue;
+    const bh = d[hi].h, bl = d[lo].l;
+    if (!(d[b].c > bh && d[b].c > e10[b] && e10[b] > e20[b])) continue;
+    if (bl > e10[b-1] + 0.5*a[b-1] || bl < e20[b-1] - 0.5*a[b-1]) continue;
+    let ok = true;
+    for (let j = b - m; j < b; j++) if (d[j].c <= e20[j]) ok = false;
+    if (!ok) continue;
+    const H = [hi, bh], L = [lo, bl];
+    const hit = picHit(d, b, bh, bl, bh + 2*(bh - bl), (hi < lo ? [H, L] : [L, H]).concat([[b, d[b].c]]));
+    if (hit) return hit; }
+  return null; }
+function picFind(d){
+  if (!d || d.length < PIC_MIN) return [];
+  const out = [];
+  for (let inv = 0; inv < 2; inv++){
+    const x = inv ? picInvert(d) : d, a = cpAtr(x, 14), piv = cpFractal(x, 3);
+    const hits = [picQm(x, a, cpZigzag(x, a)), picRetest(x, a, piv), picSpring(x, a), picBase(x, a, picEma(x, 10), picEma(x, 20))];
+    hits.forEach((h, k) => { if (!h) return;
+      const s = inv ? -1 : 1, id = PIC_IDS[k][inv];
+      out.push({id, name: PIC_NAMES[id], dir: inv ? "short" : "long", state: h.state, entry: s*h.entry, stop: s*h.stop, target: s*h.target,
+        i: h.i, pts: h.pts.map(q => [q[0], s*q[1]])}); }); }
+  out.sort((x, y) => y.i - x.i);   // stable: ties keep long ids (rule order) before short ids
+  return out; }
+/* PIC-END */
 
 /* ORDER FLOW MAP (owner 2026-11-05: "a big price area like Bookmap"): its own panel. X = time, Y = price (+-0.25 % ... +-5 % around the market), colour = resting size of the order book at that price and time
    (the wide book: OKX up to 2000 levels a side, Hyperliquid stitched by hlWideBook), the mid price as a line, trade prints as bubbles, and the CURRENT book as bars on the right. Reads the same Hub "book" and
@@ -6155,7 +6262,7 @@ class Panel {
     this.state.ofstep = this.state.ofstep || {}; this.chart.ofStepMap = this.state.ofstep; this.chart.onOfStep = () => Ws.save();   // price grouping of the order-flow column, per symbol
     this.chart.readOn = this.state.read === true; this.chart.colWide = this.state.cwide === false ? 0 : 1; this.chart.colOwn = this.state.cown === true; this.chart.colWideR = +this.state.cwr || 0; this.chart.onWideR = () => { this.state.cwr = this.chart.colWideR || 0; Ws.save(); }; this.chart.gaOn = this.state.ofg !== false; this.chart.scOn = this.state.ofs !== false; this.chart.onOfX = () => { this.state.ofg = this.chart.gaOn; this.state.ofs = this.chart.scOn; Ws.save(); };   // ✕ on the order-flow gauge / sync card: hidden per chart, restored from the Order-flow menu
     this.chart.onKzsTbl = () => { this.state.kzst = false; Ws.save(); };   // Kill Zone Sniper table ✕ (turning the indicator off and on again brings it back)   // the table's own ✕ (turn it back on from the indicator settings)
-    this.chart.onSubH = () => { this.state.st = JSON.parse(JSON.stringify(this.chart.st)); Ws.save(); }; this.chart.planLen = this.state.planLen || 40; this.chart.onPlanLen = n => { this.state.planLen = n; Ws.save(); }; this.chart.harmOn = !!this.state.harm; this.chart.cpOn = this.state.cp !== false; this.chart.cdlOn = this.state.cdl !== false; this.chart.afibOn = !!this.state.afib; this.chart.cdlNeutral = !!this.state.cdlN; this.chart.x77On = !!this.state.x77; this.chart.bvdOn = !!this.state.bvd; this.chart.ewOn = !!this.state.ew; this.chart.oteAlways = !!this.state.oteAlways; this.chart.vpOn = !!this.state.vp; this.chart.llOn = !!this.state.ll; this.chart.llTbl = this.state.llt !== false; this.chart.smtOn = !!this.state.smt; if (!this.state.dcol && (this.state.dom || this.state.bub)) this.state.dcol = true; this.chart.colOn = !!this.state.dcol; this.chart.colW = Math.max(0, Math.min(2000, +this.state.colW || 0)); { const ALL = ["rsi","macd","adx","cci","ewo","zn","bso","rm","r2","cvd"], so = Array.isArray(this.state.subOrd) ? this.state.subOrd.filter(k => ALL.includes(k)) : []; this.chart.subOrd = so.concat(ALL.filter(k => !so.includes(k))); } this.chart.onLayout = () => { this.state.colW = this.chart.colW || 0; this.state.subOrd = this.chart.subOrd.slice(); Ws.save(); }; this.chart.divOn = this.state.div !== false; this.chart.donOn = !!this.state.don; this.chart.msbOn = !!this.state.msb; this.chart.bprOn = !!this.state.bpr; this.chart.stratOn = this.state.stratB === true; this.chart.oobOn = !!this.state.oob; this.chart.olvOn = !!this.state.olv; this.chart.ovpOn = !!this.state.ovp; this.chart.oabOn = !!this.state.oab; this.chart.s26On = !!this.state.s26; this.chart.mt5On = !!this.state.mt5; this.chart.dcOn = !!this.state.dcandle; this.chart.lvOn = !!this.state.lv; this.chart.znOn = !!this.state.zn; this.chart.bsoOn = !!this.state.bso; this.chart.rmOn = !!this.state.rm; this.chart.r2On = !!this.state.r2; this.chart.cvdOn = !!this.state.cvd; this.chart.bbShow = this.state.bbShow !== false; this.chart.fpOn = !!this.state.fp; this.chart.bubOn = !!this.state.bub; this.chart.dotOn = !!this.state.dot; this.chart.domOn = !!this.state.dom; this.chart.mkOn = !!this.state.mk; this.ofSync(); this.chart.deltaOn = !!this.state.dl; this.chart.rsiOn = !!this.state.rsi; this.chart.macdOn = !!this.state.macd; this.chart.adxOn = !!this.state.adx; this.chart.cciOn = !!this.state.cci; this.chart.ewoOn = !!this.state.ewo; this.chart.psarOn = !!this.state.psar; this.chart.kelOn = !!this.state.kel; this.chart.supOn = !!this.state.sup; this.chart.ichOn = !!this.state.ich; this.chart.palertOn = this.state.palert !== false; this.chart.calcEma();
+    this.chart.onSubH = () => { this.state.st = JSON.parse(JSON.stringify(this.chart.st)); Ws.save(); }; this.chart.planLen = this.state.planLen || 40; this.chart.onPlanLen = n => { this.state.planLen = n; Ws.save(); }; this.chart.harmOn = !!this.state.harm; this.chart.cpOn = this.state.cp !== false; this.chart.cdlOn = this.state.cdl !== false; this.chart.afibOn = !!this.state.afib; this.chart.cdlNeutral = !!this.state.cdlN; this.chart.x77On = this.state.x77 !== false;   // on by default (owner 2026-12-06: draw as soon as a pattern shows) this.chart.bvdOn = !!this.state.bvd; this.chart.ewOn = !!this.state.ew; this.chart.oteAlways = !!this.state.oteAlways; this.chart.vpOn = !!this.state.vp; this.chart.llOn = !!this.state.ll; this.chart.llTbl = this.state.llt !== false; this.chart.smtOn = !!this.state.smt; if (!this.state.dcol && (this.state.dom || this.state.bub)) this.state.dcol = true; this.chart.colOn = !!this.state.dcol; this.chart.colW = Math.max(0, Math.min(2000, +this.state.colW || 0)); { const ALL = ["rsi","macd","adx","cci","ewo","zn","bso","rm","r2","cvd"], so = Array.isArray(this.state.subOrd) ? this.state.subOrd.filter(k => ALL.includes(k)) : []; this.chart.subOrd = so.concat(ALL.filter(k => !so.includes(k))); } this.chart.onLayout = () => { this.state.colW = this.chart.colW || 0; this.state.subOrd = this.chart.subOrd.slice(); Ws.save(); }; this.chart.divOn = this.state.div !== false; this.chart.donOn = !!this.state.don; this.chart.msbOn = !!this.state.msb; this.chart.bprOn = !!this.state.bpr; this.chart.stratOn = this.state.stratB === true; this.chart.oobOn = !!this.state.oob; this.chart.olvOn = !!this.state.olv; this.chart.ovpOn = !!this.state.ovp; this.chart.oabOn = !!this.state.oab; this.chart.s26On = !!this.state.s26; this.chart.mt5On = !!this.state.mt5; this.chart.dcOn = !!this.state.dcandle; this.chart.lvOn = !!this.state.lv; this.chart.znOn = !!this.state.zn; this.chart.bsoOn = !!this.state.bso; this.chart.rmOn = !!this.state.rm; this.chart.r2On = !!this.state.r2; this.chart.cvdOn = !!this.state.cvd; this.chart.bbShow = this.state.bbShow !== false; this.chart.fpOn = !!this.state.fp; this.chart.bubOn = !!this.state.bub; this.chart.dotOn = !!this.state.dot; this.chart.domOn = !!this.state.dom; this.chart.mkOn = !!this.state.mk; this.ofSync(); this.chart.deltaOn = !!this.state.dl; this.chart.rsiOn = !!this.state.rsi; this.chart.macdOn = !!this.state.macd; this.chart.adxOn = !!this.state.adx; this.chart.cciOn = !!this.state.cci; this.chart.ewoOn = !!this.state.ewo; this.chart.psarOn = !!this.state.psar; this.chart.kelOn = !!this.state.kel; this.chart.supOn = !!this.state.sup; this.chart.ichOn = !!this.state.ich; this.chart.palertOn = this.state.palert !== false; this.chart.calcEma();
     this.chart.setupMode = this.state.smode || "lines"; this.chart.kz = !!this.state.kz; this.chart.kzsOn = !!this.state.kzs; this.chart.kzsTbl = this.state.kzst !== false; this.chart.gannOn = !!this.state.gann; this.chart.liqOn = !!this.state.liq; this.chart.syncOn = this.state.sync !== false; this.chart.astroOn = !!this.state.astro; kzb.classList.toggle("on", this.chart.kz); this.kzb = kzb;
     // left drawing toolbar
     const dt = el("div","dt"); this.toolBtns = {}; this.chart.noteX = 52;   // indicator notes start right of this toolbar
@@ -6300,7 +6407,7 @@ class Panel {
       {id:"ewsc", label:Lg("Elliott scenarios table (EWS)","جدول سيناريوهات إليوت (EWS)"), tip:Lg("Primary / alternate / complex scenario from the newest waves with their prices and the price where the count is wrong. × on the table closes it.","السيناريو الأساسي / البديل / المركب من آخر موجات بأسعارها وسعر إلغاء العد. علامة × على الجدول بتقفله."), get:() => CandleChart.scenOn, set:v => { CandleChart.scenOn = v; }},
       {id:"ewfr", label:Lg("Elliott frames table (EWF)","جدول فريمات إليوت (EWF)"), get:() => CandleChart.mtfOn !== false, set:v => { CandleChart.mtfOn = v; }},
       {id:"ewhs", label:Lg("Elliott: all shapes in the history (EWH)","إليوت: كل الأشكال في التاريخ (EWH)"), tip:Lg("Impulse, diagonals, zigzag, flats, triangles, W-X-Y and W-X-Y-X-Z found on older waves, drawn dashed with their letters and names.","الدافعة والدياجونال والزيجزاج والفلات والمثلثات و W-X-Y و W-X-Y-X-Z اللي اتلقت في الموجات القديمة، مرسومة متقطعة بحروفها وأساميها."), get:() => CandleChart.histOn, set:v => { CandleChart.histOn = v; }},
-      {id:"x77", label:Lg("X77 schools of the live setups","X77: مدارس السيتابات الحية"), tip:Lg("Labels each live scanner setup on this symbol with its X77 school (SMC / ICT, Fibonacci, divergence...). A label, not evidence.","بيكتب على التشارت مدرسة كل سيتاب حي للرمز ده (SMC / ICT، فيبو، دايفرجنس...). تصنيف مش دليل."), get:() => ch().x77On, set:v => { ch().x77On = v; this.state.x77 = v; }},
+      {id:"x77", label:Lg("X77 patterns + forecast: draws every pattern with entry, stop, target and the expected path","X77 الأنماط + التوقع: بيرسم كل نموذج بدخوله ووقفه وهدفه والمسار المتوقع"), tip:Lg("Every pattern found on the closed candles (chart patterns, harmonics, Elliott / Gann calls, picture setups, the scanner plan) is drawn with its rule plan and a dashed path into the future bars. The path is the textbook measured move: a rule target, not a probability. Triggered chart / picture patterns are recorded in the signal ledger.","كل نموذج اتلقط على الشموع المقفولة (شارت باترنز، هارمونيك، إليوت / جان، سيتابات الصور، خطة السكانر) بيترسم بخطته ومسار متقطع في الشموع الجاية. المسار هو الهدف القياسي من الكتب: هدف قاعدة مش احتمال. النماذج اللي اتفعلت بتتسجل في دفتر الإشارات."), get:() => ch().x77On, set:v => { ch().x77On = v; this.state.x77 = v; }},
       {id:"sig", label:T("indSig"), get:() => ch().showSig, set:v => { ch().showSig = v; this.state.sig = v; }},
       {id:"flow", label:T("indFlow"), get:() => ch().flowOn, set:v => { ch().flowOn = v; this.state.flow = v; }, sty:"flow", col2:true, params:[P("anchor","Start at: 1 = current candle, 0 = event",0,1,1), P("len","Line length in bars (0 = to the edge)",0,200,1), P("max","Max lines shown",1,30,1), P("age","Hide older than N minutes (0 = never)",0,1440,5), P("tgt","Target path (1/0)",0,1,1)]},
       {id:"volume", label:T("indVol"), get:() => ch().volOn, set:v => { ch().volOn = v; this.state.volOn = v; }, sty:"vol", params:[P("h","Height %",5,60,1), P("delta","Colour by delta (1/0)",0,1,1)]},
@@ -6356,7 +6463,7 @@ class Panel {
         ["palert","struct",0,"Pattern alert · blinking light (ALERT)","تنبيه الأنماط · لمبة بتنور (ALERT)"], ["s26","struct",0,"2.6 strategy · reversal / trade boxes (S26)","استراتيجية 2.6 · صناديق الانعكاس / الصفقات (S26)"], ["msb","struct",0,"Market Structure Break · OB · BB (MSB)","كسر هيكل السوق · OB · BB (MSB)"], ["stratb","struct",0,"Strategy setup boxes · lab trades with R, off by default (STRAT)","صناديق صفقات الاستراتيجيات · صفقات المعمل بالـ R، مقفولة افتراضياً (STRAT)"], ["bpr","struct",0,"BPR · Balanced Price Range · two opposite FVGs overlapping (BPR)","BPR · منطقة سعر متوازنة · فجوتين FVG عكس بعض متقاطعين (BPR)"], ["ew","struct",0,"Elliott waves (EW) · auto 1-2-3-4-5 / A-B-C","موجات إليوت (EW) · تلقائي 1-2-3-4-5 / A-B-C"], ["ewsc","struct",1,"Elliott scenarios table · primary / alternate / complex (EWS)","جدول سيناريوهات إليوت · أساسي / بديل / مركب (EWS)"], ["ewhs","struct",1,"Elliott: all shapes in the history · impulse, diagonals, zigzag, flats, triangles, W-X-Y (EWH)","إليوت: كل الأشكال في التاريخ · دافعة، دياجونال، زيجزاج، فلات، مثلثات، W-X-Y (EWH)"], ["ewfr","struct",1,"Elliott frames table 1Y..1m (EWF)","جدول فريمات إليوت من سنة لدقيقة (EWF)"], ["ote","struct",1,"OTE waiting zone (OTE)","منطقة انتظار OTE (OTE)"],
         ["harm","struct",0,"Harmonic patterns (HARM)","الأنماط التوافقية (HARM)"], ["cp","struct",0,"Chart patterns · H&S, double / triple top, wedges, triangles, flags, cup, diamond, island (CP)","شارت باترنز · رأس وكتفين، قمة مزدوجة / ثلاثية، وتد، مثلثات، أعلام، كوب، ماسي، جزيرة (CP)"], ["cdl","struct",0,"Candlestick patterns · 40 kinds (CDL)","أنماط الشموع · 40 نوع (CDL)"], ["cdlN","struct",1,"Candles: also neutral ones, doji, inside / outside bar (CDLN)","الشموع: وكمان المحايدة، دوجي، داخلية / خارجية (CDLN)"], ["afib","struct",0,"Auto Fibonacci + confluence zones (AFIB)","فيبوناتشي تلقائي + مناطق التلاقي (AFIB)"], ["smt","struct",0,"SMT divergence with a correlated market (SMT)","دايفرجنس SMT مع سوق مرتبط (SMT)"],
         ["gann","struct",0,"Gann: price angles, time levels, star (GANN)","جان: زوايا السعر، مستويات الزمن، النجمة (GANN)"], ["astro","struct",1,"Gann astro: moon, aspects, planetary lines (ASTRO) · optional","جان الفلكي: القمر، الزوايا، خطوط الكواكب (ASTRO) · اختياري"],
-        ["x77","sess",0,"X77 schools · live setups by school (X77)","X77 المدارس · السيتابات الحية بالمدرسة (X77)"], ["sig","sess",0,"Signals: Elliott · OB · FVG · trade plan (SIG)","الإشارات: إليوت · OB · FVG · خطة الصفقة (SIG)"], ["mk","sess",1,"Scanner plan badge · SELL / BUY + targets (MK) - same plan as SIG, not order flow","شارة خطة السكانر · SELL / BUY + الأهداف (MK) - نفس خطة SIG، مش أوردر فلو"], ["sbox","sess",1,"Trade box: setup as a box, not lines (SBOX)","صندوق الصفقة بدل الخطوط (SBOX)"],
+        ["x77","sess",0,"X77 patterns + forecast · draws patterns and the expected move (X77)","X77 الأنماط + التوقع · بيرسم النماذج والحركة المتوقعة (X77)"], ["sig","sess",0,"Signals: Elliott · OB · FVG · trade plan (SIG)","الإشارات: إليوت · OB · FVG · خطة الصفقة (SIG)"], ["mk","sess",1,"Scanner plan badge · SELL / BUY + targets (MK) - same plan as SIG, not order flow","شارة خطة السكانر · SELL / BUY + الأهداف (MK) - نفس خطة SIG، مش أوردر فلو"], ["sbox","sess",1,"Trade box: setup as a box, not lines (SBOX)","صندوق الصفقة بدل الخطوط (SBOX)"],
         ["kz","sess",0,"Sessions & Kill Zones (KZ)","الجلسات وكيل زونز (KZ)"], ["kzs","sess",1,"Kill Zone Sniper · JOAT style (KZS)","كيل زون سنايبر · JOAT (KZS)"],
         ["volume","vol",0,"Volume · colour by delta (VOL)","الفوليوم · لون حسب الدلتا (VOL)"], ["vp","vol",0,"Volume Profile · POC / VA (VP)","بروفايل الفوليوم · POC / VA (VP)"], ["bvd","vol",0,"Breakout Volume Delta (BVD)","دلتا فوليوم الاختراق (BVD)"],
         ["fp","vol",0,"Footprint candles · sell × buy per price (FP)","شموع الفوتبرنت · بيع × شراء لكل سعر (FP)"], ["delta","vol",0,"Delta per candle (DELTA)","الدلتا لكل شمعة (DELTA)"], ["cvd","vol",1,"CVD · cumulative delta pane (CVD) - real where the footprint has trades, ~estimated from candle shape elsewhere","CVD · لوحة الدلتا التراكمية (CVD) - حقيقية مكان ما الفوت برينت فيه صفقات، ~تقديرية من شكل الشمعة في الباقي"],
@@ -9228,31 +9335,6 @@ Panel.prototype.build_x77 = function(){
   this.resub = () => { this.setTitle(); draw(); };
   const tm = setInterval(visOnly(draw), 15000); this.unsubs.push(() => clearInterval(tm)); draw();
 };
-// Chart indicator "X77" (Indicators menu, Sessions & signals group): the same school labels drawn on the chart.
-// One line per live setup on this symbol (top left) + a small "X77" tag at its entry price. Labels only.
-CandleChart.prototype.paintX77 = function(c, py, PR){
-  const X = (typeof CFG !== "undefined" && CFG.x77) || {}, KM = X.keys || {}, SC = X.schools || {}, LB = X.lib || {}, ar = lang === "ar";
-  let rows = []; try { rows = readyList(true).filter(e => e.symbol === this.sym).slice(0, 4); } catch(e){}
-  const ov = this.overlay;   // the chart's own scanner setup for this symbol AND timeframe (same one the chart draws)
-  if (!rows.length && ov && ov.plan) rows = [{direction: ov.dir, tf: ov.tf, keys: ov.keys || [], plan: ov.plan}];
-  c.save(); c.font = "11px sans-serif"; c.textBaseline = "middle"; c.textAlign = "left";
-  const maxW = Math.max(40, PR - 44 - 12 - 40);   // stop before the X77 entry tag and the order-flow column (narrow panes cut the text, owner 2026-11-21)
-  const fit = t => { if (c.measureText(t).width <= maxW) return t; while (t.length > 4 && c.measureText(t + "…").width > maxW) t = t.slice(0, -1); return t + "…"; };
-  const y0 = 34 + 4*15, line = (txt, y, col) => { txt = fit(txt); const w = c.measureText(txt).width + 12; c.fillStyle = "rgba(11,14,17,.8)"; c.fillRect(44, y - 8, w, 16);   // x 44: clear of the drawing toolbar on the left
-    c.fillStyle = col; c.fillText(txt, 50, y); };
-  if (!rows.length) line("X77: " + (CFG.scanning ? (ar ? "السكانر لسه شغال... استنى" : "scanner still running... wait")
-    : (ar ? "مفيش سيتاب حي للرمز ده (السكانر ماطلعش إشارة)" : "no live setup on this symbol (scanner found none)")), y0, "#9aa4b2");
-  rows.forEach((e, i) => {
-    const up = e.direction === "bullish", col = up ? "#0ecb81" : "#f6465d", keys = e.keys || [];
-    const ids = [...new Set(keys.map(k => KM[k] || "S_OTHER"))], sch = ids.map(s => (SC[s] || [s, s])[ar ? 0 : 1]);
-    const nLib = ids.reduce((a, s) => a + (LB[s] || 0), 0);   // library examples (owner pictures) for these schools
-    const prs = x77Pairs(keys);
-    line("X77 " + (up ? "▲" : "▼") + " " + (e.tf || e.tfk || "") + ": " + (sch.join(" · ") || "-") + (prs.length ? "  [" + prs.join(",") + (ar ? " اتلغى" : " killed") + "]" : "") + (nLib ? "  📚" + nLib : ""), y0 + i*18, col);
-    const ent = e.plan && e.plan.entry, y = ent != null ? py(ent) : null;
-    if (y != null && isFinite(y)){ c.fillStyle = col; c.fillRect(PR - 34, y - 7, 30, 14); c.fillStyle = "#000"; c.textAlign = "center"; c.fillText("X77", PR - 19, y); c.textAlign = "left"; }
-  });
-  c.restore();
-};
 /* ---- RADAR MODE (owner 2026-11-21): the Radar page's chart grid is this app with CFG.solo === "radar" - one of OUR chart widgets per
    symbol (own indicators menu, tools, timeframe), laid out as a grid, instead of the old lightweight-charts cards.
    CFG.radar = {cols, h, items:[{sym, tf, tag, info, pts:[{label, dir, kind, ind, lines}]}]} comes from main.py (render_chart_scanner).
@@ -9385,6 +9467,86 @@ const RadarMode = {
     setTimeout(sync, 300);
   },
 };
+/* X77-FORECAST-BEGIN (owner 2026-12-06: "the indicator must DRAW, not talk: every pattern from the pictures, drawn the moment it shows,
+   with the expected next move"). X77 on = every pattern found on the CLOSED candles is drawn (its lines) with its rule plan: entry, stop,
+   target and a dashed path into the future bars. The path is the pattern's textbook measured move - a rule target, NOT a probability; a
+   win rate needs the signal ledger (chart / picture patterns that trigger are recorded there under src "x77", forward only).
+   Sources: chart patterns (cpFind), harmonics (harmFind), Elliott / Gann calls (schoolCall), picture setups (picFind, 21i), scanner plan. */
+const X77_SKIP = {cp_tl_support:1, cp_tl_resist:1, cp_channel_up:1, cp_channel_dn:1, cp_channel_h:1};   // lines only: no breakout rule with a measured target
+function x77Plans(d, extra){   // d = closed candles -> [{id, name, dir:"long"|"short", state:"forming"|"triggered", entry, stop, target, bars, lines:[[i0,p0,i1,p1]], alt}]
+  const n = d.length, out = []; if (n < 60) return out; const c = d[n-1].c; let atr = 0; for (let i = n - 14; i < n; i++) atr += Math.max(d[i].h - d[i].l, Math.abs(d[i].h - d[i-1].c), Math.abs(d[i].l - d[i-1].c))/14;
+  const push = (id, name, dir, entry, stop, target, bars, lines, alt, st) => {   // st: the finder's own state (a limit entry waiting for a retest is not 'triggered' just because price is beyond it)
+    if (![entry, stop, target].every(v => isFinite(v) && v > 0)) return; const up = dir === "long";
+    if (up ? !(stop < entry && entry < target) : !(stop > entry && entry > target)) return;
+    if (Math.abs(entry - stop) > 8*atr || Math.abs(target - entry) > 20*atr || Math.abs(entry - c) > 8*atr) return;   // a plan far off this timeframe's scale is not a forecast for this chart
+    if (up ? (c >= target || c <= stop) : (c <= target || c >= stop)) return;   // already done or already failed: nothing left to forecast
+    out.push({id, name, dir, state:st || ((up ? c > entry : c < entry) ? "triggered" : "forming"), entry, stop, target, bars:Math.max(8, Math.min(40, Math.round(bars || 12))), lines:lines || [], alt:!!alt}); };
+  try { const P = cpFind(d); Object.keys(P).forEach(id => { if (X77_SKIP[id]) return; const S = P[id]; if (!S || !S.length) return; const nm = CP_NAMES[id] || [id, id, null];
+      const i0 = Math.max(0, Math.min(...S.map(s => s[0]))), ends = S.map(s => s[3]), U = Math.max(...ends), L = Math.min(...ends); let hi = -Infinity, lo = Infinity;
+      for (let i = i0; i < n; i++){ if (d[i].h > hi) hi = d[i].h; if (d[i].l < lo) lo = d[i].l; }
+      const two = S.length === 2 && U - L > 1e-9*U, gap = two ? Math.max(Math.abs(S[0][1] - S[1][1]), U - L) : 0, name = Lg(nm[0], nm[1]);
+      const one = dir => { if (two){ dir === "long" ? push(id, name, dir, U, L, U + gap, (n - i0)/2, S, !nm[2]) : push(id, name, dir, L, U, L - gap, (n - i0)/2, S, !nm[2]); }   // two lines: break of one line, stop at the other, target = widest part of the pattern
+        else if (dir === "long"){ const H = U - lo; push(id, name, dir, U, U - H/2, U + H, (n - i0)/2, S, !nm[2]); }   // one level (neckline): target = pattern height, stop = half of it
+        else { const H = hi - L; push(id, name, dir, L, L + H/2, L - H, (n - i0)/2, S, !nm[2]); } };
+      if (nm[2]) one(nm[2] === "buy" ? "long" : "short"); else { one("long"); one("short"); } }); } catch(e){}
+  try { harmFind(d, 3).slice(0, 2).forEach(h => { const q = h.plan, L = h.pts[h.pts.length-1]; if (!q || !L || L.i < n - 6) return;
+      push("harm", h.name, q.dir, q.entry, q.stop, q.tps[0], 14, h.pts.slice(1).map((p, k) => [h.pts[k].i, h.pts[k].p, p.i, p.p])); }); } catch(e){}
+  [["elliott", "ew", "Elliott golden zone", "إليوت: المنطقة الذهبية"], ["gann", "gann", "Gann 1x1 cross", "جان: عبور 1x1"]].forEach(([k, id, en, ar]) => {
+    try { const q = schoolCall(d, k); if (q) push(id, Lg(en, ar), q.dir, q.entry, q.stop, q.tps[0], 12, []); } catch(e){} });
+  try { if (typeof picFind === "function") picFind(d).forEach(q => push(q.id, Lg(q.name[0], q.name[1]), q.dir, q.entry, q.stop, q.target, 14, (q.pts || []).slice(1).map((p, k) => [q.pts[k][0], q.pts[k][1], p[0], p[1]]), false, q.state)); } catch(e){}
+  (extra || []).forEach(q => push(q.id, q.name, q.dir, q.entry, q.stop, q.target, 12, [], false, q.state || "forming"));
+  const M = [];   // matching plans (same side, entry within 0.2 %, target within 0.4 %) are ONE idea seen by several methods: merge, count the agreement
+  out.forEach(p => { const m = M.find(q => q.dir === p.dir && Math.abs(q.entry - p.entry) <= .002*p.entry && Math.abs(q.target - p.target) <= .004*p.target);
+    if (m){ m.n++; m.also.push(p.name); if (!m.lines.length) m.lines = p.lines; if (p.state === "triggered") m.state = "triggered"; if (!p.alt) m.alt = false; } else M.push(Object.assign(p, {n:1, also:[]})); });
+  const side = {long:0, short:0}; M.forEach(p => { if (!p.alt) side[p.dir] += p.n; });   // related: how many methods point the same way
+  M.forEach(p => { p.agree = side[p.dir]; p.against = side[p.dir === "long" ? "short" : "long"]; });
+  const rank = p => (p.alt ? 1e3 : 0) + (p.state === "triggered" ? 0 : 100) - 10*p.n - p.agree;   // one-sided, broken out, most agreement first
+  return M.sort((a, b) => rank(a) - rank(b)); }
+CandleChart.prototype.x77Calc = function(){   // once per new CLOSED candle (never on every paint); the forming bar is left out so a plan does not appear and vanish
+  const D = this.data, n = D.length; if (n < 61) return []; const k = (this.sym || "") + "|" + (this.tf || "") + "|" + n + "|" + D[n-2].t;
+  if (this._x7 && this._x7.k === k) return this._x7.v;
+  const ex = [], X = (typeof CFG !== "undefined" && CFG.x77) || {}, KM = X.keys || {}, SC = X.schools || {}, ar = lang === "ar";
+  const sch = keys => [...new Set((keys || []).map(k => KM[k] || "S_OTHER"))].slice(0, 2).map(s => (SC[s] || [s, s])[ar ? 0 : 1]).join(" + ");
+  const row = (e, tf) => { const q = e.plan; if (!q || !(q.entry > 0) || !(q.stop > 0)) return; const tp = (q.tps || [])[0] || q.target; if (!(tp > 0)) return;
+    ex.push({id:"scan:" + tf, name:tf + " " + (sch(e.keys) || Lg("scanner", "السكانر")), dir:(e.direction || e.dir) === "bullish" ? "long" : "short", entry:+q.entry, stop:+q.stop, target:+tp}); };
+  try { readyList(true).filter(e => e.symbol === this.sym).slice(0, 6).forEach(e => row(e, e.tf || e.tfk || "")); } catch(e){}   // the server scanner: every detector, every scanned timeframe
+  const ov = this.overlay; if (ov && ov.plan && !ex.length) row(ov, ov.tf || this.tf || "");
+  const R = this._x7reg || {}, tNow = D[n-2].t, bar = D[n-1].t - D[n-2].t;   // plans written by the chart's own strategies (Kill Zone Sniper, 2.6, Gann zones, BPR ...) while they are on
+  Object.keys(R).forEach(k => { const q = R[k]; if (tNow - q.t > 30*bar){ delete R[k]; return; } ex.push(q); });
+  const v = x77Plans(D.slice(0, -1), ex); this._x7 = {k, v};
+  this._x7L = this._x7L || {}; v.forEach(p => {   // ledger: chart / picture patterns that triggered, once per pattern per 20 bars (harmonic / Elliott / Gann / scanner record themselves)
+    if (p.state !== "triggered" || !/^(cp_|pic_)/.test(p.id) || !this.ledgerAdd) return; this._x7own = true; const key = p.id + p.dir, t = D[n-2].t, last = this._x7L[key];
+    if (last && t - last < 20*(D[n-1].t - D[n-2].t)) return; this._x7L[key] = t;
+    this.ledgerAdd({src:"x77", sub:p.id, tBar:t, dir:p.dir, entry:p.entry, sl:p.stop, tps:[p.target]}); this._x7own = false; });
+  return v; };
+CandleChart.prototype.paintX77 = function(c, py, PR){
+  const P = this.x77Calc(), n = this.data.length; if (!P.length) return;
+  c.save(); c.beginPath(); c.rect(0, 0, PR, this.PB || 1e5); c.clip(); c.font = "bold 10px sans-serif"; c.textBaseline = "middle";
+  const xl = this.x(n - 2); let nL = 0, nS = 0;
+  P.forEach(p => { if (!p.alt) p.dir === "long" ? nL += p.n : nS += p.n; });
+  P.slice(0, 6).forEach((p, q) => { const up = p.dir === "long", col = up ? "#0ecb81" : "#f6465d", main = q === 0;
+    c.setLineDash([]); c.strokeStyle = col; c.lineWidth = main ? 2 : 1.2; c.globalAlpha = p.alt ? .55 : .9;
+    p.lines.forEach(([i0, p0, i1, p1]) => { c.beginPath(); c.moveTo(this.x(i0), py(p0)); c.lineTo(this.x(i1), py(p1)); c.stroke(); });   // the pattern itself
+    let x1 = Math.min(this.x(n - 2 + p.bars), PR - 6), x0 = xl; if (x1 - x0 < 60) x0 = x1 - 60;   // no room right of the last candle: draw over the newest bars instead of hiding
+    const w = x1 - x0, yE = py(p.entry), yS = py(p.stop), yT = py(p.target), yC = py(this.data[n-2].c);
+    if (main){ c.globalAlpha = .13; c.fillStyle = "#0ecb81"; c.fillRect(x0, Math.min(yE, yT), w, Math.abs(yT - yE)); c.fillStyle = "#f6465d"; c.fillRect(x0, Math.min(yE, yS), w, Math.abs(yS - yE));
+      c.globalAlpha = .9; c.lineWidth = 1; c.setLineDash([2, 3]); [[yE, "#e6e8ea"], [yS, "#f6465d"], [yT, "#0ecb81"]].forEach(([y, k]) => { c.strokeStyle = k; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); }); }
+    const pb = (yS - yE)*.3, pts = p.state === "triggered" ? [[x0, yC], [x0 + w*.3, yC + (yE - yC)*.6], [x1, yT]]   // broke out: a shallow dip back toward the entry, then the target
+      : [[x0, yC], [x0 + w*.3, yE], [x0 + w*.5, yE + pb], [x1, yT]];   // still forming: reach the entry, a small pullback, then the target
+    c.globalAlpha = p.alt ? .5 : 1; c.strokeStyle = col; c.lineWidth = main ? 2 : 1.3; c.setLineDash([6, 4]); c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+    const [ax, ay] = pts[pts.length-2], an = Math.atan2(yT - ay, x1 - ax); c.setLineDash([]); c.fillStyle = col; c.beginPath(); c.moveTo(x1, yT);
+    c.lineTo(x1 - 9*Math.cos(an - .4), yT - 9*Math.sin(an - .4)); c.lineTo(x1 - 9*Math.cos(an + .4), yT - 9*Math.sin(an + .4)); c.closePath(); c.fill();
+    const rr = Math.abs(p.target - p.entry)/Math.abs(p.entry - p.stop), txt = p.name + (p.n > 1 ? " +" + (p.n - 1) : "") + (p.state === "triggered" ? " ✓" : "") + " · " + rr.toFixed(1) + "R";
+    c.textAlign = "right"; const tw = c.measureText(txt).width + 8, ty = yT + (up ? -9 : 9) - (up ? 1 : -1)*12*Math.floor(q/2);
+    c.globalAlpha = .8; c.fillStyle = "rgba(11,14,17,.85)"; c.fillRect(x1 - tw, ty - 7, tw, 14); c.globalAlpha = 1; c.fillStyle = col; c.fillText(txt, x1 - 4, ty); });
+  if (nL + nS > 1){ const t = "X77 ▲" + nL + " ▼" + nS; c.textAlign = "right"; c.fillStyle = "rgba(11,14,17,.85)"; c.fillRect(PR - c.measureText(t).width - 14, 20, c.measureText(t).width + 10, 16);
+    c.fillStyle = nL > nS ? "#0ecb81" : nS > nL ? "#f6465d" : "#ffc107"; c.fillText(t, PR - 9, 28); }
+  c.restore(); };
+{ const P = CandleChart.prototype, f = P.ledgerAdd;   // every strategy that writes a plan to the ledger is also drawn by X77 (so X77 covers them all without knowing each one)
+  if (typeof f === "function") P.ledgerAdd = function(o){ try { if (!this._x7own && o && o.src !== "x77" && o.entry > 0 && o.sl > 0 && (o.tps || [])[0] > 0){ this._x7reg = this._x7reg || {};
+      this._x7reg[o.src + "|" + (o.sub || "")] = {id:"st:" + o.src, name:o.src + (o.sub ? " " + o.sub : ""), dir:o.dir, entry:+o.entry, stop:+o.sl, target:+o.tps[0], t:o.tBar}; this._x7 = null; } } catch(e){}
+    return f.apply(this, arguments); }; }
+/* X77-FORECAST-END */
 const RETIRED = {ready:"signals", ticker:null, links:null, video:null};   // owner OK 2026-10-17: duplicates / not part of the trading decision
 Ws.build = list => { Ws.hist.mute++; try { list.map(([t,r,s]) => [t in RETIRED ? RETIRED[t] : t, r, s]).filter(([t]) => t).forEach(([t,r,s]) => new Panel(t, r, s));
   Ws.panels.forEach(p => { if (p.state && p.state.max && !p.max && !(MOB && MT5)) p.toggleMax(); });   // a widget saved maximized opens maximized (owner 2026-12-05)

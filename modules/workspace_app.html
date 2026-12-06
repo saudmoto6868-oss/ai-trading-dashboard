@@ -2403,9 +2403,9 @@ class CandleChart {
     const c = this.ctx, W = this.W, H = this.H, PR = this.PR, PB = this.PB, n = this.data.length; this._gChip = null;
     c.clearRect(0,0,W,H); c.fillStyle = TH.bg; c.fillRect(0,0,W,H);   // clear first: a dashboard theme may use a see-through background
     c.font = "11px ui-monospace,Menlo,Consolas,monospace"; c.textBaseline = "middle";
-    if (!n){ c.fillStyle = TH.mut; c.fillText(T("loading"), 12, 20); return; }
+    if (!n){ c.fillStyle = TH.mut; c.fillText(T("loading"), 12, 20); this.paintTzClock(c); return; }   // the clock / gear (time-zone menu) works while the chart loads too
     const i0 = Math.max(0, Math.floor(this.idx(0)) - 1), i1 = Math.min(n-1, Math.ceil(this.r));
-    if (i1 < i0) return;
+    if (i1 < i0){ this.paintTzClock(c); return; }
     if (this._bookFit && this.colOn && this.domOn && !this.lockR){   // the book only lists orders near the price (a thin band), the chart scale spans all visible candles: frame the scale around the book once, so the column shows real orders from the start without any zoom
       const sn = this.flowB && this.flowB[this.flowB.length-1], px = this.data[n-1].c;
       if (sn && sn.lv && sn.lv.length > 3){ let bl = px, bh = px; sn.lv.forEach(([q]) => { if (q < bl) bl = q; if (q > bh) bh = q; });

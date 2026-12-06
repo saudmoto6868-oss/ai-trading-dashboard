@@ -71,7 +71,7 @@ class CandleChart {
     if (this.colW) return Math.max(60, Math.min(mx, this.colW)); const big = (TFSEC[this.tf] || 3600) >= 14400;   // 4H / 1D / 1W: the default column is slimmer so it does not cover levels
     const nar = this.W < 520;   // a small panel (tablet grid, phone): the candles keep more of the width, the column is slimmer
     return Math.min(mx, big ? Math.max(nar ? 72 : 130, Math.min(nar ? 150 : 240, Math.round(this.W*(nar ? 0.20 : 0.24)))) : Math.max(nar ? 96 : 180, Math.min(nar ? 220 : 340, Math.round(this.W*(nar ? 0.30 : 0.34))))); }   // bigger default (owner 2026-11-05: "too small"); the candles still keep >= 35 %, drag the edge or double-click to change/reset   // order-flow column sits between the plot and the price axis; drag its left edge to resize
-  subActive(){ return this.subOrd.filter(k => this[k+"On"]); }
+  subActive(){ return this.infoOpen === false ? [] : this.subOrd.filter(k => this[k+"On"]); }   // the ▴ fold arrow also folds the indicator panes (RSI, MACD...): each pane's own switch is kept
   get axw(){ return this._axw || (this._axw = Math.max(44, Math.min(200, +store.get(LS+"_axw", 62) || 62))); } set axw(v){ this._axw = v; store.set(LS+"_axw", v); }
   get PR(){ return this.W - this.axw - this.cw(); } subHs(){ const a = this.subActive().map(k => Math.max(18, Math.round(this.H*this.st[k].hp/100))); const tot = a.reduce((x,y) => x+y, 0), cap = Math.max(0, this.H - 70); /* a pane can shrink to its title strip (18 px) or grow until the price area is 70 px */ return tot > cap && tot ? a.map(v => v*cap/tot) : a; }
   get subH(){ return this.subHs().reduce((x,y) => x+y, 0); }
@@ -95,7 +95,10 @@ class CandleChart {
   setData(arr, fit){
     if (this.rp){ if (fit){ this.rp = null; this.onReplay && this.onReplay(null); } else { this.rp.full = arr; this.onReplay && this.onReplay(this.rp); return; } }   // replay: a fresh load (new symbol / timeframe, fit) ends it; a refresh is kept aside
     this.data = arr; this.calcEma();
-    if (fit){ const sv = this.viewGet(); this.fit(); if (sv && arr.length > 3 && sv.bw){ this.restoreFrom(sv); this.r = arr.length-1 + Math.round(0.5*this.PR/this.bw); this.clampR(); this.saveView(); /* open always centers the latest candle; saved zoom and price scale are kept */ const lc = arr[arr.length-1].c; if (this.lockR && (lc < this.lockR[0] || lc > this.lockR[1])) this.lockR = null; /* on open only: a saved lock that does not even contain the latest price (taken on stale cached candles) is re-fitted once */ this.draw(); } }   // fit() overwrote the saved view with the default: put back what was saved (zoom, position, price scale) so a reload opens exactly where it was left
+    if (fit){ const sv = this.viewGet(), vk = this.viewKey ? this.viewKey() : ""; if (this._fullK !== vk) this._fullK = null;
+      const SEEN = globalThis.__wsViewSeen || (globalThis.__wsViewSeen = new Set());   // views opened in this frame: only the first open after a frame (re)load restores the saved range
+      if (!SEEN.has(vk)){ SEEN.add(vk); if (sv && sv.ts && Date.now() - sv.ts < 900000) this._fullK = vk; }   // owner 2026-12-06: a refresh / rerun keeps the zoom AND the visible range; a later open still centres
+      this.fit(); if (sv && arr.length > 3 && sv.bw){ this.restoreFrom(sv); if (this._fullK !== vk) this.r = arr.length-1 + Math.round(0.5*this.PR/this.bw); this.clampR(); this.saveView(); /* open always centers the latest candle; saved zoom and price scale are kept */ const lc = arr[arr.length-1].c; if (this.lockR && (lc < this.lockR[0] || lc > this.lockR[1])) this.lockR = null; /* on open only: a saved lock that does not even contain the latest price (taken on stale cached candles) is re-fitted once */ this.draw(); } }   // fit() overwrote the saved view with the default: put back what was saved (zoom, position, price scale) so a reload opens exactly where it was left
     else this.draw();   // 2026-11-09 owner: no auto-follow and no automatic reset of the price scale: the chart moves only when you move it
   }
   restoreFrom(v){ this.lockR = v.lk || null; this.bw = v.bw || this.bw; this.yZoom = v.yZoom || 1; this.yShift = v.yShift || 0; this.r = (this.data.length-1) - v.back; this.clampR(); this.saveView(); }
@@ -188,7 +191,7 @@ class CandleChart {
     if (this.alarmDown && this.alarmDown(e)) return;   // the + beside the price / an alert tag (modules/ws/21d_price_alarms.js)
     { const r1 = this.cv.getBoundingClientRect(), mx1 = (e.clientX - r1.left)/this.S, my1 = (e.clientY - r1.top)/this.S;   // ✕ on the order-flow gauge / sync card
       const hit = k => { const Z = this[k]; return Z && mx1 >= Z.x && mx1 <= Z.x + Z.w && my1 >= Z.y && my1 <= Z.y + Z.h; };
-      if (hit("_tzX")){ xtzMenu(e); return; }   // bottom-right clock: time zones / two time rows
+      if (hit("_tzX") || hit("_tzG")){ xtzMenu(e); return; }   // bottom-right clock: time zones / two time rows
       if (this.colOn && hit("_gaX")){ this.gaOn = false; this._gaX = null; this.onOfX && this.onOfX(); this.draw(); return; }
       if (this.colOn && hit("_scX")){ this.scOn = false; this._scX = null; this.onOfX && this.onOfX(); this.draw(); return; } }
     { const X = this._llX, r0 = this.cv.getBoundingClientRect(), mx0 = (e.clientX - r0.left)/this.S, my0 = (e.clientY - r0.top)/this.S;   // ✕ on the targets table
@@ -247,7 +250,7 @@ class CandleChart {
   viewKey(){ return LS+"_view|"+(this.uid || "")+"|"+this.sym+"|"+this.tf; }
   // per-tab view in sessionStorage only: a reload (Streamlit refresh) reopens this tab exactly where it was (zoom, position AND the price-scale lock); a new tab opens centred. A shared localStorage key let one tab's reload overwrite another tab's view, which then snapped back
   viewGet(){ try { return JSON.parse(sessionStorage.getItem(this.viewKey()) || "null"); } catch(e){ return null; } }
-  saveView(){ if (!this.data.length || this.r == null) return; try { sessionStorage.setItem(this.viewKey(), JSON.stringify({back: (this.data.length-1) - this.r, bw: this.bw, yZoom: this.yZoom, yShift: this.yShift, lk: this.lockR})); } catch(e){} }
+  saveView(){ if (!this.data.length || this.r == null) return; try { sessionStorage.setItem(this.viewKey(), JSON.stringify({back: (this.data.length-1) - this.r, bw: this.bw, yZoom: this.yZoom, yShift: this.yShift, lk: this.lockR, ts: Date.now()})); } catch(e){} }
   restoreView(){ try { const v = this.viewGet(); if (!v || !this.data.length) return false; this.lockR = v.lk || null; this.bw = v.bw || this.bw; this.yZoom = v.yZoom || 1; this.yShift = v.yShift || 0; this.r = (this.data.length-1) - v.back; this.clampR(); return true; } catch(e){ return false; } }
   up(e){
     if (this.alarmUp && this.alarmUp(e)) return;   // end of a press on an alert line / tag
@@ -283,6 +286,8 @@ class CandleChart {
     const one = (tz, y, col) => { const q = xtzParts(now, tz), t = pad2(q.h)+":"+pad2(q.m)+":"+pad2(q.s), z = xtzOff(tz, now).replace("UTC", ""), full = t+" "+(tz === "UTC" ? "UTC" : z);
       c.fillStyle = col; c.fillText(c.measureText(full).width < aw - 16 ? full : c.measureText(t).width < aw - 10 ? t : pad2(q.h)+":"+pad2(q.m), W - aw/2, y); };
     one(XTZ.z1, H-TS+10, "#eaecef"); if (TS > 20) one(XTZ.z2, H-8, "#cfe0f5");
+    { const gx = x0 - 17, gy = H - TS + 1, gh = Math.min(TS - 1, 18);   // owner 2026-12-06: a gear on the time axis (TradingView style) opens the same menu: zone of row 1, a second row and its zone, quick pairs
+      c.fillStyle = TH.bg || "#0b0e11"; c.fillRect(gx, gy, 16, TS - 1); c.fillStyle = "#9aa4b2"; c.font = "12px sans-serif"; c.fillText("⚙", gx + 8, gy + gh/2 + 1); this._tzG = {x:gx, y:gy, w:16, h:TS - 1}; }
     c.restore(); this._tzX = {x:x0, y:H-TS, w:aw, h:TS};
     if (!this._tzT){ this._tzT = setInterval(() => { if (!this.cv.isConnected){ clearInterval(this._tzT); this._tzT = 0; return; } if (!document.hidden) this.drawSoon ? this.drawSoon() : this.draw(); }, 1000); }   // the clock ticks even when no data arrives
   }

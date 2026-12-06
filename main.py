@@ -85,11 +85,15 @@ if not _auth_gate(L):
     st.stop()
 
 # owner 2026-12-04: "everything merges but many merged indicators are not there" -> say it when the server still runs old code (background check, never waits)
+# Streamlit knows an element by its position: an element that comes and goes ABOVE the page shifts every later one, and the
+# Workspace frame is then remounted (full reload + every chart's candles again; measured 2026-12-06). Such elements live in a
+# fixed slot (st.empty) so the positions below never change.
+_ver_slot = st.empty()
 try:
     from modules.version_check import banner as _ver_banner
     _vb = _ver_banner()
     if _vb:
-        st.warning("⚠ " + _vb)
+        _ver_slot.warning("⚠ " + _vb)
 except Exception:
     pass
 
@@ -205,8 +209,10 @@ button[role="tab"][aria-selected="true"]{color:#eaecef!important;box-shadow:inse
 st.markdown(COMPACT_CSS, unsafe_allow_html=True)
 if _ui_lang() == "ar":   # Arabic: labels, captions and alerts right-to-left (charts, tables and numbers keep their own direction)
     st.markdown(RTL_CSS, unsafe_allow_html=True)
+_ar_slot = st.sidebar.empty()   # own slot in the SIDEBAR (see _ver_slot): switching auto-refresh on / off must not move or remount the Workspace frame
 if auto_on and st_autorefresh is not None:
-    st_autorefresh(interval=refresh_secs * 1000, key="auto_refresh")
+    with _ar_slot:
+        st_autorefresh(interval=refresh_secs * 1000, key="auto_refresh")
 elif auto_on:
     st.sidebar.warning(L("streamlit-autorefresh is not installed - add it to requirements.txt."))
 

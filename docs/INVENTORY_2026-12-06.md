@@ -13,7 +13,7 @@ on both hosts. A trial merge of `gitlab/main` into `origin/main` has **no confli
 
 | Commit(s) | What is still missing on GitHub | Verdict | Reason |
 |---|---|---|---|
-| `8fe89263`, `8caf4386` | Hosted CI templates: `.circleci/config.yml`, `.semaphore/semaphore.yml`, `.buildkite/pipeline.yml`, `cloudbuild.yaml`, `scripts/ci/run_hosted_gates.sh`, `data/ci_provider_matrix.json`, `docs/CI_PROVIDER_MATRIX.md` | KEEP | They do nothing until the owner connects a provider. They keep the hosts identical. |
+| `8fe89263`, `8caf4386` | Hosted CI templates: `.circleci/config.yml`, `.semaphore/semaphore.yml`, `.buildkite/pipeline.yml`, `cloudbuild.yaml`, `scripts/ci/run_hosted_gates.sh`, `data/ci_provider_matrix.json`, `docs/CI_PROVIDER_MATRIX.md` | KEEP | CircleCI is already connected to the repo, so `.circleci/config.yml` will run on main after merge (owner decides; see PR #354). Others stay idle. They keep the hosts identical. |
 | `c59f2468`, `e5af6c90` | `docs/sessions/2026-12-04-hosted-ci-options.md` + activity-log lines | KEEP | Session record (no secrets). |
 | `7d89de8e`, `988c0b40`, `253cff31`, `fef979e5`, `2e2ba57f` | Code already on GitHub. Missing: `docs/sessions/2026-12-04-own-orderflow-core.md`, `...-orderflow-merge-and-free-ci.md`, PROJECT_STATUS / MEETING_ROOM / WHITEBOARD lines | KEEP | Records only. |
 | `48a8fb83`, `ecf72430`, `9cbf4f05`, `106e9a40` | Code already on GitHub. Missing: PROJECT_STATUS row 30 (2.6 H3 zones) + activity line | KEEP | Status row. |

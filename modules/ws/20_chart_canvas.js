@@ -11,7 +11,6 @@ function xhSet(v){ XHS.on = !!v; store.set(LS+"_xh", XHS.on); XH_BTNS.forEach(b 
 function xhSync(src){ if (!XHS.on) return; const ii = Math.max(0, Math.min(src.data.length-1, Math.round(src.idx(src.mouse ? src.mouse.x : 0)))); const d = src.data[ii]; if (!d) return;
   XHS.t = d.t; XHS.sym = src.sym; XHS.src = src; XH_CHARTS.forEach(c => { if (c !== src && c.sym === src.sym && c.data && c.data.length) c.draw(); }); }
 // Time zones of the bottom time strip (like TradingView): row 1 + an optional row 2, each its own zone; click the clock at the bottom-right corner
-const VIEW_SEEN = new Set();   // chart views opened in this frame (sym|tf|chart): only the first open after a frame (re)load restores the saved range
 const XTZ = Object.assign({z1:"local", z2:"Africa/Cairo", two:false}, store.get(LS+"_tz", {}) || {}), XTZ_CHARTS = new Set(), XTZ_F = {};
 const XTZ_LIST = [["local","Local (this device)","التوقيت المحلي (الجهاز)"],["UTC","UTC","UTC"],["America/New_York","New York","نيويورك"],["America/Chicago","Chicago","شيكاغو"],["America/Los_Angeles","Los Angeles","لوس أنجلوس"],["America/Toronto","Toronto","تورونتو"],["America/Sao_Paulo","Sao Paulo","ساو باولو"],["Europe/London","London","لندن"],["Europe/Berlin","Frankfurt / Berlin","فرانكفورت / برلين"],["Europe/Zurich","Zurich","زيورخ"],["Europe/Istanbul","Istanbul","إسطنبول"],["Europe/Moscow","Moscow","موسكو"],["Africa/Cairo","Cairo","القاهرة"],["Asia/Riyadh","Riyadh","الرياض"],["Asia/Dubai","Dubai","دبي"],["Asia/Karachi","Karachi","كراتشي"],["Asia/Kolkata","Kolkata","كلكتا"],["Asia/Singapore","Singapore","سنغافورة"],["Asia/Hong_Kong","Hong Kong","هونج كونج"],["Asia/Shanghai","Shanghai","شنغهاي"],["Asia/Tokyo","Tokyo","طوكيو"],["Australia/Sydney","Sydney","سيدني"]];
 function xtzParts(ms, tz){ const d = new Date(ms);
@@ -96,8 +95,9 @@ class CandleChart {
   setData(arr, fit){
     if (this.rp){ if (fit){ this.rp = null; this.onReplay && this.onReplay(null); } else { this.rp.full = arr; this.onReplay && this.onReplay(this.rp); return; } }   // replay: a fresh load (new symbol / timeframe, fit) ends it; a refresh is kept aside
     this.data = arr; this.calcEma();
-    if (fit){ const sv = this.viewGet(), vk = this.viewKey(); if (this._fullK !== vk) this._fullK = null;
-      if (!VIEW_SEEN.has(vk)){ VIEW_SEEN.add(vk); if (sv && sv.ts && Date.now() - sv.ts < 900000) this._fullK = vk; }   // owner 2026-12-06: a refresh / rerun keeps the zoom AND the visible range; a later open still centres
+    if (fit){ const sv = this.viewGet(), vk = this.viewKey ? this.viewKey() : ""; if (this._fullK !== vk) this._fullK = null;
+      const SEEN = globalThis.__wsViewSeen || (globalThis.__wsViewSeen = new Set());   // views opened in this frame: only the first open after a frame (re)load restores the saved range
+      if (!SEEN.has(vk)){ SEEN.add(vk); if (sv && sv.ts && Date.now() - sv.ts < 900000) this._fullK = vk; }   // owner 2026-12-06: a refresh / rerun keeps the zoom AND the visible range; a later open still centres
       this.fit(); if (sv && arr.length > 3 && sv.bw){ this.restoreFrom(sv); if (this._fullK !== vk) this.r = arr.length-1 + Math.round(0.5*this.PR/this.bw); this.clampR(); this.saveView(); /* open always centers the latest candle; saved zoom and price scale are kept */ const lc = arr[arr.length-1].c; if (this.lockR && (lc < this.lockR[0] || lc > this.lockR[1])) this.lockR = null; /* on open only: a saved lock that does not even contain the latest price (taken on stale cached candles) is re-fitted once */ this.draw(); } }   // fit() overwrote the saved view with the default: put back what was saved (zoom, position, price scale) so a reload opens exactly where it was left
     else this.draw();   // 2026-11-09 owner: no auto-follow and no automatic reset of the price scale: the chart moves only when you move it
   }

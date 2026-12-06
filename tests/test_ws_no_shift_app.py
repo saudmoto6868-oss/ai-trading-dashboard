@@ -18,8 +18,10 @@ except ImportError as e:
     print("SKIP:", e)
     sys.exit(0)
 
-wrap = os.path.join(tempfile.mkdtemp(), "slow_main.py")
+tmpd = tempfile.mkdtemp()
+wrap, runs_f = os.path.join(tmpd, "slow_main.py"), os.path.join(tmpd, "runs.txt")
 open(wrap, "w").write("""import os, sys, time, runpy
+open(%r, "a").write("run\\n")   # one line per script run (= rerun count)
 ROOT = %r; sys.path.insert(0, ROOT); os.chdir(ROOT)
 import modules.page_workspace as PW
 _orig = PW.build_ws_payload
@@ -30,7 +32,7 @@ import streamlit_autorefresh as AR
 _ar = AR.st_autorefresh
 AR.st_autorefresh = lambda interval=0, **k: _ar(interval=8000, **k)   # test only: refresh every 8 s
 runpy.run_path(os.path.join(ROOT, "main.py"), run_name="__main__")
-""" % ROOT)
+""" % (runs_f, ROOT))
 s = socket.socket()
 s.bind(("127.0.0.1", 0))
 port = s.getsockname()[1]
@@ -59,14 +61,16 @@ try:
         pg.evaluate("""() => { window.__ls = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__ls.push(e.value))).observe({type: 'layout-shift'});
           const x = [...document.querySelectorAll('iframe')].find(i => (i.src || '').includes('xpix_ws_lite')); x.__tag = 1; x.contentWindow.__tag = 1;
           window.__ft = new Set(); const f = () => { const r = x.getBoundingClientRect(); window.__ft.add(Math.round(r.top + scrollY) + '/' + Math.round(r.height)); requestAnimationFrame(f); }; f();
-          window.__runs = 0; let was = false; setInterval(() => { const r = !!document.querySelector('[data-testid=stStatusWidget]'); if (r && !was) window.__runs++; was = r; }, 50); }""")
+        }""")
         navs.clear()
+        runs0 = len(open(runs_f).read().split())
         pg.locator('input[aria-label="Auto-refresh (live data)"]').first.evaluate("e => e.click()")
         pg.wait_for_timeout(22000)   # >= 2 auto-refresh reruns (each with the 2 s build)
         pg.locator('input[aria-label="Play sound on NEW strong signals"]').first.evaluate("e => e.click()")
         pg.wait_for_timeout(5000)
         out = pg.evaluate("""() => { const x = [...document.querySelectorAll('iframe')].find(i => i.__tag); let win = false; try { win = !!(x && x.contentWindow.__tag); } catch (e) {}
-          return {ft: [...window.__ft], ls: window.__ls, runs: window.__runs, el: !!x, win}; }""")
+          return {ft: [...window.__ft], ls: window.__ls, el: !!x, win}; }""")
+        out["runs"] = len(open(runs_f).read().split()) - runs0
         b.close()
 finally:
     srv.terminate()

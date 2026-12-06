@@ -17,7 +17,7 @@ Read this file instead of the old chat. Update a row when it is done. Main is at
 | 4 | DONE 2026-12-04: daily "patterns" school call (`school_calls.pattern_call`) | | |
 | 5 | DONE 2026-12-04: spot desk uses `elliott_shapes.impulse_shape` (same rules as the chart). `signals.elliott_bull` (wave-3 start signal) and the lab's `impulse_rules` score stay as they are on purpose (lab keys stay comparable) | | |
 | 6 | DONE 2026-12-04: degree by timeframe on the wave caption (`ewDegree`: 1D Intermediate, 4H Minor, 1H Minute...), waves inside = one degree lower | | |
-| 7 | Lab run on Shark, Three Drives, new Elliott shapes, school calls (n >= 100 each) | `strategy_lab` | **yes (cost)** |
+| 7 | Lab run on Shark, Three Drives, new Elliott shapes, school calls, chart patterns. DONE 2026-12-05 (run 47559188673, `STRATEGY_LAB.md`): **no new key passed the edge test** (n >= 100, t > 3 vs random, in + out of sample positive). Best positives, not edge: cp_bump_top n=161 +0.17R net, cp_diamond_bottom n=42 +0.15, ews_leading_diagonal n=63 +0.11. School calls negative (candles -0.14, elliott -0.15, gann -0.26 net). Shark / Three Drives n < 30 = not evidence | `strategy_lab` | done |
 | 8 | Gann Square of 12 and circles | — | left out: no measurable rule |
 
 Not done on purpose: claiming any school "works" before the review shows n >= 100 and a lower bound above break-even.

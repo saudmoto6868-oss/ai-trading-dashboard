@@ -323,14 +323,14 @@ def _detail(sym, rec, df, chart_tf, top25, setup):
     return out
 
 
-def board_html(items, chart_tf, timeframes, ws_html=""):
+def board_html(items, chart_tf, timeframes, ws_html="", built=None):
     from modules.rsi_confluence import SCHOOLS, SHORT, TAGS
     pts = [i["rsi_map"] for i in items if i["rsi_map"] is not None]
     src = {}
     for i in items:
         src[i.get("src", "other")] = src.get(i.get("src", "other"), 0) + 1
     data = {"src": src, "flow_n": sum(1 for i in items if i.get("flow") and i["flow"].get("buy") is not None),
-            "built": pd.Timestamp.now(tz="UTC").strftime("%H:%M:%S UTC"), "tags": list(TAGS),
+            "built": built or pd.Timestamp.now(tz="UTC").strftime("%H:%M:%S UTC"), "tags": list(TAGS),
             "tf": chart_tf, "timeframes": timeframes, "ws": ws_html, "schools": list(SCHOOLS), "short": SHORT, "items": items,
             "avg": round(sum(pts) / len(pts), 2) if pts else None,
             "bands": [{"name": b[0], "lo": b[1], "hi": b[2], "c": b[3]} for b in BANDS],
@@ -492,7 +492,13 @@ def render():
         mobile = any(k in (st.context.headers.get("User-Agent", "") or "") for k in ("Mobi", "Android", "iPhone"))
     except Exception:
         mobile = False
-    st.iframe(board_html(items, chart_tf, timeframes, ws_html), height=1620 if mobile else 780, alt="RSI heatmap map and setup board")
+    # "built" = when the board content last changed: a rerun with the same data then sends the same frame and the browser keeps it (no reload / flash)
+    doc = board_html(items, chart_tf, timeframes, ws_html, built="__BUILT__")
+    key = hash(doc)
+    last = st.session_state.get("rsi_hm_built")
+    stamp = last[1] if last and last[0] == key else pd.Timestamp.now(tz="UTC").strftime("%H:%M:%S UTC")
+    st.session_state["rsi_hm_built"] = (key, stamp)
+    st.iframe(doc.replace('"built": "__BUILT__"', '"built": "%s"' % stamp, 1), height=1620 if mobile else 780, alt="RSI heatmap map and setup board")
 
     if errors:
         with st.expander(f"Unavailable symbols/timeframes ({len(errors)})"):

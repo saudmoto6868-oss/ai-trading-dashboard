@@ -63,7 +63,7 @@ def render(r: dict) -> str:
     ideas, markets = r["ideas"], r["markets"]
     buy = [i for i in ideas if i["kind"] != "avoid"]
     avoid = [i for i in ideas if i["kind"] == "avoid"]
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    now = r.get("at") or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     out = [f'<html dir="rtl"><head><meta charset="utf-8">{CSS}<style>.chips span{{display:inline-block;border:1px solid {AMB};color:{AMB};border-radius:12px;padding:2px 8px;margin:2px;font-size:11px}}'
            f'.chips span.x{{border-color:{RED};color:{RED}}} .log{{font-family:Consolas,monospace;font-size:12px;line-height:1.7;color:{TXT};white-space:pre-wrap}}'
            f'details summary{{cursor:pointer;color:{AMB};font-weight:700;margin:6px 0}} .nw{{font-size:12px;padding:4px 0;border-bottom:1px solid {LINE}}}</style></head><body><div class="wrap grid">']

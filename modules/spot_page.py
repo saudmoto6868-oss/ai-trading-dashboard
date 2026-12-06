@@ -328,7 +328,8 @@ def _tab_analyzer(cr, met):
 def _brain(asset: str, cls: str, name: str, holdings_key: str, horizons: tuple = ()) -> dict:
     import json as _j
     from modules import spot_brain
-    return spot_brain.run(asset, cls, name, holdings=_j.loads(holdings_key), horizons=horizons or None)
+    # "at" = when the data was read: the view prints it instead of the render time, so a rerun sends the same frame (no reload / flash)
+    return {**spot_brain.run(asset, cls, name, holdings=_j.loads(holdings_key), horizons=horizons or None), "at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
 
 
 def _tab_brain(d, px=None, met=None, cr=None, fx=None):
@@ -399,7 +400,7 @@ def _tab_brain(d, px=None, met=None, cr=None, fx=None):
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
 def _desk(day: str) -> dict:
     from modules import spot_ideas
-    return spot_ideas.desk()
+    return {**spot_ideas.desk(), "at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}   # read time, shown on the board (stable across reruns = no frame reload)
 
 
 def _tab_ideas():

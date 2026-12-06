@@ -100,7 +100,10 @@ with sync_playwright() as pw:
     fr().evaluate("() => { CandleChart.scenOn = false; }")
     assert fr().evaluate("%s.chart._gChip !== null" % first), "the fold arrow is always on the chart"
     ll0 = fr().evaluate("%s.chart.llTbl" % first)
+    fr().evaluate("() => { const ch = %s.chart; ch.rsiOn = true; ch.draw(); }" % first)
+    assert fr().evaluate("%s.chart.subActive().includes('rsi')" % first)
     fr().evaluate("() => { %s.chart.infoOpen = false; }" % first)
+    assert fr().evaluate("() => { const ch = %s.chart; return ch.subActive().length === 0 && ch.subH === 0 && ch.rsiOn === true; }" % first), "the fold also folds the indicator panes, keeping their switches"
     assert fr().evaluate("Ws.panels.filter(q => q.type === 'chart').every(q => q.chart.infoOpen === false)"), "one arrow folds every chart"
     assert fr().evaluate("%s.chart.llTbl" % first) == ll0, "folding must not change a box's own switch"
     # the gear: click it on the canvas -> the time-zone menu -> quick pair New York / Cairo

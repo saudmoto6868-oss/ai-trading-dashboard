@@ -23,15 +23,15 @@ from config import (
     AUTO_REFRESH_SECONDS,
 )
 from modules.i18n import L, RTL_CSS, lang as _ui_lang
-from modules.page_playbook import render_playbook_page   # Playbook page moved out of main.py (M7)
-from modules.page_academy import render_academy_page   # Academy page moved out of main.py (M7)
-from modules import page_options as _pg16   # page 16 moved out of main.py (M7)
-from modules import page_alerts as _pg6   # page 6 moved out of main.py (M7)
-from modules import page_journal as _pg4   # page 4 moved out of main.py (M7)
-from modules import page_hub as _pg9   # page 9 moved out of main.py (M7)
-from modules import page_radar as _pg1   # page 1 (Radar) moved out of main.py (M7)
-from modules import page_workspace as _pg0, page_lab as _pg2, page_ai as _pg5   # pages 0, 2, 5, 8 moved out of main.py (M7)
-from modules.page_lab import _source_ping   # still used by the info strip / control room
+# Page modules load only when their page opens (light-and-lazy 2026-12-06): see _lazy_page below. Cold start no longer
+# imports every page (Radar, Lab, Options, ...) just to show one.
+
+
+def _source_ping():   # still used by the info strip / control room; the Lab page module loads on first call
+    from modules.page_lab import _source_ping as _f
+    return _f()
+
+
 from modules import office_ui as _OUI   # noqa: F401  (registers the Technical Office Arabic keys in i18n.AR at import)
 from modules.site_icons import site_icon_b64
 from modules.header_bar import render_header_bar
@@ -581,11 +581,15 @@ render_info_strip()
 # The Workspace shows "scanning..." and picks the results up on the next normal run.
 
 
-def _page_7():   # academy (owner 2026-10-23): lessons from the team's research, each with a status and a review verdict
-    render_academy_page()
+def _lazy_page(mod, fn):   # import the page module only when that page is shown
+    def run():
+        import importlib
+        return getattr(importlib.import_module(mod), fn)()
+    return run
 
-def _page_3():   # playbook
-    render_playbook_page()
+
+_page_7 = _lazy_page("modules.page_academy", "render_academy_page")   # academy (owner 2026-10-23): lessons from the team's research
+_page_3 = _lazy_page("modules.page_playbook", "render_playbook_page")   # playbook
 
 # Pages that are one module call (M7 / 4.2): index -> (error label, module, function, comment). The page imports its module only when opened.
 _MODULE_PAGES = {
@@ -616,12 +620,14 @@ def _module_page(i):
     st.stop()
 
 # M7 (maintenance plan 4.1): one function per page, exactly one runs (the old `if PAGE == N:` blocks, same order of indexes).
-_PAGE_FN = {0: _pg0._page_0, 1: _pg1._page_1, 2: _pg2._page_2, 7: _page_7, 3: _page_3, 5: _pg5._page_5, 8: _pg2._page_8}
+_PAGE_FN = {0: _lazy_page("modules.page_workspace", "_page_0"), 1: _lazy_page("modules.page_radar", "_page_1"),
+            2: _lazy_page("modules.page_lab", "_page_2"), 7: _page_7, 3: _page_3, 5: _lazy_page("modules.page_ai", "_page_5"),
+            8: _lazy_page("modules.page_lab", "_page_8")}
 _PAGE_FN.update({i: (lambda i=i: _module_page(i)) for i in _MODULE_PAGES})
-_PAGE_FN[9] = _pg9.render_page
-_PAGE_FN[4] = _pg4.render_page
-_PAGE_FN[6] = _pg6.render_page
-_PAGE_FN[16] = _pg16.render_page
+_PAGE_FN[9] = _lazy_page("modules.page_hub", "render_page")
+_PAGE_FN[4] = _lazy_page("modules.page_journal", "render_page")
+_PAGE_FN[6] = _lazy_page("modules.page_alerts", "render_page")
+_PAGE_FN[16] = _lazy_page("modules.page_options", "render_page")
 from types import SimpleNamespace as _NS
 st.session_state["_rt"] = _NS(UI_THEME=UI_THEME, UI_BG=UI_BG, UI_MAT=UI_MAT, SCAN_SYMBOLS=SCAN_SYMBOLS, asset_cls=asset_cls,   # per-session values for moved pages (page_kit.rt)
                               market_type=market_type, _ac_msg=_ac_msg, ACTIVE_SYMBOLS=ACTIVE_SYMBOLS, _IS_MOBILE=_IS_MOBILE,

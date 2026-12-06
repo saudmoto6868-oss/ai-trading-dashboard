@@ -8,9 +8,9 @@ Each school (baseline, elliott, harmonic, gann) is scored on its own; rows are s
 
 | class | n | wins | losses | timeouts | win rate | 95% CI | avg R | verdict |
 |---|---|---|---|---|---|---|---|---|
-| baseline · Crypto | 35 | 7 | 2 | 26 | 0.778 | (0.453, 0.937) | 0.243 | too small to judge (n < 100) |
-| baseline · Forex | 18 | 0 | 2 | 16 | 0.0 | (0.0, 0.658) | -0.111 | not evidence (n < 30) |
+| baseline · Crypto | 42 | 12 | 3 | 27 | 0.8 | (0.548, 0.93) | 0.357 | too small to judge (n < 100) |
+| baseline · Forex | 21 | 0 | 3 | 18 | 0.0 | (0.0, 0.562) | -0.143 | not evidence (n < 30) |
 | baseline · Indices | 9 | 0 | 3 | 6 | 0.0 | (0.0, 0.562) | -0.333 | not evidence (n < 30) |
-| baseline · Metals | 14 | 3 | 4 | 7 | 0.429 | (0.158, 0.75) | 0.036 | not evidence (n < 30) |
-| baseline · Oil & Gas | 11 | 0 | 4 | 7 | 0.0 | (0.0, 0.49) | -0.364 | not evidence (n < 30) |
-| baseline · Stocks | 42 | 8 | 12 | 22 | 0.4 | (0.219, 0.613) | 0.0 | too small to judge (n < 100) |
+| baseline · Metals | 17 | 4 | 5 | 8 | 0.444 | (0.189, 0.733) | 0.059 | not evidence (n < 30) |
+| baseline · Oil & Gas | 13 | 0 | 4 | 9 | 0.0 | (0.0, 0.49) | -0.308 | not evidence (n < 30) |
+| baseline · Stocks | 48 | 8 | 15 | 25 | 0.348 | (0.188, 0.551) | -0.062 | too small to judge (n < 100) |

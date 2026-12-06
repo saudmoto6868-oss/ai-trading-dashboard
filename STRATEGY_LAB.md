@@ -1,4 +1,4 @@
-# Strategy lab - real candles (2026-12-05)
+# Strategy lab - real candles (2026-12-06)
 
 Symbols: HL:xyz:GOLD, HL:xyz:SILVER, HL:xyz:CL, HL:xyz:BRENTOIL, HL:xyz:EUR, HL:xyz:JPY, HL:xyz:GBP, HL:xyz:SP500, HL:xyz:XYZ100, BTC-USDT, ETH-USDT, SOL-USDT · timeframes: 1m, 15m, 1h, 4h, 1d · stop 1.5 ATR, target 1.5R, break-even win rate 40% · avg R has no costs; the net column takes 0.1R per trade off (planning estimate) · n < 30 = not evidence.
 
@@ -6,184 +6,185 @@ Symbols: HL:xyz:GOLD, HL:xyz:SILVER, HL:xyz:CL, HL:xyz:BRENTOIL, HL:xyz:EUR, HL:
 
 | rank | key | school | n | win % | avg R | net avg R | random win % | random avg R | edge |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | sma1040 | Trend (hedge fund) | 60 | 56.7 | 0.508 | 0.408 | 43.3 | 0.167 |  |
-| 2 | turtle55 | Trend (hedge fund) | 74 | 52.7 | 0.505 | 0.405 | 47.3 | 0.314 |  |
-| 3 | cp_bump_top | Chart patterns | 161 | 49.7 | 0.274 | 0.174 | 41.6 | 0.077 |  |
-| 4 | wavec | Elliott wave | 181 | 47.5 | 0.261 | 0.161 | 38.1 | 0.005 |  |
-| 5 | cp_diamond_bottom | Chart patterns | 42 | 50.0 | 0.25 | 0.15 | 38.1 | -0.048 |  |
-| 6 | ews_leading_diagonal | Elliott shapes | 63 | 44.4 | 0.21 | 0.11 | 36.5 | -0.033 |  |
-| 7 | cp_tri_desc | Chart patterns | 136 | 47.1 | 0.193 | 0.093 | 47.1 | 0.181 |  |
-| 8 | cp_tl_resist | Chart patterns | 1021 | 44.8 | 0.18 | 0.08 | 41.0 | 0.089 |  |
-| 9 | cp_hs | Chart patterns | 303 | 43.9 | 0.149 | 0.049 | 37.0 | -0.039 |  |
-| 10 | ews_triple_combo | Elliott shapes | 77 | 41.6 | 0.13 | 0.03 | 35.1 | -0.039 |  |
-| 11 | cp_channel_dn | Chart patterns | 369 | 43.4 | 0.118 | 0.018 | 38.2 | -0.012 |  |
-| 12 | harm_vol_abcd | Harmonic: Abcd (vol swings) | 99 | 40.4 | 0.111 | 0.011 | 39.4 | 0.076 |  |
-| 13 | ews_double_three | Elliott shapes | 85 | 42.4 | 0.105 | 0.005 | 35.3 | -0.064 |  |
-| 14 | cp_flag_bear | Chart patterns | 432 | 41.7 | 0.1 | 0.0 | 40.0 | 0.049 |  |
-| 15 | po3 | Time (sessions) | 104 | 42.3 | 0.095 | -0.005 | 46.2 | 0.204 |  |
-| 16 | cp_multi_top | Chart patterns | 418 | 41.6 | 0.088 | -0.012 | 36.8 | -0.033 |  |
-| 17 | cp_bump_bottom | Chart patterns | 200 | 42.0 | 0.075 | -0.025 | 34.5 | -0.049 |  |
-| 18 | ew_r2_d1 | Elliott wave | 574 | 39.7 | 0.074 | -0.026 | 35.5 | -0.039 |  |
-| 19 | rect | Chart patterns (range) | 36 | 41.7 | 0.074 | -0.026 | 33.3 | -0.134 |  |
-| 20 | ew_r3_d1 | Elliott wave | 275 | 39.6 | 0.073 | -0.027 | 38.5 | 0.08 |  |
-| 21 | pa_inside | Price action | 338 | 40.8 | 0.072 | -0.028 | 41.4 | 0.082 |  |
-| 22 | cp_cup_handle | Chart patterns | 75 | 40.0 | 0.071 | -0.029 | 48.0 | 0.223 |  |
-| 23 | ew_r3_v | Elliott wave | 383 | 40.2 | 0.065 | -0.035 | 40.2 | 0.086 |  |
-| 24 | cp_wedge_up | Chart patterns | 378 | 39.2 | 0.064 | -0.036 | 38.6 | 0.041 |  |
-| 25 | cp_diamond_top | Chart patterns | 40 | 42.5 | 0.062 | -0.038 | 27.5 | -0.312 |  |
-| 26 | m2022 | SMC / ICT | 699 | 40.1 | 0.06 | -0.04 | 39.2 | 0.033 |  |
-| 27 | cp_dbl_top | Chart patterns | 82 | 40.2 | 0.058 | -0.042 | 26.8 | -0.269 |  |
-| 28 | cp_pennant_bull | Chart patterns | 257 | 40.5 | 0.057 | -0.043 | 29.2 | -0.224 |  |
-| 29 | abc | Elliott wave | 137 | 39.4 | 0.056 | -0.044 | 29.2 | -0.167 |  |
-| 30 | liqline | Liquidity | 2725 | 40.4 | 0.05 | -0.05 | 38.5 | 0.01 |  |
-| 31 | rsi_div | Momentum / divergence | 1194 | 39.4 | 0.049 | -0.051 | 37.4 | 0.006 |  |
-| 32 | ews_double_combo | Elliott shapes | 230 | 40.0 | 0.048 | -0.052 | 41.3 | 0.077 |  |
-| 33 | ews_contracting | Elliott shapes | 51 | 41.2 | 0.048 | -0.052 | 29.4 | -0.245 |  |
-| 34 | cp_multi_bottom | Chart patterns | 373 | 39.9 | 0.043 | -0.057 | 37.3 | -0.026 |  |
-| 35 | ew3 | Elliott wave | 969 | 41.0 | 0.042 | -0.058 | 43.0 | 0.102 |  |
-| 36 | ews_running_flat | Elliott shapes | 588 | 39.1 | 0.039 | -0.061 | 37.8 | 0.01 |  |
-| 37 | macd_div | Momentum / divergence | 1388 | 39.0 | 0.035 | -0.065 | 37.5 | 0.0 |  |
-| 38 | ote | Fibonacci | 783 | 39.5 | 0.032 | -0.068 | 37.8 | -0.015 |  |
-| 39 | tlbreak | Levels / breakouts | 2241 | 39.5 | 0.03 | -0.07 | 37.3 | -0.021 |  |
-| 40 | ews_zigzag | Elliott shapes | 844 | 38.4 | 0.03 | -0.07 | 37.0 | -0.019 |  |
-| 41 | ews_impulse | Elliott shapes | 181 | 39.2 | 0.03 | -0.07 | 38.1 | 0.001 |  |
-| 42 | dbl | Chart patterns (range) | 695 | 40.0 | 0.027 | -0.073 | 37.8 | -0.02 |  |
-| 43 | breakout | Levels / breakouts | 1095 | 39.5 | 0.025 | -0.075 | 39.9 | 0.035 |  |
-| 44 | fvg | SMC / ICT | 3066 | 38.9 | 0.023 | -0.077 | 39.4 | 0.036 |  |
-| 45 | donch | Trend (hedge fund) | 2682 | 38.9 | 0.022 | -0.078 | 38.0 | -0.01 |  |
-| 46 | harm_abcd | Harmonic: AB=CD | 117 | 38.5 | 0.021 | -0.079 | 40.2 | 0.024 |  |
-| 47 | ma_cross | Trend (MA) | 2790 | 38.7 | 0.019 | -0.081 | 39.5 | 0.036 |  |
-| 48 | fib | Fibonacci | 2328 | 38.7 | 0.019 | -0.081 | 39.1 | 0.022 |  |
-| 49 | ohl_open | Levels / breakouts | 3040 | 39.0 | 0.018 | -0.082 | 39.4 | 0.028 |  |
-| 50 | cisd | SMC / ICT | 1013 | 39.2 | 0.018 | -0.082 | 38.2 | 0.001 |  |
-| 51 | judas | Time (sessions) | 2833 | 39.6 | 0.016 | -0.084 | 39.8 | 0.024 |  |
-| 52 | sess_amd | Time (sessions) | 569 | 39.7 | 0.015 | -0.085 | 40.6 | 0.045 |  |
-| 53 | cp_round_bottom | Chart patterns | 84 | 40.5 | 0.012 | -0.088 | 40.5 | 0.037 |  |
-| 54 | vwap | Trend (MA) | 7400 | 38.6 | 0.009 | -0.091 | 37.8 | -0.01 |  |
-| 55 | ew_r2_d2 | Elliott wave | 338 | 37.0 | 0.008 | -0.092 | 34.6 | -0.06 |  |
-| 56 | ew_r2_v | Elliott wave | 854 | 37.1 | 0.001 | -0.099 | 37.7 | 0.003 |  |
-| 57 | ew_r3_d2 | Elliott wave | 148 | 35.1 | -0.005 | -0.105 | 35.8 | 0.071 |  |
-| 58 | ema_stack | Trend (MA) | 4878 | 38.0 | -0.008 | -0.108 | 38.3 | 0.006 |  |
-| 59 | ob | SMC / ICT | 1556 | 37.4 | -0.008 | -0.108 | 38.6 | 0.021 |  |
-| 60 | breaker | SMC / ICT | 361 | 37.7 | -0.013 | -0.113 | 30.7 | -0.207 |  |
-| 61 | zombie | Liquidity | 901 | 37.7 | -0.02 | -0.12 | 37.3 | -0.018 |  |
-| 62 | smt | Intermarket (SMT) | 1668 | 37.4 | -0.022 | -0.122 | 37.4 | -0.023 |  |
-| 63 | level | Levels / breakouts | 4896 | 37.3 | -0.026 | -0.126 | 39.6 | 0.03 |  |
-| 64 | cp_island_top | Chart patterns | 269 | 38.7 | -0.027 | -0.127 | 42.8 | 0.085 |  |
-| 65 | sweep | Liquidity | 3697 | 36.6 | -0.03 | -0.13 | 38.0 | -0.005 |  |
-| 66 | wyck | Wyckoff | 181 | 36.5 | -0.031 | -0.131 | 35.4 | -0.081 |  |
-| 67 | cp_flag_bull | Chart patterns | 493 | 36.5 | -0.032 | -0.132 | 38.7 | 0.008 |  |
-| 68 | msb_ob | SMC / ICT | 1915 | 36.6 | -0.033 | -0.133 | 37.0 | -0.019 |  |
-| 69 | cp_pennant_bear | Chart patterns | 268 | 35.8 | -0.033 | -0.133 | 34.7 | -0.064 |  |
-| 70 | sc_candles | School call: Candles | 1615 | 36.7 | -0.036 | -0.136 | 39.5 | 0.026 |  |
-| 71 | pa_pin | Price action | 333 | 36.0 | -0.043 | -0.143 | 39.3 | 0.021 |  |
-| 72 | sc_elliott | School call: Elliott | 768 | 36.6 | -0.045 | -0.145 | 39.2 | 0.015 |  |
-| 73 | ohl_break | Levels / breakouts | 916 | 36.8 | -0.046 | -0.146 | 39.2 | 0.025 |  |
-| 74 | cp_tri_asc | Chart patterns | 151 | 36.4 | -0.048 | -0.148 | 38.4 | 0.019 |  |
-| 75 | ew5 | Elliott wave | 238 | 36.1 | -0.054 | -0.154 | 36.1 | -0.024 |  |
-| 76 | cp_ihs | Chart patterns | 342 | 36.5 | -0.06 | -0.16 | 35.4 | -0.068 |  |
-| 77 | cp_tl_support | Chart patterns | 1049 | 35.6 | -0.067 | -0.167 | 40.1 | 0.047 |  |
-| 78 | ews_double_zigzag | Elliott shapes | 127 | 35.4 | -0.068 | -0.168 | 40.2 | 0.023 |  |
-| 79 | unicorn | SMC / ICT | 441 | 36.3 | -0.07 | -0.17 | 38.1 | 0.002 |  |
-| 80 | ews_regular_flat | Elliott shapes | 65 | 36.9 | -0.077 | -0.177 | 32.3 | -0.192 |  |
-| 81 | pa_engulf | Price action | 330 | 36.1 | -0.078 | -0.178 | 40.0 | 0.041 |  |
-| 82 | crt | Liquidity | 967 | 34.3 | -0.083 | -0.183 | 36.2 | -0.046 |  |
-| 83 | pa_star | Price action | 47 | 31.9 | -0.092 | -0.192 | 29.8 | -0.159 |  |
-| 84 | ews_expanded_flat | Elliott shapes | 412 | 33.7 | -0.094 | -0.194 | 35.9 | -0.049 |  |
-| 85 | cp_island_bottom | Chart patterns | 277 | 35.7 | -0.098 | -0.198 | 41.9 | 0.07 |  |
-| 86 | cp_dbl_bottom | Chart patterns | 77 | 32.5 | -0.114 | -0.214 | 33.8 | -0.075 |  |
-| 87 | cp_channel_up | Chart patterns | 342 | 33.9 | -0.133 | -0.233 | 39.8 | 0.037 |  |
-| 88 | orb | Time (sessions) | 189 | 34.4 | -0.14 | -0.24 | 43.4 | 0.091 |  |
-| 89 | sc_gann | School call: Gann | 139 | 31.7 | -0.158 | -0.258 | 39.6 | 0.058 |  |
-| 90 | harm_abcd_tight | Harmonic: AB=CD | 39 | 30.8 | -0.161 | -0.261 | 35.9 | -0.08 |  |
-| 91 | kzs | Time (sessions) | 44 | 31.8 | -0.172 | -0.272 | 34.1 | -0.115 |  |
-| 92 | cp_wedge_dn | Chart patterns | 311 | 28.0 | -0.275 | -0.375 | 44.1 | 0.129 |  |
-| 93 | ews_ending_diagonal | Elliott shapes | 57 | 28.1 | -0.29 | -0.39 | 36.8 | -0.079 |  |
-| 94 | harm_crab_tight | Harmonic: Crab | 1 | 100.0 | 1.5 | 1.4 | 0.0 | -1.0 |  |
-| 95 | harm_gartley_tight | Harmonic: Gartley | 1 | 100.0 | 1.5 | 1.4 | 100.0 | 1.5 |  |
-| 96 | harm_vol_fiveo_tight | Harmonic: Fiveo (vol swings) | 2 | 50.0 | 1.056 | 0.956 | 0.0 | -0.194 |  |
-| 97 | harm_vol_deepcrab | Harmonic: Deepcrab (vol swings) | 5 | 60.0 | 0.746 | 0.646 | 40.0 | 0.246 |  |
-| 98 | harm_vol_fiveo | Harmonic: Fiveo (vol swings) | 6 | 50.0 | 0.584 | 0.484 | 50.0 | 0.519 |  |
-| 99 | harm_cypher_tight | Harmonic: Cypher | 5 | 60.0 | 0.5 | 0.4 | 20.0 | -0.5 |  |
-| 100 | harm_threedrives_tight | Harmonic: Three Drives | 9 | 55.6 | 0.493 | 0.393 | 22.2 | -0.34 |  |
-| 101 | harm_threedrives | Harmonic: Three Drives | 11 | 54.5 | 0.449 | 0.349 | 36.4 | -0.005 |  |
-| 102 | harm_vol_cypher | Harmonic: Cypher (vol swings) | 19 | 57.9 | 0.447 | 0.347 | 31.6 | -0.191 |  |
-| 103 | harm_vol_butterfly | Harmonic: Butterfly (vol swings) | 14 | 42.9 | 0.376 | 0.276 | 28.6 | -0.247 |  |
-| 104 | ews_expanding | Elliott shapes | 23 | 52.2 | 0.304 | 0.204 | 56.5 | 0.413 |  |
-| 105 | harm_cypher | Harmonic: Cypher | 12 | 50.0 | 0.25 | 0.15 | 16.7 | -0.583 |  |
-| 106 | harm_vol_cypher_tight | Harmonic: Cypher (vol swings) | 6 | 50.0 | 0.25 | 0.15 | 50.0 | 0.25 |  |
-| 107 | harm_vol_gartley | Harmonic: Gartley (vol swings) | 8 | 50.0 | 0.25 | 0.15 | 62.5 | 0.562 |  |
-| 108 | harm_butterfly_tight | Harmonic: Butterfly | 2 | 50.0 | 0.25 | 0.15 | 0.0 | -1.0 |  |
-| 109 | harm_vol_butterfly_tight | Harmonic: Butterfly (vol swings) | 2 | 50.0 | 0.25 | 0.15 | 50.0 | 0.25 |  |
-| 110 | harm_gartley | Harmonic: Gartley | 13 | 46.2 | 0.217 | 0.117 | 61.5 | 0.629 |  |
-| 111 | harm_vol_threedrives | Harmonic: Threedrives (vol swings) | 7 | 42.9 | 0.206 | 0.106 | 28.6 | -0.151 |  |
-| 112 | harm_shark | Harmonic: Shark | 16 | 43.8 | 0.147 | 0.047 | 62.5 | 0.616 |  |
-| 113 | harm_vol_abcd_tight | Harmonic: Abcd (vol swings) | 28 | 35.7 | 0.09 | -0.01 | 39.3 | 0.179 |  |
-| 114 | ews_triple_three | Elliott shapes | 5 | 40.0 | 0.0 | -0.1 | 20.0 | -0.268 |  |
-| 115 | ews_triple_zigzag | Elliott shapes | 26 | 38.5 | -0.038 | -0.138 | 42.3 | 0.114 |  |
-| 116 | harm_butterfly | Harmonic: Butterfly | 16 | 31.2 | -0.063 | -0.163 | 18.8 | -0.498 |  |
-| 117 | harm_vol_threedrives_tight | Harmonic: Threedrives (vol swings) | 4 | 25.0 | -0.14 | -0.24 | 0.0 | -0.765 |  |
-| 118 | harm_crab | Harmonic: Crab | 3 | 33.3 | -0.167 | -0.267 | 0.0 | -1.0 |  |
-| 119 | harm_shark_tight | Harmonic: Shark | 9 | 33.3 | -0.167 | -0.267 | 66.7 | 0.667 |  |
-| 120 | harm_vol_crab | Harmonic: Crab (vol swings) | 4 | 25.0 | -0.375 | -0.475 | 50.0 | 0.25 |  |
-| 121 | harm_fiveo_tight | Harmonic: 5-0 | 3 | 0.0 | -0.462 | -0.562 | 33.3 | 0.371 |  |
-| 122 | harm_vol_shark | Harmonic: Shark (vol swings) | 14 | 14.3 | -0.582 | -0.682 | 28.6 | -0.225 |  |
-| 123 | harm_bat | Harmonic: Bat | 6 | 16.7 | -0.583 | -0.683 | 50.0 | 0.25 |  |
-| 124 | harm_vol_bat | Harmonic: Bat (vol swings) | 6 | 16.7 | -0.583 | -0.683 | 50.0 | 0.25 |  |
-| 125 | harm_vol_shark_tight | Harmonic: Shark (vol swings) | 8 | 12.5 | -0.688 | -0.788 | 37.5 | -0.062 |  |
-| 126 | harm_fiveo | Harmonic: 5-0 | 8 | 0.0 | -0.75 | -0.85 | 25.0 | -0.173 |  |
-| 127 | harm_vol_crab_tight | Harmonic: Crab (vol swings) | 1 | 0.0 | -1.0 | -1.1 | 0.0 | -1.0 |  |
-| 128 | harm_vol_altbat | Harmonic: Altbat (vol swings) | 2 | 0.0 | -1.0 | -1.1 | 0.0 | -1.0 |  |
-| 129 | harm_vol_bat_tight | Harmonic: Bat (vol swings) | 2 | 0.0 | -1.0 | -1.1 | 50.0 | 0.25 |  |
-| 130 | harm_bat_tight | Harmonic: Bat | 2 | 0.0 | -1.0 | -1.1 | 50.0 | 0.25 |  |
+| 1 | turtle55 | Trend (hedge fund) | 74 | 52.7 | 0.512 | 0.412 | 47.3 | 0.314 |  |
+| 2 | sma1040 | Trend (hedge fund) | 60 | 56.7 | 0.508 | 0.408 | 43.3 | 0.167 |  |
+| 3 | cp_diamond_bottom | Chart patterns | 38 | 52.6 | 0.316 | 0.216 | 44.7 | 0.118 |  |
+| 4 | wavec | Elliott wave | 168 | 47.0 | 0.265 | 0.165 | 42.9 | 0.141 |  |
+| 5 | ews_double_three | Elliott shapes | 74 | 44.6 | 0.228 | 0.128 | 36.5 | -0.009 |  |
+| 6 | ews_triple_combo | Elliott shapes | 76 | 44.7 | 0.214 | 0.114 | 36.8 | 0.017 |  |
+| 7 | cp_round_bottom | Chart patterns | 81 | 48.1 | 0.213 | 0.113 | 34.6 | -0.1 |  |
+| 8 | wyck | Wyckoff | 167 | 44.3 | 0.191 | 0.091 | 43.1 | 0.164 |  |
+| 9 | cp_tl_resist | Chart patterns | 1023 | 44.7 | 0.189 | 0.089 | 41.2 | 0.09 |  |
+| 10 | cp_channel_dn | Chart patterns | 357 | 45.9 | 0.186 | 0.086 | 41.2 | 0.063 |  |
+| 11 | cp_cup_handle | Chart patterns | 65 | 44.6 | 0.171 | 0.071 | 41.5 | 0.046 |  |
+| 12 | ews_contracting | Elliott shapes | 42 | 42.9 | 0.14 | 0.04 | 47.6 | 0.233 |  |
+| 13 | ews_leading_diagonal | Elliott shapes | 62 | 43.5 | 0.136 | 0.036 | 35.5 | -0.062 |  |
+| 14 | cp_hs | Chart patterns | 319 | 43.6 | 0.121 | 0.021 | 41.7 | 0.078 |  |
+| 15 | cp_bump_top | Chart patterns | 170 | 42.9 | 0.111 | 0.011 | 38.2 | -0.008 |  |
+| 16 | cp_pennant_bull | Chart patterns | 269 | 42.4 | 0.109 | 0.009 | 36.4 | -0.044 |  |
+| 17 | cp_tri_desc | Chart patterns | 139 | 41.7 | 0.097 | -0.003 | 45.3 | 0.157 |  |
+| 18 | sess_amd | Time (sessions) | 567 | 42.7 | 0.091 | -0.009 | 44.6 | 0.129 |  |
+| 19 | harm_abcd | Harmonic: AB=CD | 100 | 40.0 | 0.07 | -0.03 | 35.0 | -0.043 |  |
+| 20 | ews_expanded_flat | Elliott shapes | 386 | 40.2 | 0.064 | -0.036 | 42.7 | 0.138 |  |
+| 21 | po3 | Time (sessions) | 116 | 41.4 | 0.064 | -0.036 | 34.5 | -0.108 |  |
+| 22 | ote | Fibonacci | 799 | 40.3 | 0.056 | -0.044 | 38.8 | 0.013 |  |
+| 23 | ews_running_flat | Elliott shapes | 577 | 39.0 | 0.052 | -0.048 | 36.6 | -0.003 |  |
+| 24 | ew_r2_d1 | Elliott wave | 556 | 38.3 | 0.048 | -0.052 | 36.7 | 0.01 |  |
+| 25 | pa_star | Price action | 42 | 38.1 | 0.043 | -0.057 | 45.2 | 0.185 |  |
+| 26 | abc | Elliott wave | 110 | 38.2 | 0.043 | -0.057 | 40.0 | 0.076 |  |
+| 27 | m2022 | SMC / ICT | 644 | 39.1 | 0.036 | -0.064 | 41.1 | 0.104 |  |
+| 28 | ob | SMC / ICT | 1711 | 39.3 | 0.034 | -0.066 | 40.4 | 0.061 |  |
+| 29 | fvg | SMC / ICT | 3127 | 39.0 | 0.028 | -0.072 | 39.9 | 0.047 |  |
+| 30 | fib | Fibonacci | 2352 | 39.0 | 0.027 | -0.073 | 38.1 | 0.009 |  |
+| 31 | ews_double_combo | Elliott shapes | 220 | 39.1 | 0.027 | -0.073 | 40.0 | 0.031 |  |
+| 32 | judas | Time (sessions) | 2782 | 39.7 | 0.025 | -0.075 | 39.5 | 0.021 |  |
+| 33 | pa_pin | Price action | 292 | 38.7 | 0.025 | -0.075 | 41.4 | 0.092 |  |
+| 34 | msb_ob | SMC / ICT | 1953 | 38.8 | 0.02 | -0.08 | 39.5 | 0.047 |  |
+| 35 | vwap | Trend (MA) | 7392 | 38.8 | 0.017 | -0.083 | 38.9 | 0.023 |  |
+| 36 | ew3 | Elliott wave | 952 | 39.8 | 0.016 | -0.084 | 42.3 | 0.081 |  |
+| 37 | cp_flag_bull | Chart patterns | 522 | 38.1 | 0.015 | -0.085 | 37.9 | 0.005 |  |
+| 38 | harm_vol_abcd | Harmonic: Abcd (vol swings) | 95 | 36.8 | 0.015 | -0.085 | 32.6 | -0.07 |  |
+| 39 | ew_r3_d2 | Elliott wave | 136 | 36.8 | 0.009 | -0.091 | 39.7 | 0.087 |  |
+| 40 | cp_ihs | Chart patterns | 335 | 39.1 | 0.008 | -0.092 | 43.3 | 0.129 |  |
+| 41 | ohl_open | Levels / breakouts | 3093 | 38.4 | 0.005 | -0.095 | 38.5 | 0.012 |  |
+| 42 | cp_island_bottom | Chart patterns | 315 | 40.0 | 0.005 | -0.095 | 41.9 | 0.065 |  |
+| 43 | cp_multi_top | Chart patterns | 425 | 39.1 | 0.005 | -0.095 | 37.6 | -0.011 |  |
+| 44 | pa_inside | Price action | 354 | 39.3 | 0.003 | -0.097 | 40.1 | 0.042 |  |
+| 45 | ema_stack | Trend (MA) | 4960 | 38.3 | 0.002 | -0.098 | 39.1 | 0.029 |  |
+| 46 | donch | Trend (hedge fund) | 2684 | 38.4 | 0.002 | -0.098 | 39.9 | 0.044 |  |
+| 47 | cp_flag_bear | Chart patterns | 432 | 38.2 | 0.001 | -0.099 | 37.5 | -0.036 |  |
+| 48 | breakout | Levels / breakouts | 1034 | 38.9 | 0.001 | -0.099 | 40.6 | 0.052 |  |
+| 49 | cisd | SMC / ICT | 1018 | 38.5 | -0.0 | -0.1 | 38.2 | -0.001 |  |
+| 50 | cp_multi_bottom | Chart patterns | 365 | 38.4 | -0.001 | -0.101 | 40.0 | 0.042 |  |
+| 51 | rsi_div | Momentum / divergence | 1180 | 36.8 | -0.002 | -0.102 | 35.3 | -0.041 |  |
+| 52 | ews_impulse | Elliott shapes | 164 | 36.0 | -0.003 | -0.103 | 42.1 | 0.12 |  |
+| 53 | ew_r3_d1 | Elliott wave | 261 | 36.0 | -0.003 | -0.103 | 37.9 | 0.052 |  |
+| 54 | macd_div | Momentum / divergence | 1375 | 37.1 | -0.01 | -0.11 | 36.1 | -0.032 |  |
+| 55 | cp_wedge_up | Chart patterns | 357 | 36.7 | -0.012 | -0.112 | 37.8 | -0.0 |  |
+| 56 | cp_diamond_top | Chart patterns | 38 | 39.5 | -0.013 | -0.113 | 42.1 | 0.053 |  |
+| 57 | ews_zigzag | Elliott shapes | 792 | 36.0 | -0.014 | -0.114 | 36.7 | -0.011 |  |
+| 58 | liqline | Liquidity | 2657 | 37.7 | -0.016 | -0.116 | 39.1 | 0.027 |  |
+| 59 | dbl | Chart patterns (range) | 637 | 38.0 | -0.017 | -0.117 | 38.0 | -0.006 |  |
+| 60 | tlbreak | Levels / breakouts | 2149 | 37.5 | -0.019 | -0.119 | 39.1 | 0.024 |  |
+| 61 | zombie | Liquidity | 895 | 37.9 | -0.021 | -0.121 | 37.8 | -0.008 |  |
+| 62 | cp_island_top | Chart patterns | 297 | 38.0 | -0.025 | -0.125 | 36.4 | -0.061 |  |
+| 63 | ma_cross | Trend (MA) | 2833 | 37.1 | -0.026 | -0.126 | 40.1 | 0.048 |  |
+| 64 | ew_r2_v | Elliott wave | 842 | 35.3 | -0.028 | -0.128 | 36.6 | -0.004 |  |
+| 65 | ew5 | Elliott wave | 203 | 36.9 | -0.03 | -0.13 | 37.4 | 0.037 |  |
+| 66 | level | Levels / breakouts | 4996 | 37.1 | -0.033 | -0.133 | 40.2 | 0.043 |  |
+| 67 | ew_r2_d2 | Elliott wave | 324 | 34.3 | -0.035 | -0.135 | 38.0 | 0.036 |  |
+| 68 | cp_channel_up | Chart patterns | 353 | 37.1 | -0.036 | -0.136 | 37.4 | 0.002 |  |
+| 69 | sc_elliott | School call: Elliott | 741 | 36.8 | -0.038 | -0.138 | 40.1 | 0.043 |  |
+| 70 | orb | Time (sessions) | 164 | 37.8 | -0.046 | -0.146 | 42.7 | 0.076 |  |
+| 71 | cp_tri_asc | Chart patterns | 144 | 35.4 | -0.049 | -0.149 | 37.5 | 0.016 |  |
+| 72 | sweep | Liquidity | 3608 | 35.6 | -0.055 | -0.155 | 39.9 | 0.048 |  |
+| 73 | ohl_break | Levels / breakouts | 827 | 36.8 | -0.056 | -0.156 | 42.1 | 0.086 |  |
+| 74 | smt | Intermarket (SMT) | 1655 | 35.6 | -0.058 | -0.158 | 37.2 | -0.015 |  |
+| 75 | ew_r3_v | Elliott wave | 351 | 34.8 | -0.061 | -0.161 | 43.0 | 0.153 |  |
+| 76 | unicorn | SMC / ICT | 438 | 35.6 | -0.069 | -0.169 | 40.0 | 0.073 |  |
+| 77 | cp_bump_bottom | Chart patterns | 178 | 36.0 | -0.07 | -0.17 | 43.8 | 0.135 |  |
+| 78 | cp_tl_support | Chart patterns | 1021 | 35.3 | -0.072 | -0.172 | 40.0 | 0.041 |  |
+| 79 | ews_regular_flat | Elliott shapes | 67 | 35.8 | -0.073 | -0.173 | 31.3 | -0.173 |  |
+| 80 | crt | Liquidity | 938 | 34.3 | -0.076 | -0.176 | 40.1 | 0.077 |  |
+| 81 | breaker | SMC / ICT | 397 | 34.5 | -0.089 | -0.189 | 37.5 | -0.016 |  |
+| 82 | pa_engulf | Price action | 280 | 35.7 | -0.09 | -0.19 | 40.4 | 0.041 |  |
+| 83 | cp_dbl_top | Chart patterns | 76 | 34.2 | -0.109 | -0.209 | 35.5 | -0.045 |  |
+| 84 | harm_abcd_tight | Harmonic: AB=CD | 33 | 33.3 | -0.118 | -0.218 | 36.4 | -0.042 |  |
+| 85 | cp_pennant_bear | Chart patterns | 263 | 33.1 | -0.121 | -0.221 | 35.7 | -0.051 |  |
+| 86 | sc_gann | School call: Gann | 115 | 33.0 | -0.128 | -0.228 | 27.8 | -0.218 |  |
+| 87 | sc_candles | School call: Candles | 1595 | 32.5 | -0.134 | -0.234 | 38.4 | 0.024 |  |
+| 88 | kzs | Time (sessions) | 45 | 33.3 | -0.167 | -0.267 | 40.0 | 0.043 |  |
+| 89 | ews_double_zigzag | Elliott shapes | 130 | 30.8 | -0.176 | -0.276 | 39.2 | 0.032 |  |
+| 90 | cp_dbl_bottom | Chart patterns | 76 | 31.6 | -0.186 | -0.286 | 32.9 | -0.141 |  |
+| 91 | cp_wedge_dn | Chart patterns | 291 | 29.2 | -0.243 | -0.343 | 38.8 | 0.001 |  |
+| 92 | ews_ending_diagonal | Elliott shapes | 48 | 29.2 | -0.261 | -0.361 | 45.8 | 0.179 |  |
+| 93 | harm_crab_tight | Harmonic: Crab | 2 | 100.0 | 1.5 | 1.4 | 50.0 | 0.25 |  |
+| 94 | harm_gartley_tight | Harmonic: Gartley | 1 | 100.0 | 1.5 | 1.4 | 100.0 | 1.5 |  |
+| 95 | harm_butterfly_tight | Harmonic: Butterfly | 3 | 100.0 | 1.5 | 1.4 | 66.7 | 0.667 |  |
+| 96 | harm_vol_butterfly_tight | Harmonic: Butterfly (vol swings) | 1 | 100.0 | 1.5 | 1.4 | 100.0 | 1.5 |  |
+| 97 | harm_vol_fiveo_tight | Harmonic: Fiveo (vol swings) | 2 | 50.0 | 1.005 | 0.905 | 50.0 | 1.005 |  |
+| 98 | harm_crab | Harmonic: Crab | 5 | 80.0 | 1.0 | 0.9 | 60.0 | 0.5 |  |
+| 99 | harm_vol_fiveo | Harmonic: Fiveo (vol swings) | 5 | 60.0 | 0.88 | 0.78 | 40.0 | 0.302 |  |
+| 100 | harm_cypher_tight | Harmonic: Cypher | 4 | 75.0 | 0.875 | 0.775 | 50.0 | 0.25 |  |
+| 101 | harm_vol_gartley | Harmonic: Gartley (vol swings) | 7 | 71.4 | 0.786 | 0.686 | 57.1 | 0.429 |  |
+| 102 | harm_bat_tight | Harmonic: Bat | 3 | 66.7 | 0.667 | 0.567 | 33.3 | -0.167 |  |
+| 103 | harm_cypher | Harmonic: Cypher | 11 | 63.6 | 0.591 | 0.491 | 45.5 | 0.136 |  |
+| 104 | ews_expanding | Elliott shapes | 16 | 56.2 | 0.406 | 0.306 | 31.2 | -0.219 |  |
+| 105 | harm_vol_butterfly | Harmonic: Butterfly (vol swings) | 12 | 41.7 | 0.397 | 0.297 | 50.0 | 0.443 |  |
+| 106 | harm_vol_cypher | Harmonic: Cypher (vol swings) | 12 | 50.0 | 0.25 | 0.15 | 50.0 | 0.28 |  |
+| 107 | harm_gartley | Harmonic: Gartley | 10 | 50.0 | 0.25 | 0.15 | 30.0 | -0.25 |  |
+| 108 | harm_butterfly | Harmonic: Butterfly | 14 | 42.9 | 0.249 | 0.149 | 35.7 | -0.069 |  |
+| 109 | harm_vol_shark | Harmonic: Shark (vol swings) | 18 | 44.4 | 0.159 | 0.059 | 44.4 | 0.159 |  |
+| 110 | harm_shark | Harmonic: Shark | 16 | 43.8 | 0.147 | 0.047 | 68.8 | 0.772 |  |
+| 111 | harm_bat | Harmonic: Bat | 7 | 42.9 | 0.071 | -0.029 | 42.9 | 0.071 |  |
+| 112 | harm_vol_threedrives | Harmonic: Threedrives (vol swings) | 14 | 35.7 | -0.04 | -0.14 | 57.1 | 0.496 |  |
+| 113 | rect | Chart patterns (range) | 29 | 37.9 | -0.052 | -0.152 | 48.3 | 0.207 |  |
+| 114 | ews_triple_zigzag | Elliott shapes | 22 | 36.4 | -0.091 | -0.191 | 27.3 | -0.318 |  |
+| 115 | harm_vol_deepcrab | Harmonic: Deepcrab (vol swings) | 6 | 33.3 | -0.167 | -0.267 | 0.0 | -1.0 |  |
+| 116 | harm_vol_abcd_tight | Harmonic: Abcd (vol swings) | 27 | 25.9 | -0.236 | -0.336 | 22.2 | -0.329 |  |
+| 117 | harm_fiveo_tight | Harmonic: 5-0 | 2 | 0.0 | -0.245 | -0.345 | 50.0 | 1.005 |  |
+| 118 | harm_vol_shark_tight | Harmonic: Shark (vol swings) | 10 | 30.0 | -0.25 | -0.35 | 50.0 | 0.25 |  |
+| 119 | harm_shark_tight | Harmonic: Shark | 7 | 28.6 | -0.286 | -0.386 | 71.4 | 0.786 |  |
+| 120 | harm_threedrives | Harmonic: Three Drives | 5 | 20.0 | -0.312 | -0.412 | 80.0 | 1.188 |  |
+| 121 | harm_vol_crab | Harmonic: Crab (vol swings) | 4 | 25.0 | -0.375 | -0.475 | 0.0 | -1.0 |  |
+| 122 | ews_triple_three | Elliott shapes | 4 | 25.0 | -0.375 | -0.475 | 75.0 | 1.164 |  |
+| 123 | harm_vol_bat | Harmonic: Bat (vol swings) | 6 | 16.7 | -0.583 | -0.683 | 33.3 | 0.156 |  |
+| 124 | harm_vol_threedrives_tight | Harmonic: Threedrives (vol swings) | 9 | 11.1 | -0.618 | -0.718 | 44.4 | 0.216 |  |
+| 125 | harm_fiveo | Harmonic: 5-0 | 7 | 0.0 | -0.728 | -0.828 | 14.3 | -0.427 |  |
+| 126 | harm_threedrives_tight | Harmonic: Three Drives | 4 | 0.0 | -0.765 | -0.865 | 75.0 | 1.11 |  |
+| 127 | harm_vol_altbat | Harmonic: Altbat (vol swings) | 2 | 0.0 | -1.0 | -1.1 | 0.0 | -1.0 |  |
+| 128 | harm_vol_altbat_tight | Harmonic: Altbat (vol swings) | 1 | 0.0 | -1.0 | -1.1 | 0.0 | -1.0 |  |
+| 129 | harm_vol_crab_tight | Harmonic: Crab (vol swings) | 1 | 0.0 | -1.0 | -1.1 | 0.0 | -1.0 |  |
+| 130 | harm_vol_cypher_tight | Harmonic: Cypher (vol swings) | 2 | 0.0 | -1.0 | -1.1 | 100.0 | 1.5 |  |
+| 131 | harm_vol_bat_tight | Harmonic: Bat (vol swings) | 2 | 0.0 | -1.0 | -1.1 | 50.0 | 0.25 |  |
 
 ## Stop study: where should the stop sit? (same entries, target fixed at 2.25 ATR, results in ATR, cost 0.15 ATR)
 
 | group | stop | n | target hit % | stopped % | avg ATR | net ATR | mirror avg ATR | t (net vs 0) |
 |---|---|---|---|---|---|---|---|---|
-| all | 1.0 ATR | 78386 | 30.9 | 67.0 | 0.037 | -0.113 | 0.055 | -21.14 |
-| all | 1.5 ATR | 78386 | 38.5 | 57.6 | 0.013 | -0.137 | 0.022 | -21.24 |
-| all | 2.0 ATR | 78386 | 43.9 | 49.9 | -0.005 | -0.155 | 0.009 | -21.01 |
-| all | 2.5 ATR | 78386 | 47.6 | 43.8 | -0.032 | -0.182 | -0.014 | -22.33 |
-| all | 3.0 ATR | 78386 | 50.6 | 38.7 | -0.052 | -0.202 | -0.031 | -22.79 |
-| 1m | 1.0 ATR | 14624 | 32.9 | 66.3 | 0.079 | -0.071 | 0.171 | -5.64 |
-| 1m | 1.5 ATR | 14624 | 40.7 | 58.2 | 0.043 | -0.107 | 0.107 | -7.04 |
-| 1m | 2.0 ATR | 14624 | 45.8 | 52.8 | -0.027 | -0.177 | 0.055 | -10.13 |
-| 1m | 2.5 ATR | 14624 | 50.1 | 47.3 | -0.058 | -0.208 | 0.0 | -10.70 |
-| 1m | 3.0 ATR | 14624 | 53.6 | 42.5 | -0.077 | -0.227 | -0.036 | -10.70 |
-| 15m | 1.0 ATR | 21625 | 31.0 | 67.6 | 0.029 | -0.121 | 0.053 | -11.80 |
-| 15m | 1.5 ATR | 21625 | 38.6 | 59.0 | -0.007 | -0.157 | 0.027 | -12.74 |
-| 15m | 2.0 ATR | 21625 | 44.9 | 51.3 | -0.012 | -0.162 | 0.034 | -11.44 |
-| 15m | 2.5 ATR | 21625 | 48.6 | 46.0 | -0.063 | -0.213 | 0.014 | -13.50 |
-| 15m | 3.0 ATR | 21625 | 52.0 | 41.3 | -0.091 | -0.241 | -0.003 | -14.00 |
-| 1h | 1.0 ATR | 21072 | 31.6 | 65.9 | 0.061 | -0.089 | 0.02 | -8.62 |
-| 1h | 1.5 ATR | 21072 | 39.2 | 56.5 | 0.042 | -0.108 | -0.005 | -8.65 |
-| 1h | 2.0 ATR | 21072 | 44.6 | 49.3 | 0.019 | -0.131 | -0.027 | -9.19 |
-| 1h | 2.5 ATR | 21072 | 48.5 | 43.6 | -0.01 | -0.16 | -0.041 | -10.17 |
-| 1h | 3.0 ATR | 21072 | 51.6 | 39.0 | -0.034 | -0.184 | -0.052 | -10.71 |
-| 4h | 1.0 ATR | 16398 | 28.1 | 69.4 | -0.046 | -0.196 | 0.023 | -17.22 |
-| 4h | 1.5 ATR | 16398 | 36.0 | 58.5 | -0.051 | -0.201 | 0.006 | -14.44 |
-| 4h | 2.0 ATR | 16398 | 40.9 | 49.1 | -0.049 | -0.199 | 0.016 | -12.60 |
-| 4h | 2.5 ATR | 16398 | 44.5 | 41.5 | -0.044 | -0.194 | 0.011 | -11.15 |
-| 4h | 3.0 ATR | 16398 | 46.8 | 34.6 | -0.046 | -0.196 | 0.006 | -10.50 |
-| 1d | 1.0 ATR | 4667 | 31.6 | 62.4 | 0.124 | -0.026 | -0.029 | -1.19 |
-| 1d | 1.5 ATR | 4667 | 36.4 | 50.8 | 0.103 | -0.047 | -0.097 | -1.83 |
-| 1d | 2.0 ATR | 4667 | 40.3 | 39.9 | 0.145 | -0.005 | -0.11 | -0.19 |
-| 1d | 2.5 ATR | 4667 | 42.1 | 31.9 | 0.133 | -0.017 | -0.156 | -0.57 |
-| 1d | 3.0 ATR | 4667 | 43.3 | 26.8 | 0.104 | -0.046 | -0.186 | -1.42 |
+| all | 1.0 ATR | 77777 | 30.7 | 67.2 | 0.03 | -0.12 | 0.051 | -22.40 |
+| all | 1.5 ATR | 77777 | 38.0 | 57.9 | -0.003 | -0.153 | 0.021 | -23.60 |
+| all | 2.0 ATR | 77777 | 43.6 | 50.0 | -0.014 | -0.164 | 0.013 | -22.22 |
+| all | 2.5 ATR | 77777 | 47.3 | 43.8 | -0.04 | -0.19 | -0.008 | -23.26 |
+| all | 3.0 ATR | 77777 | 50.0 | 38.9 | -0.075 | -0.225 | -0.026 | -25.33 |
+| 1m | 1.0 ATR | 14309 | 32.1 | 66.8 | 0.056 | -0.094 | 0.165 | -7.40 |
+| 1m | 1.5 ATR | 14309 | 39.3 | 59.2 | -0.004 | -0.154 | 0.101 | -10.09 |
+| 1m | 2.0 ATR | 14309 | 44.7 | 52.8 | -0.052 | -0.202 | 0.067 | -11.51 |
+| 1m | 2.5 ATR | 14309 | 48.2 | 48.3 | -0.127 | -0.277 | 0.029 | -14.18 |
+| 1m | 3.0 ATR | 14309 | 50.6 | 44.4 | -0.208 | -0.358 | -0.015 | -16.69 |
+| 15m | 1.0 ATR | 21547 | 31.3 | 67.7 | 0.034 | -0.116 | 0.05 | -11.28 |
+| 15m | 1.5 ATR | 21547 | 39.3 | 58.9 | 0.009 | -0.141 | 0.026 | -11.37 |
+| 15m | 2.0 ATR | 21547 | 45.5 | 51.3 | 0.002 | -0.148 | 0.012 | -10.37 |
+| 15m | 2.5 ATR | 21547 | 49.5 | 45.8 | -0.036 | -0.186 | -0.009 | -11.76 |
+| 15m | 3.0 ATR | 21547 | 52.6 | 41.1 | -0.071 | -0.221 | -0.019 | -12.77 |
+| 1h | 1.0 ATR | 21093 | 30.0 | 67.2 | 0.016 | -0.134 | 0.018 | -13.14 |
+| 1h | 1.5 ATR | 21093 | 37.6 | 57.4 | -0.006 | -0.156 | -0.001 | -12.64 |
+| 1h | 2.0 ATR | 21093 | 43.5 | 49.5 | -0.011 | -0.161 | 0.015 | -11.38 |
+| 1h | 2.5 ATR | 21093 | 47.6 | 43.7 | -0.034 | -0.184 | -0.008 | -11.73 |
+| 1h | 3.0 ATR | 21093 | 50.3 | 39.4 | -0.082 | -0.232 | -0.029 | -13.53 |
+| 4h | 1.0 ATR | 16158 | 29.3 | 68.1 | -0.008 | -0.158 | 0.02 | -13.63 |
+| 4h | 1.5 ATR | 16158 | 36.2 | 58.3 | -0.043 | -0.193 | 0.008 | -13.74 |
+| 4h | 2.0 ATR | 16158 | 41.1 | 49.5 | -0.054 | -0.204 | 0.001 | -12.74 |
+| 4h | 2.5 ATR | 16158 | 44.9 | 40.9 | -0.027 | -0.177 | 0.004 | -10.10 |
+| 4h | 3.0 ATR | 16158 | 47.4 | 33.9 | -0.007 | -0.157 | 0.004 | -8.40 |
+| 1d | 1.0 ATR | 4670 | 31.6 | 62.3 | 0.125 | -0.025 | -0.029 | -1.14 |
+| 1d | 1.5 ATR | 4670 | 36.4 | 50.7 | 0.104 | -0.046 | -0.097 | -1.78 |
+| 1d | 2.0 ATR | 4670 | 40.3 | 39.9 | 0.146 | -0.004 | -0.111 | -0.16 |
+| 1d | 2.5 ATR | 4670 | 42.1 | 31.8 | 0.134 | -0.016 | -0.157 | -0.54 |
+| 1d | 3.0 ATR | 4670 | 43.3 | 26.7 | 0.104 | -0.046 | -0.188 | -1.41 |
 
 | group | question | n | value |
 |---|---|---|---|
-| all | stopped at 1.5 ATR, target reached later | 57413 | 31.1 % reached it later (mirror direction 31.7 %); 73.2 % of all trades were stopped |
-| all | MAE of trades that reached the target (ATR) | 48521 | p50 1.0 · p75 2.33 · p90 4.54 |
-| 1m | stopped at 1.5 ATR, target reached later | 11319 | 33.1 % reached it later (mirror direction 34.2 %); 77.4 % of all trades were stopped |
-| 1m | MAE of trades that reached the target (ATR) | 9782 | p50 1.03 · p75 2.51 · p90 4.84 |
-| 15m | stopped at 1.5 ATR, target reached later | 16804 | 35.8 % reached it later (mirror direction 36.4 %); 77.7 % of all trades were stopped |
-| 15m | MAE of trades that reached the target (ATR) | 14506 | p50 1.16 · p75 2.78 · p90 5.62 |
-| 1h | stopped at 1.5 ATR, target reached later | 15570 | 32.8 % reached it later (mirror direction 34.3 %); 73.9 % of all trades were stopped |
-| 1h | MAE of trades that reached the target (ATR) | 13510 | p50 1.02 · p75 2.44 · p90 4.5 |
-| 4h | stopped at 1.5 ATR, target reached later | 11129 | 23.6 % reached it later (mirror direction 23.3 %); 67.9 % of all trades were stopped |
-| 4h | MAE of trades that reached the target (ATR) | 8631 | p50 0.91 · p75 1.82 · p90 3.16 |
+| all | stopped at 1.5 ATR, target reached later | 56971 | 31.3 % reached it later (mirror direction 31.9 %); 73.2 % of all trades were stopped |
+| all | MAE of trades that reached the target (ATR) | 47898 | p50 1.0 · p75 2.33 · p90 4.6 |
+| 1m | stopped at 1.5 ATR, target reached later | 11142 | 32.6 % reached it later (mirror direction 35.0 %); 77.9 % of all trades were stopped |
+| 1m | MAE of trades that reached the target (ATR) | 9386 | p50 1.04 · p75 2.67 · p90 5.74 |
+| 15m | stopped at 1.5 ATR, target reached later | 16699 | 35.9 % reached it later (mirror direction 36.5 %); 77.5 % of all trades were stopped |
+| 15m | MAE of trades that reached the target (ATR) | 14565 | p50 1.16 · p75 2.69 · p90 5.4 |
+| 1h | stopped at 1.5 ATR, target reached later | 15609 | 33.0 % reached it later (mirror direction 34.9 %); 74.0 % of all trades were stopped |
+| 1h | MAE of trades that reached the target (ATR) | 13209 | p50 1.06 · p75 2.41 · p90 4.49 |
+| 4h | stopped at 1.5 ATR, target reached later | 10930 | 24.7 % reached it later (mirror direction 22.6 %); 67.6 % of all trades were stopped |
+| 4h | MAE of trades that reached the target (ATR) | 8646 | p50 0.89 · p75 1.89 · p90 3.22 |
 | 1d | stopped at 1.5 ATR, target reached later | 2591 | 14.2 % reached it later (mirror direction 12.0 %); 55.5 % of all trades were stopped |
 | 1d | MAE of trades that reached the target (ATR) | 2092 | p50 0.59 · p75 1.21 · p90 2.0 |
 
@@ -194,8 +195,8 @@ Reading: a stop that is never reached only helps if the AVERAGE (net ATR) goes u
 
 | hypothesis | n | win % | avg R | net avg R | t vs random | net 1st half (n) | net 2nd half (n) | PASS |
 |---|---|---|---|---|---|---|---|---|
-| H1 sess_amd + loc | 145 | 42.1 | 0.07 | -0.03 | -0.82 | -0.045 (72) | -0.016 (73) |  |
-| H2 ohl_open + Late 20-24 | 240 | 36.7 | -0.052 | -0.152 | -0.39 | -0.238 (120) | -0.066 (120) |  |
+| H1 sess_amd + loc | 157 | 42.0 | 0.078 | -0.022 | -0.60 | -0.053 (78) | 0.008 (79) |  |
+| H2 ohl_open + Late 20-24 | 366 | 38.0 | -0.03 | -0.13 | +0.62 | -0.126 (183) | -0.133 (183) |  |
 
 Gate: n >= 100, t > 3.0, net > 0 overall and in both time halves. Under n = 100 it is not evidence, whatever the numbers say.
 
@@ -204,126 +205,126 @@ Gate: n >= 100, t > 3.0, net > 0 overall and in both time halves. Under n = 100 
 
 | rank | school | n | avg R |
 |---|---|---|---|
-| 1 | Harmonic: Deepcrab (vol swings) | 5 | 0.746 |
-| 2 | Harmonic: Fiveo (vol swings) | 8 | 0.702 |
-| 3 | Harmonic: Three Drives | 20 | 0.469 |
-| 4 | Harmonic: Cypher (vol swings) | 25 | 0.4 |
-| 5 | Harmonic: Butterfly (vol swings) | 16 | 0.36 |
-| 6 | Harmonic: Cypher | 17 | 0.324 |
-| 7 | Harmonic: Gartley | 14 | 0.309 |
-| 8 | Harmonic: Gartley (vol swings) | 8 | 0.25 |
-| 9 | Harmonic: Crab | 4 | 0.25 |
-| 10 | Harmonic: Abcd (vol swings) | 127 | 0.106 |
-| 11 | Harmonic: Threedrives (vol swings) | 11 | 0.08 |
-| 12 | Trend (hedge fund) | 2816 | 0.045 |
-| 13 | Elliott wave | 4097 | 0.042 |
-| 14 | Momentum / divergence | 2582 | 0.041 |
-| 15 | Harmonic: Shark | 25 | 0.034 |
-| 16 | Chart patterns (range) | 731 | 0.029 |
-| 17 | Chart patterns | 7950 | 0.028 |
-| 18 | Fibonacci | 3111 | 0.022 |
-| 19 | Elliott shapes | 2834 | 0.013 |
-| 20 | Time (sessions) | 3739 | 0.008 |
-| 21 | Trend (MA) | 15068 | 0.005 |
-| 22 | SMC / ICT | 9051 | 0.002 |
-| 23 | Levels / breakouts | 12188 | -0.002 |
-| 24 | Liquidity | 8290 | -0.009 |
-| 25 | Price action | 1048 | -0.019 |
-| 26 | Intermarket (SMT) | 1668 | -0.022 |
-| 27 | Harmonic: AB=CD | 156 | -0.024 |
-| 28 | Harmonic: Butterfly | 18 | -0.028 |
-| 29 | Wyckoff | 181 | -0.031 |
-| 30 | School call: Candles | 1615 | -0.036 |
-| 31 | School call: Elliott | 768 | -0.045 |
-| 32 | School call: Gann | 139 | -0.158 |
-| 33 | Harmonic: Crab (vol swings) | 5 | -0.5 |
-| 34 | Harmonic: Shark (vol swings) | 22 | -0.621 |
-| 35 | Harmonic: 5-0 | 11 | -0.671 |
-| 36 | Harmonic: Bat | 8 | -0.687 |
+| 1 | Harmonic: Crab | 7 | 1.143 |
+| 2 | Harmonic: Fiveo (vol swings) | 7 | 0.916 |
+| 3 | Harmonic: Gartley (vol swings) | 7 | 0.786 |
+| 4 | Harmonic: Cypher | 15 | 0.667 |
+| 5 | Harmonic: Butterfly (vol swings) | 13 | 0.482 |
+| 6 | Harmonic: Butterfly | 17 | 0.47 |
+| 7 | Harmonic: Gartley | 11 | 0.364 |
+| 8 | Harmonic: Bat | 10 | 0.25 |
+| 9 | Wyckoff | 167 | 0.191 |
+| 10 | Harmonic: Cypher (vol swings) | 14 | 0.071 |
+| 11 | Fibonacci | 3151 | 0.034 |
+| 12 | Time (sessions) | 3674 | 0.031 |
+| 13 | Trend (hedge fund) | 2818 | 0.026 |
+| 14 | Harmonic: AB=CD | 133 | 0.023 |
+| 15 | Elliott shapes | 2680 | 0.022 |
+| 16 | Chart patterns | 7949 | 0.022 |
+| 17 | SMC / ICT | 9288 | 0.015 |
+| 18 | Harmonic: Shark | 23 | 0.015 |
+| 19 | Harmonic: Shark (vol swings) | 28 | 0.013 |
+| 20 | Elliott wave | 3903 | 0.007 |
+| 21 | Trend (MA) | 15185 | 0.004 |
+| 22 | Momentum / divergence | 2555 | -0.006 |
+| 23 | Price action | 968 | -0.016 |
+| 24 | Chart patterns (range) | 666 | -0.019 |
+| 25 | Levels / breakouts | 12099 | -0.019 |
+| 26 | School call: Elliott | 741 | -0.038 |
+| 27 | Harmonic: Abcd (vol swings) | 122 | -0.041 |
+| 28 | Liquidity | 8098 | -0.041 |
+| 29 | Intermarket (SMT) | 1655 | -0.058 |
+| 30 | School call: Gann | 115 | -0.128 |
+| 31 | School call: Candles | 1595 | -0.134 |
+| 32 | Harmonic: Deepcrab (vol swings) | 6 | -0.167 |
+| 33 | Harmonic: Threedrives (vol swings) | 23 | -0.266 |
+| 34 | Harmonic: Crab (vol swings) | 5 | -0.5 |
+| 35 | Harmonic: Three Drives | 9 | -0.513 |
+| 36 | Harmonic: 5-0 | 9 | -0.621 |
 | 37 | Harmonic: Bat (vol swings) | 8 | -0.687 |
-| 38 | Harmonic: Altbat (vol swings) | 2 | -1.0 |
+| 38 | Harmonic: Altbat (vol swings) | 3 | -1.0 |
 
 ## Best timeframe per detector (n >= 30)
 
 | key | tf | n | win % | avg R | net avg R |
 |---|---|---|---|---|---|
-| abc | 1m | 34 | 50.0 | 0.25 | 0.15 |
-| breaker | 1m | 41 | 48.8 | 0.22 | 0.12 |
-| breakout | 1d | 67 | 52.2 | 0.392 | 0.292 |
-| cisd | 4h | 208 | 42.8 | 0.13 | 0.03 |
-| cp_bump_bottom | 15m | 60 | 48.3 | 0.242 | 0.142 |
-| cp_bump_top | 15m | 57 | 56.1 | 0.432 | 0.332 |
-| cp_channel_dn | 1h | 100 | 52.0 | 0.341 | 0.241 |
-| cp_channel_up | 1h | 95 | 40.0 | 0.007 | -0.093 |
-| cp_flag_bear | 1m | 101 | 50.5 | 0.292 | 0.192 |
-| cp_flag_bull | 1h | 121 | 40.5 | 0.087 | -0.013 |
-| cp_hs | 1h | 83 | 54.2 | 0.417 | 0.317 |
-| cp_ihs | 4h | 62 | 46.8 | 0.225 | 0.125 |
-| cp_island_bottom | 1m | 117 | 39.3 | -0.005 | -0.105 |
-| cp_island_top | 1m | 109 | 41.3 | 0.032 | -0.068 |
-| cp_multi_bottom | 1m | 53 | 47.2 | 0.179 | 0.079 |
-| cp_multi_top | 1h | 130 | 43.8 | 0.134 | 0.034 |
-| cp_pennant_bear | 1m | 38 | 47.4 | 0.211 | 0.111 |
-| cp_pennant_bull | 1m | 55 | 47.3 | 0.189 | 0.089 |
-| cp_tl_resist | 1h | 282 | 48.6 | 0.291 | 0.191 |
-| cp_tl_support | 1m | 175 | 44.6 | 0.116 | 0.016 |
-| cp_tri_asc | 4h | 32 | 43.8 | 0.175 | 0.075 |
-| cp_tri_desc | 15m | 43 | 62.8 | 0.57 | 0.47 |
-| cp_wedge_dn | 1m | 51 | 41.2 | 0.029 | -0.071 |
-| cp_wedge_up | 1m | 69 | 46.4 | 0.159 | 0.059 |
-| crt | 15m | 350 | 38.0 | -0.006 | -0.106 |
+| abc | 15m | 32 | 43.8 | 0.094 | -0.006 |
+| breaker | 1m | 59 | 45.8 | 0.152 | 0.052 |
+| breakout | 1d | 67 | 52.2 | 0.399 | 0.299 |
+| cisd | 1d | 55 | 38.2 | 0.095 | -0.005 |
+| cp_bump_bottom | 15m | 46 | 45.7 | 0.172 | 0.072 |
+| cp_bump_top | 15m | 56 | 50.0 | 0.25 | 0.15 |
+| cp_channel_dn | 15m | 89 | 57.3 | 0.443 | 0.343 |
+| cp_channel_up | 1m | 61 | 47.5 | 0.189 | 0.089 |
+| cp_flag_bear | 1h | 111 | 44.1 | 0.167 | 0.067 |
+| cp_flag_bull | 15m | 144 | 47.9 | 0.23 | 0.13 |
+| cp_hs | 1h | 83 | 49.4 | 0.266 | 0.166 |
+| cp_ihs | 1m | 46 | 52.2 | 0.399 | 0.299 |
+| cp_island_bottom | 1m | 158 | 41.8 | 0.054 | -0.046 |
+| cp_island_top | 1m | 136 | 39.7 | 0.015 | -0.085 |
+| cp_multi_bottom | 4h | 83 | 41.0 | 0.082 | -0.018 |
+| cp_multi_top | 1h | 129 | 44.2 | 0.145 | 0.045 |
+| cp_pennant_bear | 1h | 94 | 36.2 | -0.018 | -0.118 |
+| cp_pennant_bull | 1m | 63 | 57.1 | 0.442 | 0.342 |
+| cp_tl_resist | 1d | 71 | 40.8 | 0.274 | 0.174 |
+| cp_tl_support | 1m | 176 | 47.7 | 0.211 | 0.111 |
+| cp_tri_asc | 1h | 37 | 35.1 | 0.002 | -0.098 |
+| cp_tri_desc | 15m | 39 | 53.8 | 0.404 | 0.304 |
+| cp_wedge_dn | 1m | 35 | 40.0 | 0.0 | -0.1 |
+| cp_wedge_up | 4h | 87 | 41.4 | 0.106 | 0.006 |
+| crt | 15m | 356 | 39.0 | 0.011 | -0.089 |
 | dbl | 1d | 40 | 42.5 | 0.181 | 0.081 |
 | donch | 1d | 164 | 40.9 | 0.191 | 0.091 |
-| ema_stack | 1d | 295 | 39.3 | 0.158 | 0.058 |
-| ew3 | 1h | 240 | 43.3 | 0.109 | 0.009 |
-| ew5 | 1m | 52 | 38.5 | -0.031 | -0.131 |
-| ew_r2_d1 | 1h | 174 | 51.7 | 0.345 | 0.245 |
-| ew_r2_d2 | 1h | 72 | 48.6 | 0.227 | 0.127 |
-| ew_r2_v | 1h | 226 | 43.4 | 0.133 | 0.033 |
-| ew_r3_d1 | 15m | 53 | 52.8 | 0.373 | 0.273 |
-| ew_r3_d2 | 1h | 50 | 34.0 | 0.036 | -0.064 |
-| ew_r3_v | 1m | 59 | 49.2 | 0.235 | 0.135 |
-| ews_double_combo | 1h | 52 | 51.9 | 0.351 | 0.251 |
-| ews_double_zigzag | 15m | 32 | 31.2 | -0.164 | -0.264 |
-| ews_expanded_flat | 4h | 91 | 33.0 | -0.027 | -0.127 |
-| ews_impulse | 4h | 37 | 45.9 | 0.199 | 0.099 |
-| ews_running_flat | 1h | 180 | 41.7 | 0.087 | -0.013 |
-| ews_triple_combo | 4h | 31 | 35.5 | -0.016 | -0.116 |
-| ews_zigzag | 4h | 191 | 41.9 | 0.134 | 0.034 |
-| fib | 4h | 496 | 39.9 | 0.065 | -0.035 |
-| fvg | 1m | 824 | 43.4 | 0.111 | 0.011 |
-| harm_abcd | 4h | 31 | 41.9 | 0.174 | 0.074 |
-| harm_vol_abcd | 1h | 33 | 36.4 | 0.033 | -0.067 |
-| judas | 1h | 673 | 40.4 | 0.066 | -0.034 |
-| level | 1m | 1206 | 41.5 | 0.059 | -0.041 |
-| liqline | 1d | 141 | 44.7 | 0.353 | 0.253 |
-| m2022 | 1d | 89 | 51.7 | 0.456 | 0.356 |
-| ma_cross | 1d | 136 | 45.6 | 0.324 | 0.224 |
+| ema_stack | 1d | 296 | 39.2 | 0.16 | 0.06 |
+| ew3 | 1h | 248 | 44.0 | 0.126 | 0.026 |
+| ew5 | 1h | 45 | 40.0 | 0.074 | -0.026 |
+| ew_r2_d1 | 1h | 173 | 49.7 | 0.296 | 0.196 |
+| ew_r2_d2 | 1h | 72 | 43.1 | 0.117 | 0.017 |
+| ew_r2_v | 1m | 94 | 38.3 | -0.009 | -0.109 |
+| ew_r3_d1 | 15m | 53 | 47.2 | 0.208 | 0.108 |
+| ew_r3_d2 | 1h | 45 | 31.1 | -0.082 | -0.182 |
+| ew_r3_v | 1d | 30 | 40.0 | 0.198 | 0.098 |
+| ews_double_combo | 1h | 51 | 47.1 | 0.298 | 0.198 |
+| ews_double_zigzag | 15m | 38 | 31.6 | -0.153 | -0.253 |
+| ews_expanded_flat | 1h | 101 | 47.5 | 0.215 | 0.115 |
+| ews_impulse | 4h | 35 | 42.9 | 0.133 | 0.033 |
+| ews_running_flat | 15m | 145 | 44.8 | 0.174 | 0.074 |
+| ews_triple_combo | 4h | 30 | 40.0 | 0.065 | -0.035 |
+| ews_zigzag | 4h | 196 | 42.3 | 0.165 | 0.065 |
+| fib | 15m | 676 | 41.6 | 0.066 | -0.034 |
+| fvg | 1m | 941 | 41.2 | 0.054 | -0.046 |
+| harm_abcd | 1h | 32 | 46.9 | 0.172 | 0.072 |
+| harm_vol_abcd | 1h | 30 | 40.0 | 0.065 | -0.035 |
+| judas | 1h | 709 | 39.6 | 0.048 | -0.052 |
+| level | 15m | 1499 | 38.0 | -0.021 | -0.121 |
+| liqline | 1d | 141 | 44.7 | 0.357 | 0.257 |
+| m2022 | 1d | 89 | 51.7 | 0.457 | 0.357 |
+| ma_cross | 1d | 137 | 45.3 | 0.323 | 0.223 |
 | macd_div | 1d | 75 | 44.0 | 0.287 | 0.187 |
-| msb_ob | 1m | 373 | 43.2 | 0.107 | 0.007 |
-| ob | 1m | 268 | 45.1 | 0.16 | 0.06 |
+| msb_ob | 1m | 400 | 49.8 | 0.268 | 0.168 |
+| ob | 1m | 383 | 48.0 | 0.225 | 0.125 |
 | ohl_break | 1d | 58 | 44.8 | 0.259 | 0.159 |
-| ohl_open | 1d | 148 | 37.8 | 0.107 | 0.007 |
-| orb | 15m | 172 | 34.9 | -0.128 | -0.228 |
-| ote | 4h | 157 | 42.7 | 0.135 | 0.035 |
-| pa_engulf | 1m | 44 | 38.6 | -0.034 | -0.134 |
-| pa_inside | 1h | 83 | 49.4 | 0.255 | 0.155 |
-| pa_pin | 1h | 76 | 39.5 | 0.08 | -0.02 |
-| po3 | 1h | 51 | 43.1 | 0.118 | 0.018 |
-| rsi_div | 1m | 210 | 46.2 | 0.166 | 0.066 |
-| sc_candles | 4h | 334 | 38.0 | 0.029 | -0.071 |
-| sc_elliott | 1m | 93 | 39.8 | 0.031 | -0.069 |
-| sc_gann | 1h | 33 | 33.3 | -0.167 | -0.267 |
-| sess_amd | 1m | 118 | 44.1 | 0.102 | 0.002 |
+| ohl_open | 1d | 148 | 37.8 | 0.112 | 0.012 |
+| orb | 15m | 159 | 39.0 | -0.016 | -0.116 |
+| ote | 15m | 229 | 46.3 | 0.173 | 0.073 |
+| pa_engulf | 15m | 69 | 42.0 | 0.071 | -0.029 |
+| pa_inside | 15m | 97 | 48.5 | 0.211 | 0.111 |
+| pa_pin | 15m | 81 | 48.1 | 0.204 | 0.104 |
+| po3 | 15m | 55 | 47.3 | 0.211 | 0.111 |
+| rsi_div | 15m | 317 | 40.1 | 0.031 | -0.069 |
+| sc_candles | 15m | 442 | 36.7 | -0.052 | -0.152 |
+| sc_elliott | 15m | 202 | 41.6 | 0.04 | -0.06 |
+| sc_gann | 15m | 45 | 37.8 | -0.009 | -0.109 |
+| sess_amd | 1m | 87 | 46.0 | 0.149 | 0.049 |
 | sma1040 | 1d | 60 | 56.7 | 0.508 | 0.408 |
-| smt | 1m | 331 | 45.0 | 0.125 | 0.025 |
-| sweep | 1m | 543 | 41.3 | 0.038 | -0.062 |
-| tlbreak | 1d | 157 | 42.7 | 0.153 | 0.053 |
-| turtle55 | 1d | 74 | 52.7 | 0.505 | 0.405 |
-| unicorn | 1m | 66 | 42.4 | 0.061 | -0.039 |
-| vwap | 1h | 2028 | 39.9 | 0.04 | -0.06 |
-| wavec | 1h | 50 | 58.0 | 0.521 | 0.421 |
-| wyck | 4h | 54 | 44.4 | 0.201 | 0.101 |
+| smt | 1h | 408 | 37.3 | 0.012 | -0.088 |
+| sweep | 1m | 454 | 39.9 | 0.006 | -0.094 |
+| tlbreak | 1d | 157 | 42.7 | 0.154 | 0.054 |
+| turtle55 | 1d | 74 | 52.7 | 0.512 | 0.412 |
+| unicorn | 1m | 59 | 47.5 | 0.186 | 0.086 |
+| vwap | 15m | 2006 | 41.2 | 0.062 | -0.038 |
+| wavec | 1h | 53 | 50.9 | 0.396 | 0.296 |
+| wyck | 4h | 48 | 52.1 | 0.396 | 0.296 |
 | zombie | 1d | 43 | 55.8 | 0.496 | 0.396 |
 
 ## Long vs short
@@ -331,288 +332,290 @@ Gate: n >= 100, t > 3.0, net > 0 overall and in both time halves. Under n = 100 
 | key | long n | long avg R | short n | short avg R |
 |---|---|---|---|---|
 | *ALL* | 0 | None | 0 | None |
-| abc | 70 | -0.022 | 67 | 0.137 |
-| breaker | 181 | -0.176 | 180 | 0.151 |
-| breakout | 519 | -0.038 | 576 | 0.083 |
-| cisd | 517 | 0.002 | 496 | 0.034 |
-| cp_bump_bottom | 200 | 0.075 | 0 | None |
-| cp_bump_top | 0 | None | 161 | 0.274 |
-| cp_channel_dn | 0 | None | 369 | 0.118 |
-| cp_channel_up | 342 | -0.133 | 0 | None |
-| cp_cup_handle | 75 | 0.071 | 0 | None |
-| cp_dbl_bottom | 77 | -0.114 | 0 | None |
-| cp_dbl_top | 0 | None | 82 | 0.058 |
-| cp_diamond_bottom | 42 | 0.25 | 0 | None |
-| cp_diamond_top | 0 | None | 40 | 0.062 |
-| cp_flag_bear | 0 | None | 432 | 0.1 |
-| cp_flag_bull | 493 | -0.032 | 0 | None |
-| cp_hs | 0 | None | 303 | 0.149 |
-| cp_ihs | 342 | -0.06 | 0 | None |
-| cp_island_bottom | 277 | -0.098 | 0 | None |
-| cp_island_top | 0 | None | 269 | -0.027 |
-| cp_multi_bottom | 373 | 0.043 | 0 | None |
-| cp_multi_top | 0 | None | 418 | 0.088 |
-| cp_pennant_bear | 0 | None | 268 | -0.033 |
-| cp_pennant_bull | 257 | 0.057 | 0 | None |
-| cp_round_bottom | 84 | 0.012 | 0 | None |
-| cp_tl_resist | 0 | None | 1021 | 0.18 |
-| cp_tl_support | 1049 | -0.067 | 0 | None |
-| cp_tri_asc | 151 | -0.048 | 0 | None |
-| cp_tri_desc | 0 | None | 136 | 0.193 |
-| cp_wedge_dn | 311 | -0.275 | 0 | None |
-| cp_wedge_up | 0 | None | 378 | 0.064 |
-| crt | 483 | -0.195 | 484 | 0.029 |
-| dbl | 329 | 0.043 | 366 | 0.012 |
-| donch | 1210 | -0.102 | 1472 | 0.124 |
-| ema_stack | 2281 | -0.108 | 2597 | 0.081 |
-| ew3 | 468 | -0.122 | 501 | 0.196 |
-| ew5 | 104 | -0.197 | 134 | 0.057 |
-| ew_r2_d1 | 217 | -0.06 | 357 | 0.155 |
-| ew_r2_d2 | 146 | -0.144 | 192 | 0.123 |
-| ew_r2_v | 405 | -0.046 | 449 | 0.043 |
-| ew_r3_d1 | 117 | -0.183 | 158 | 0.262 |
-| ew_r3_d2 | 47 | -0.22 | 101 | 0.096 |
-| ew_r3_v | 178 | -0.059 | 205 | 0.173 |
-| ews_contracting | 32 | -0.032 | 19 | 0.184 |
-| ews_double_combo | 111 | 0.069 | 119 | 0.028 |
-| ews_double_three | 41 | -0.097 | 44 | 0.293 |
-| ews_double_zigzag | 73 | -0.136 | 54 | 0.025 |
-| ews_ending_diagonal | 33 | -0.318 | 24 | -0.251 |
-| ews_expanded_flat | 209 | -0.135 | 203 | -0.051 |
-| ews_expanding | 6 | 0.25 | 17 | 0.324 |
-| ews_impulse | 103 | -0.104 | 78 | 0.206 |
-| ews_leading_diagonal | 31 | 0.45 | 32 | -0.023 |
-| ews_regular_flat | 29 | -0.224 | 36 | 0.042 |
-| ews_running_flat | 299 | -0.1 | 289 | 0.183 |
-| ews_triple_combo | 35 | 0.092 | 42 | 0.161 |
-| ews_triple_three | 1 | 1.5 | 4 | -0.375 |
-| ews_triple_zigzag | 12 | 0.042 | 14 | -0.107 |
-| ews_zigzag | 434 | -0.063 | 410 | 0.127 |
-| fib | 1105 | -0.077 | 1223 | 0.106 |
-| fvg | 1664 | -0.028 | 1402 | 0.083 |
-| harm_abcd | 58 | -0.141 | 59 | 0.179 |
-| harm_abcd_tight | 15 | -0.226 | 24 | -0.119 |
-| harm_bat | 5 | -0.5 | 1 | -1.0 |
-| harm_bat_tight | 1 | -1.0 | 1 | -1.0 |
-| harm_butterfly | 10 | -0.251 | 6 | 0.25 |
-| harm_butterfly_tight | 2 | 0.25 | 0 | None |
-| harm_crab | 3 | -0.167 | 0 | None |
-| harm_crab_tight | 1 | 1.5 | 0 | None |
-| harm_cypher | 4 | -0.375 | 8 | 0.562 |
-| harm_cypher_tight | 1 | -1.0 | 4 | 0.875 |
-| harm_fiveo | 6 | -0.666 | 2 | -1.0 |
-| harm_fiveo_tight | 2 | -0.194 | 1 | -1.0 |
-| harm_gartley | 5 | -0.5 | 8 | 0.665 |
+| abc | 52 | -0.043 | 58 | 0.12 |
+| breaker | 200 | -0.227 | 197 | 0.052 |
+| breakout | 506 | -0.05 | 528 | 0.05 |
+| cisd | 529 | -0.035 | 489 | 0.038 |
+| cp_bump_bottom | 178 | -0.07 | 0 | None |
+| cp_bump_top | 0 | None | 170 | 0.111 |
+| cp_channel_dn | 0 | None | 357 | 0.186 |
+| cp_channel_up | 353 | -0.036 | 0 | None |
+| cp_cup_handle | 65 | 0.171 | 0 | None |
+| cp_dbl_bottom | 76 | -0.186 | 0 | None |
+| cp_dbl_top | 0 | None | 76 | -0.109 |
+| cp_diamond_bottom | 38 | 0.316 | 0 | None |
+| cp_diamond_top | 0 | None | 38 | -0.013 |
+| cp_flag_bear | 0 | None | 432 | 0.001 |
+| cp_flag_bull | 522 | 0.015 | 0 | None |
+| cp_hs | 0 | None | 319 | 0.121 |
+| cp_ihs | 335 | 0.008 | 0 | None |
+| cp_island_bottom | 315 | 0.005 | 0 | None |
+| cp_island_top | 0 | None | 297 | -0.025 |
+| cp_multi_bottom | 365 | -0.001 | 0 | None |
+| cp_multi_top | 0 | None | 425 | 0.005 |
+| cp_pennant_bear | 0 | None | 263 | -0.121 |
+| cp_pennant_bull | 269 | 0.109 | 0 | None |
+| cp_round_bottom | 81 | 0.213 | 0 | None |
+| cp_tl_resist | 0 | None | 1023 | 0.189 |
+| cp_tl_support | 1021 | -0.072 | 0 | None |
+| cp_tri_asc | 144 | -0.049 | 0 | None |
+| cp_tri_desc | 0 | None | 139 | 0.097 |
+| cp_wedge_dn | 291 | -0.243 | 0 | None |
+| cp_wedge_up | 0 | None | 357 | -0.012 |
+| crt | 479 | -0.108 | 459 | -0.043 |
+| dbl | 303 | 0.028 | 334 | -0.058 |
+| donch | 1248 | -0.134 | 1436 | 0.12 |
+| ema_stack | 2408 | -0.069 | 2552 | 0.069 |
+| ew3 | 474 | -0.089 | 478 | 0.12 |
+| ew5 | 86 | -0.175 | 117 | 0.077 |
+| ew_r2_d1 | 212 | -0.079 | 344 | 0.126 |
+| ew_r2_d2 | 139 | -0.23 | 185 | 0.111 |
+| ew_r2_v | 396 | -0.086 | 446 | 0.023 |
+| ew_r3_d1 | 114 | -0.07 | 147 | 0.049 |
+| ew_r3_d2 | 46 | -0.204 | 90 | 0.117 |
+| ew_r3_v | 162 | -0.19 | 189 | 0.05 |
+| ews_contracting | 28 | 0.084 | 14 | 0.25 |
+| ews_double_combo | 103 | 0.097 | 117 | -0.035 |
+| ews_double_three | 34 | 0.051 | 40 | 0.379 |
+| ews_double_zigzag | 67 | -0.344 | 63 | 0.002 |
+| ews_ending_diagonal | 27 | -0.352 | 21 | -0.144 |
+| ews_expanded_flat | 195 | 0.059 | 191 | 0.068 |
+| ews_expanding | 5 | 0.0 | 11 | 0.591 |
+| ews_impulse | 98 | -0.049 | 66 | 0.065 |
+| ews_leading_diagonal | 33 | 0.262 | 29 | -0.008 |
+| ews_regular_flat | 28 | -0.136 | 39 | -0.029 |
+| ews_running_flat | 280 | 0.021 | 297 | 0.081 |
+| ews_triple_combo | 33 | 0.147 | 43 | 0.266 |
+| ews_triple_three | 0 | None | 4 | -0.375 |
+| ews_triple_zigzag | 11 | 0.136 | 11 | -0.318 |
+| ews_zigzag | 415 | -0.013 | 377 | -0.015 |
+| fib | 1139 | -0.035 | 1213 | 0.085 |
+| fvg | 1757 | -0.018 | 1370 | 0.086 |
+| harm_abcd | 48 | 0.024 | 52 | 0.113 |
+| harm_abcd_tight | 13 | -0.107 | 20 | -0.125 |
+| harm_bat | 6 | -0.167 | 1 | 1.5 |
+| harm_bat_tight | 2 | 0.25 | 1 | 1.5 |
+| harm_butterfly | 9 | 0.11 | 5 | 0.5 |
+| harm_butterfly_tight | 2 | 1.5 | 1 | 1.5 |
+| harm_crab | 4 | 0.875 | 1 | 1.5 |
+| harm_crab_tight | 1 | 1.5 | 1 | 1.5 |
+| harm_cypher | 3 | -0.167 | 8 | 0.875 |
+| harm_cypher_tight | 1 | -1.0 | 3 | 1.5 |
+| harm_fiveo | 5 | -0.62 | 2 | -1.0 |
+| harm_fiveo_tight | 1 | 0.511 | 1 | -1.0 |
+| harm_gartley | 5 | -0.5 | 5 | 1.0 |
 | harm_gartley_tight | 0 | None | 1 | 1.5 |
-| harm_shark | 10 | 0.0 | 6 | 0.393 |
-| harm_shark_tight | 5 | -0.5 | 4 | 0.25 |
-| harm_threedrives | 5 | 0.0 | 6 | 0.823 |
-| harm_threedrives_tight | 4 | -0.375 | 5 | 1.188 |
-| harm_vol_abcd | 53 | 0.12 | 46 | 0.101 |
-| harm_vol_abcd_tight | 11 | -0.117 | 17 | 0.223 |
-| harm_vol_altbat | 0 | None | 2 | -1.0 |
+| harm_shark | 11 | 0.364 | 5 | -0.329 |
+| harm_shark_tight | 4 | -0.375 | 3 | -0.167 |
+| harm_threedrives | 4 | -0.375 | 1 | -0.06 |
+| harm_threedrives_tight | 3 | -1.0 | 1 | -0.06 |
+| harm_vol_abcd | 48 | 0.132 | 47 | -0.104 |
+| harm_vol_abcd_tight | 10 | 0.226 | 17 | -0.508 |
+| harm_vol_altbat | 1 | -1.0 | 1 | -1.0 |
+| harm_vol_altbat_tight | 1 | -1.0 | 0 | None |
 | harm_vol_bat | 4 | -1.0 | 2 | 0.25 |
 | harm_vol_bat_tight | 2 | -1.0 | 0 | None |
-| harm_vol_butterfly | 8 | -0.154 | 6 | 1.083 |
-| harm_vol_butterfly_tight | 0 | None | 2 | 0.25 |
-| harm_vol_crab | 4 | -0.375 | 0 | None |
+| harm_vol_butterfly | 7 | -0.033 | 5 | 1.0 |
+| harm_vol_butterfly_tight | 0 | None | 1 | 1.5 |
+| harm_vol_crab | 3 | -1.0 | 1 | 1.5 |
 | harm_vol_crab_tight | 1 | -1.0 | 0 | None |
-| harm_vol_cypher | 7 | 0.071 | 12 | 0.667 |
-| harm_vol_cypher_tight | 1 | -1.0 | 5 | 0.5 |
-| harm_vol_deepcrab | 4 | 0.875 | 1 | 0.23 |
-| harm_vol_fiveo | 3 | 0.501 | 3 | 0.667 |
-| harm_vol_fiveo_tight | 1 | 0.613 | 1 | 1.5 |
-| harm_vol_gartley | 4 | -0.375 | 4 | 0.875 |
-| harm_vol_shark | 9 | -0.444 | 5 | -0.829 |
-| harm_vol_shark_tight | 4 | -0.375 | 4 | -1.0 |
-| harm_vol_threedrives | 3 | -0.167 | 4 | 0.485 |
-| harm_vol_threedrives_tight | 3 | -0.167 | 1 | -0.06 |
-| judas | 1426 | -0.078 | 1407 | 0.111 |
-| kzs | 26 | -0.038 | 18 | -0.365 |
-| level | 3149 | -0.091 | 1747 | 0.091 |
-| liqline | 1266 | -0.054 | 1459 | 0.14 |
-| m2022 | 323 | -0.001 | 376 | 0.113 |
-| ma_cross | 1398 | -0.025 | 1392 | 0.063 |
-| macd_div | 747 | 0.004 | 641 | 0.072 |
-| msb_ob | 1003 | -0.124 | 912 | 0.068 |
-| ob | 721 | -0.137 | 835 | 0.103 |
-| ohl_break | 447 | -0.14 | 469 | 0.044 |
-| ohl_open | 1524 | -0.058 | 1516 | 0.094 |
-| orb | 96 | -0.219 | 93 | -0.059 |
-| ote | 357 | -0.181 | 426 | 0.21 |
-| pa_engulf | 170 | -0.08 | 160 | -0.075 |
-| pa_inside | 159 | -0.093 | 179 | 0.219 |
-| pa_pin | 165 | -0.2 | 168 | 0.111 |
-| pa_star | 23 | -0.614 | 24 | 0.409 |
-| po3 | 60 | -0.032 | 44 | 0.269 |
-| rect | 22 | 0.076 | 14 | 0.071 |
-| rsi_div | 610 | -0.041 | 584 | 0.142 |
-| sc_candles | 841 | -0.112 | 774 | 0.046 |
-| sc_elliott | 379 | -0.142 | 389 | 0.049 |
-| sc_gann | 63 | -0.127 | 76 | -0.183 |
-| sess_amd | 274 | 0.008 | 295 | 0.021 |
+| harm_vol_cypher | 4 | -0.375 | 8 | 0.562 |
+| harm_vol_cypher_tight | 1 | -1.0 | 1 | -1.0 |
+| harm_vol_deepcrab | 3 | -0.167 | 3 | -0.167 |
+| harm_vol_fiveo | 3 | 0.467 | 2 | 1.5 |
+| harm_vol_fiveo_tight | 1 | 0.511 | 1 | 1.5 |
+| harm_vol_gartley | 3 | -0.167 | 4 | 1.5 |
+| harm_vol_shark | 11 | 0.364 | 7 | -0.164 |
+| harm_vol_shark_tight | 5 | 0.0 | 5 | -0.5 |
+| harm_vol_threedrives | 5 | -0.5 | 9 | 0.216 |
+| harm_vol_threedrives_tight | 3 | -1.0 | 6 | -0.427 |
+| judas | 1769 | -0.023 | 1013 | 0.109 |
+| kzs | 21 | -0.167 | 24 | -0.167 |
+| level | 3305 | -0.062 | 1691 | 0.024 |
+| liqline | 1296 | -0.097 | 1361 | 0.062 |
+| m2022 | 292 | -0.032 | 352 | 0.092 |
+| ma_cross | 1448 | -0.046 | 1385 | -0.005 |
+| macd_div | 723 | 0.022 | 652 | -0.046 |
+| msb_ob | 1041 | -0.049 | 912 | 0.098 |
+| ob | 869 | -0.062 | 842 | 0.134 |
+| ohl_break | 411 | -0.041 | 416 | -0.071 |
+| ohl_open | 1529 | -0.034 | 1564 | 0.043 |
+| orb | 81 | -0.088 | 83 | -0.006 |
+| ote | 408 | -0.07 | 391 | 0.186 |
+| pa_engulf | 154 | -0.175 | 126 | 0.014 |
+| pa_inside | 184 | -0.027 | 170 | 0.035 |
+| pa_pin | 171 | -0.054 | 121 | 0.136 |
+| pa_star | 27 | 0.019 | 15 | 0.088 |
+| po3 | 67 | 0.036 | 49 | 0.103 |
+| rect | 16 | -0.062 | 13 | -0.038 |
+| rsi_div | 574 | -0.011 | 606 | 0.006 |
+| sc_candles | 820 | -0.194 | 775 | -0.07 |
+| sc_elliott | 358 | -0.073 | 383 | -0.005 |
+| sc_gann | 42 | -0.116 | 73 | -0.134 |
+| sess_amd | 308 | -0.013 | 259 | 0.216 |
 | sma1040 | 28 | 0.62 | 32 | 0.41 |
-| smt | 829 | -0.147 | 839 | 0.101 |
-| sweep | 2094 | -0.108 | 1603 | 0.071 |
-| tlbreak | 1064 | -0.114 | 1177 | 0.16 |
-| turtle55 | 33 | 0.251 | 41 | 0.71 |
-| unicorn | 226 | -0.199 | 215 | 0.065 |
-| vwap | 3607 | -0.08 | 3793 | 0.093 |
-| wavec | 90 | 0.151 | 91 | 0.369 |
-| wyck | 101 | -0.048 | 80 | -0.011 |
-| zombie | 462 | -0.03 | 439 | -0.009 |
+| smt | 844 | -0.094 | 811 | -0.022 |
+| sweep | 2027 | -0.108 | 1581 | 0.013 |
+| tlbreak | 1059 | -0.126 | 1090 | 0.085 |
+| turtle55 | 33 | 0.251 | 41 | 0.722 |
+| unicorn | 213 | -0.258 | 225 | 0.111 |
+| vwap | 3635 | -0.05 | 3757 | 0.082 |
+| wavec | 83 | 0.132 | 85 | 0.394 |
+| wyck | 97 | 0.156 | 70 | 0.239 |
+| zombie | 455 | -0.068 | 440 | 0.027 |
 
 ## Trend filter: signal WITH vs AGAINST the 100-bar trend (time-series momentum)
 
 | key | with n | with win % | with avg R | against n | against win % | against avg R |
 |---|---|---|---|---|---|---|
-| *ALL* | 44274 | 38.1 | 0.0 | 33788 | 38.9 | 0.018 |
-| abc | 38 | 44.7 | 0.211 | 99 | 37.4 | -0.003 |
-| breaker | 176 | 37.5 | -0.013 | 185 | 37.8 | -0.012 |
-| breakout | 738 | 40.1 | 0.043 | 355 | 38.3 | -0.013 |
-| cisd | 369 | 40.1 | 0.036 | 641 | 38.8 | 0.012 |
-| cp_bump_bottom | 49 | 42.9 | 0.087 | 149 | 41.6 | 0.068 |
-| cp_bump_top | 57 | 47.4 | 0.236 | 102 | 51.0 | 0.295 |
-| cp_channel_dn | 236 | 41.9 | 0.086 | 131 | 45.8 | 0.172 |
-| cp_channel_up | 194 | 33.5 | -0.154 | 146 | 34.9 | -0.093 |
-| cp_cup_handle | 66 | 39.4 | 0.047 | 9 | 44.4 | 0.251 |
-| cp_dbl_bottom | 43 | 25.6 | -0.302 | 34 | 41.2 | 0.123 |
-| cp_dbl_top | 53 | 37.7 | -0.003 | 29 | 44.8 | 0.17 |
-| cp_diamond_bottom | 27 | 55.6 | 0.389 | 15 | 40.0 | 0.0 |
-| cp_diamond_top | 27 | 44.4 | 0.111 | 13 | 38.5 | -0.038 |
-| cp_flag_bear | 300 | 39.3 | 0.054 | 131 | 46.6 | 0.194 |
-| cp_flag_bull | 297 | 37.0 | -0.021 | 193 | 35.8 | -0.047 |
-| cp_hs | 152 | 45.4 | 0.209 | 149 | 42.3 | 0.086 |
-| cp_ihs | 156 | 39.1 | 0.013 | 183 | 33.3 | -0.148 |
-| cp_island_bottom | 141 | 31.9 | -0.199 | 130 | 40.0 | 0.015 |
-| cp_island_top | 129 | 34.1 | -0.137 | 138 | 43.5 | 0.091 |
-| cp_multi_bottom | 195 | 38.5 | 0.019 | 177 | 41.2 | 0.061 |
-| cp_multi_top | 236 | 40.7 | 0.068 | 180 | 42.8 | 0.112 |
-| cp_pennant_bear | 187 | 34.8 | -0.064 | 80 | 37.5 | 0.018 |
-| cp_pennant_bull | 160 | 37.5 | -0.04 | 96 | 44.8 | 0.205 |
-| cp_round_bottom | 78 | 38.5 | -0.038 | 6 | 66.7 | 0.667 |
-| cp_tl_resist | 543 | 44.6 | 0.196 | 474 | 44.9 | 0.161 |
-| cp_tl_support | 484 | 33.1 | -0.125 | 565 | 37.7 | -0.017 |
-| cp_tri_asc | 78 | 39.7 | 0.012 | 72 | 33.3 | -0.099 |
-| cp_tri_desc | 85 | 42.4 | 0.085 | 51 | 54.9 | 0.373 |
-| cp_wedge_dn | 110 | 28.2 | -0.253 | 201 | 27.9 | -0.287 |
-| cp_wedge_up | 153 | 39.9 | 0.109 | 225 | 38.7 | 0.033 |
-| crt | 356 | 33.4 | -0.098 | 607 | 34.9 | -0.072 |
-| dbl | 434 | 38.7 | -0.012 | 260 | 42.3 | 0.095 |
-| donch | 2319 | 39.1 | 0.026 | 355 | 37.5 | -0.019 |
-| ema_stack | 3948 | 37.2 | -0.024 | 904 | 41.3 | 0.063 |
-| ew3 | 568 | 41.9 | 0.074 | 396 | 39.6 | -0.003 |
-| ew5 | 189 | 37.0 | -0.028 | 49 | 32.7 | -0.154 |
-| ew_r2_d1 | 354 | 39.5 | 0.054 | 220 | 40.0 | 0.105 |
-| ew_r2_d2 | 188 | 37.2 | -0.004 | 150 | 36.7 | 0.022 |
-| ew_r2_v | 532 | 38.2 | 0.005 | 318 | 35.5 | -0.001 |
-| ew_r3_d1 | 237 | 41.4 | 0.109 | 38 | 28.9 | -0.151 |
-| ew_r3_d2 | 131 | 35.1 | 0.003 | 17 | 35.3 | -0.06 |
-| ew_r3_v | 336 | 41.1 | 0.09 | 47 | 34.0 | -0.111 |
-| ews_contracting | 19 | 52.6 | 0.316 | 32 | 34.4 | -0.11 |
-| ews_double_combo | 59 | 42.4 | 0.131 | 171 | 39.2 | 0.019 |
-| ews_double_three | 33 | 42.4 | 0.087 | 51 | 43.1 | 0.138 |
-| ews_double_zigzag | 17 | 47.1 | 0.176 | 110 | 33.6 | -0.106 |
-| ews_ending_diagonal | 2 | 50.0 | 0.25 | 55 | 27.3 | -0.309 |
-| ews_expanded_flat | 187 | 32.1 | -0.159 | 222 | 35.1 | -0.037 |
-| ews_expanding | 6 | 33.3 | -0.167 | 17 | 58.8 | 0.471 |
-| ews_impulse | 15 | 26.7 | -0.333 | 166 | 40.4 | 0.062 |
-| ews_leading_diagonal | 24 | 41.7 | 0.244 | 39 | 46.2 | 0.189 |
-| ews_regular_flat | 34 | 29.4 | -0.265 | 31 | 45.2 | 0.129 |
-| ews_running_flat | 384 | 39.1 | 0.034 | 202 | 39.6 | 0.059 |
-| ews_triple_combo | 15 | 53.3 | 0.363 | 62 | 38.7 | 0.073 |
-| ews_triple_three | 0 | None | None | 5 | 40.0 | 0.0 |
-| ews_triple_zigzag | 4 | 0.0 | -1.0 | 22 | 45.5 | 0.136 |
-| ews_zigzag | 315 | 37.1 | 0.003 | 528 | 39.2 | 0.047 |
-| fib | 1151 | 39.4 | 0.034 | 1170 | 38.2 | 0.007 |
-| fvg | 1772 | 38.4 | 0.02 | 1272 | 39.3 | 0.021 |
-| harm_abcd | 43 | 39.5 | 0.037 | 74 | 37.8 | 0.011 |
-| harm_abcd_tight | 13 | 23.1 | -0.336 | 26 | 34.6 | -0.073 |
-| harm_bat | 2 | 0.0 | -1.0 | 4 | 25.0 | -0.375 |
-| harm_bat_tight | 1 | 0.0 | -1.0 | 1 | 0.0 | -1.0 |
-| harm_butterfly | 5 | 60.0 | 0.5 | 11 | 18.2 | -0.319 |
-| harm_butterfly_tight | 1 | 100.0 | 1.5 | 1 | 0.0 | -1.0 |
-| harm_crab | 0 | None | None | 3 | 33.3 | -0.167 |
-| harm_crab_tight | 0 | None | None | 1 | 100.0 | 1.5 |
-| harm_cypher | 6 | 16.7 | -0.583 | 6 | 83.3 | 1.083 |
-| harm_cypher_tight | 3 | 33.3 | -0.167 | 2 | 100.0 | 1.5 |
-| harm_fiveo | 4 | 0.0 | -0.597 | 4 | 0.0 | -0.902 |
-| harm_fiveo_tight | 2 | 0.0 | -0.194 | 1 | 0.0 | -1.0 |
-| harm_gartley | 8 | 50.0 | 0.352 | 5 | 40.0 | 0.0 |
+| *ALL* | 44217 | 37.5 | -0.014 | 33147 | 38.6 | 0.014 |
+| abc | 36 | 38.9 | 0.088 | 74 | 37.8 | 0.021 |
+| breaker | 206 | 33.0 | -0.118 | 191 | 36.1 | -0.056 |
+| breakout | 705 | 38.7 | 0.0 | 327 | 39.4 | 0.01 |
+| cisd | 375 | 36.0 | -0.069 | 638 | 40.1 | 0.044 |
+| cp_bump_bottom | 54 | 33.3 | -0.141 | 120 | 38.3 | -0.007 |
+| cp_bump_top | 58 | 43.1 | 0.137 | 112 | 42.9 | 0.098 |
+| cp_channel_dn | 226 | 43.8 | 0.138 | 131 | 49.6 | 0.267 |
+| cp_channel_up | 198 | 37.4 | -0.055 | 155 | 36.8 | -0.013 |
+| cp_cup_handle | 53 | 41.5 | 0.1 | 12 | 58.3 | 0.487 |
+| cp_dbl_bottom | 47 | 29.8 | -0.244 | 29 | 34.5 | -0.092 |
+| cp_dbl_top | 48 | 29.2 | -0.214 | 28 | 42.9 | 0.071 |
+| cp_diamond_bottom | 27 | 55.6 | 0.389 | 11 | 45.5 | 0.136 |
+| cp_diamond_top | 24 | 50.0 | 0.25 | 14 | 21.4 | -0.464 |
+| cp_flag_bear | 282 | 34.4 | -0.079 | 148 | 45.3 | 0.151 |
+| cp_flag_bull | 322 | 39.4 | 0.042 | 192 | 37.0 | -0.002 |
+| cp_hs | 159 | 41.5 | 0.096 | 158 | 45.6 | 0.146 |
+| cp_ihs | 158 | 40.5 | 0.021 | 174 | 37.4 | -0.015 |
+| cp_island_bottom | 166 | 36.7 | -0.081 | 136 | 45.6 | 0.151 |
+| cp_island_top | 141 | 34.8 | -0.111 | 147 | 39.5 | 0.016 |
+| cp_multi_bottom | 192 | 35.9 | -0.051 | 173 | 41.0 | 0.056 |
+| cp_multi_top | 242 | 40.9 | 0.058 | 179 | 37.4 | -0.045 |
+| cp_pennant_bear | 185 | 31.9 | -0.15 | 76 | 36.8 | -0.026 |
+| cp_pennant_bull | 178 | 41.6 | 0.091 | 90 | 44.4 | 0.156 |
+| cp_round_bottom | 74 | 45.9 | 0.149 | 7 | 71.4 | 0.897 |
+| cp_tl_resist | 537 | 42.6 | 0.174 | 481 | 46.6 | 0.196 |
+| cp_tl_support | 473 | 35.3 | -0.085 | 546 | 35.0 | -0.067 |
+| cp_tri_asc | 77 | 36.4 | -0.044 | 65 | 33.8 | -0.064 |
+| cp_tri_desc | 81 | 40.7 | 0.082 | 57 | 43.9 | 0.136 |
+| cp_wedge_dn | 105 | 26.7 | -0.314 | 185 | 30.3 | -0.212 |
+| cp_wedge_up | 145 | 36.6 | -0.001 | 211 | 36.5 | -0.027 |
+| crt | 347 | 34.0 | -0.094 | 589 | 34.6 | -0.062 |
+| dbl | 398 | 36.4 | -0.059 | 239 | 40.6 | 0.052 |
+| donch | 2337 | 37.9 | -0.009 | 338 | 42.3 | 0.088 |
+| ema_stack | 4048 | 37.4 | -0.018 | 883 | 42.9 | 0.102 |
+| ew3 | 577 | 41.4 | 0.058 | 367 | 37.6 | -0.042 |
+| ew5 | 163 | 37.4 | -0.013 | 40 | 35.0 | -0.098 |
+| ew_r2_d1 | 336 | 38.1 | 0.016 | 220 | 38.6 | 0.096 |
+| ew_r2_d2 | 174 | 33.9 | -0.062 | 150 | 34.7 | -0.003 |
+| ew_r2_v | 531 | 36.3 | -0.023 | 309 | 33.3 | -0.038 |
+| ew_r3_d1 | 217 | 36.4 | -0.002 | 44 | 34.1 | -0.01 |
+| ew_r3_d2 | 119 | 37.0 | 0.019 | 17 | 35.3 | -0.06 |
+| ew_r3_v | 305 | 34.8 | -0.061 | 46 | 34.8 | -0.062 |
+| ews_contracting | 14 | 35.7 | -0.107 | 28 | 46.4 | 0.263 |
+| ews_double_combo | 58 | 44.8 | 0.164 | 161 | 36.6 | -0.032 |
+| ews_double_three | 29 | 48.3 | 0.235 | 43 | 44.2 | 0.281 |
+| ews_double_zigzag | 19 | 42.1 | 0.138 | 111 | 28.8 | -0.23 |
+| ews_ending_diagonal | 0 | None | None | 48 | 29.2 | -0.261 |
+| ews_expanded_flat | 170 | 40.6 | 0.046 | 215 | 40.0 | 0.082 |
+| ews_expanding | 4 | 50.0 | 0.25 | 12 | 58.3 | 0.458 |
+| ews_impulse | 14 | 21.4 | -0.464 | 150 | 37.3 | 0.04 |
+| ews_leading_diagonal | 27 | 37.0 | -0.027 | 35 | 48.6 | 0.261 |
+| ews_regular_flat | 35 | 28.6 | -0.286 | 30 | 43.3 | 0.136 |
+| ews_running_flat | 363 | 37.7 | 0.026 | 212 | 41.0 | 0.094 |
+| ews_triple_combo | 15 | 73.3 | 0.863 | 61 | 37.7 | 0.055 |
+| ews_triple_three | 0 | None | None | 4 | 25.0 | -0.375 |
+| ews_triple_zigzag | 3 | 0.0 | -1.0 | 19 | 42.1 | 0.053 |
+| ews_zigzag | 292 | 36.0 | -0.024 | 497 | 36.0 | -0.008 |
+| fib | 1170 | 38.7 | 0.029 | 1173 | 39.0 | 0.02 |
+| fvg | 1800 | 37.4 | -0.003 | 1285 | 41.4 | 0.079 |
+| harm_abcd | 42 | 47.6 | 0.213 | 58 | 34.5 | -0.033 |
+| harm_abcd_tight | 13 | 23.1 | -0.423 | 20 | 40.0 | 0.08 |
+| harm_bat | 2 | 0.0 | -1.0 | 5 | 60.0 | 0.5 |
+| harm_bat_tight | 1 | 0.0 | -1.0 | 2 | 100.0 | 1.5 |
+| harm_butterfly | 5 | 40.0 | 0.0 | 9 | 44.4 | 0.388 |
+| harm_butterfly_tight | 1 | 100.0 | 1.5 | 2 | 100.0 | 1.5 |
+| harm_crab | 0 | None | None | 5 | 80.0 | 1.0 |
+| harm_crab_tight | 0 | None | None | 2 | 100.0 | 1.5 |
+| harm_cypher | 3 | 33.3 | -0.167 | 8 | 75.0 | 0.875 |
+| harm_cypher_tight | 1 | 0.0 | -1.0 | 3 | 100.0 | 1.5 |
+| harm_fiveo | 4 | 0.0 | -0.622 | 3 | 0.0 | -0.87 |
+| harm_fiveo_tight | 2 | 0.0 | -0.245 | 0 | None | None |
+| harm_gartley | 4 | 75.0 | 0.875 | 6 | 33.3 | -0.167 |
 | harm_gartley_tight | 0 | None | None | 1 | 100.0 | 1.5 |
-| harm_shark | 6 | 33.3 | -0.024 | 10 | 50.0 | 0.25 |
-| harm_shark_tight | 4 | 25.0 | -0.375 | 5 | 40.0 | 0.0 |
-| harm_threedrives | 3 | 33.3 | 0.147 | 8 | 62.5 | 0.562 |
-| harm_threedrives_tight | 3 | 33.3 | 0.147 | 6 | 66.7 | 0.667 |
-| harm_vol_abcd | 31 | 45.2 | 0.261 | 68 | 38.2 | 0.042 |
-| harm_vol_abcd_tight | 7 | 14.3 | -0.295 | 21 | 42.9 | 0.218 |
+| harm_shark | 7 | 28.6 | -0.164 | 9 | 55.6 | 0.389 |
+| harm_shark_tight | 4 | 25.0 | -0.375 | 3 | 33.3 | -0.167 |
+| harm_threedrives | 3 | 0.0 | -0.687 | 2 | 50.0 | 0.25 |
+| harm_threedrives_tight | 3 | 0.0 | -0.687 | 1 | 0.0 | -1.0 |
+| harm_vol_abcd | 32 | 46.9 | 0.201 | 63 | 31.7 | -0.079 |
+| harm_vol_abcd_tight | 7 | 42.9 | 0.071 | 20 | 20.0 | -0.344 |
 | harm_vol_altbat | 0 | None | None | 2 | 0.0 | -1.0 |
+| harm_vol_altbat_tight | 0 | None | None | 1 | 0.0 | -1.0 |
 | harm_vol_bat | 3 | 0.0 | -1.0 | 3 | 33.3 | -0.167 |
 | harm_vol_bat_tight | 1 | 0.0 | -1.0 | 1 | 0.0 | -1.0 |
-| harm_vol_butterfly | 3 | 66.7 | 0.667 | 11 | 36.4 | 0.297 |
-| harm_vol_butterfly_tight | 1 | 100.0 | 1.5 | 1 | 0.0 | -1.0 |
+| harm_vol_butterfly | 2 | 50.0 | 0.25 | 10 | 40.0 | 0.427 |
+| harm_vol_butterfly_tight | 0 | None | None | 1 | 100.0 | 1.5 |
 | harm_vol_crab | 0 | None | None | 4 | 25.0 | -0.375 |
 | harm_vol_crab_tight | 0 | None | None | 1 | 0.0 | -1.0 |
-| harm_vol_cypher | 8 | 37.5 | -0.062 | 11 | 72.7 | 0.818 |
-| harm_vol_cypher_tight | 3 | 33.3 | -0.167 | 3 | 66.7 | 0.667 |
-| harm_vol_deepcrab | 0 | None | None | 5 | 60.0 | 0.746 |
-| harm_vol_fiveo | 5 | 60.0 | 0.823 | 1 | 0.0 | -0.609 |
-| harm_vol_fiveo_tight | 2 | 50.0 | 1.056 | 0 | None | None |
-| harm_vol_gartley | 6 | 33.3 | -0.167 | 2 | 100.0 | 1.5 |
-| harm_vol_shark | 3 | 0.0 | -0.715 | 11 | 18.2 | -0.545 |
-| harm_vol_shark_tight | 2 | 0.0 | -1.0 | 6 | 16.7 | -0.583 |
-| harm_vol_threedrives | 3 | 33.3 | 0.147 | 4 | 50.0 | 0.25 |
-| harm_vol_threedrives_tight | 3 | 33.3 | 0.147 | 1 | 0.0 | -1.0 |
-| judas | 1777 | 39.9 | 0.023 | 1043 | 39.0 | 0.005 |
-| kzs | 7 | 28.6 | -0.286 | 37 | 32.4 | -0.151 |
-| level | 2334 | 36.2 | -0.058 | 2518 | 38.4 | 0.004 |
-| liqline | 1523 | 41.0 | 0.063 | 1191 | 39.5 | 0.029 |
-| m2022 | 408 | 39.5 | 0.035 | 288 | 41.0 | 0.098 |
-| ma_cross | 1636 | 37.7 | -0.006 | 1136 | 40.2 | 0.058 |
-| macd_div | 249 | 36.5 | -0.021 | 1135 | 39.6 | 0.047 |
-| msb_ob | 927 | 36.0 | -0.046 | 976 | 37.1 | -0.021 |
-| ob | 854 | 35.8 | -0.044 | 695 | 39.1 | 0.032 |
-| ohl_break | 526 | 37.8 | -0.012 | 386 | 35.2 | -0.094 |
-| ohl_open | 1644 | 38.4 | -0.004 | 1388 | 39.8 | 0.047 |
-| orb | 113 | 31.0 | -0.226 | 76 | 39.5 | -0.013 |
-| ote | 356 | 39.3 | 0.025 | 425 | 39.5 | 0.036 |
-| pa_engulf | 152 | 34.9 | -0.11 | 178 | 37.1 | -0.05 |
-| pa_inside | 204 | 41.2 | 0.098 | 134 | 40.3 | 0.032 |
-| pa_pin | 142 | 38.7 | 0.05 | 190 | 33.7 | -0.121 |
-| pa_star | 14 | 28.6 | -0.188 | 33 | 33.3 | -0.051 |
-| po3 | 52 | 44.2 | 0.145 | 51 | 41.2 | 0.067 |
-| rect | 26 | 38.5 | 0.007 | 10 | 50.0 | 0.25 |
-| rsi_div | 284 | 41.2 | 0.119 | 904 | 38.7 | 0.025 |
-| sc_candles | 645 | 35.7 | -0.057 | 962 | 37.4 | -0.022 |
-| sc_elliott | 279 | 30.5 | -0.175 | 487 | 39.8 | 0.023 |
-| sc_gann | 74 | 35.1 | -0.057 | 63 | 27.0 | -0.29 |
-| sess_amd | 248 | 43.1 | 0.097 | 319 | 37.0 | -0.05 |
+| harm_vol_cypher | 6 | 50.0 | 0.25 | 6 | 50.0 | 0.25 |
+| harm_vol_cypher_tight | 1 | 0.0 | -1.0 | 1 | 0.0 | -1.0 |
+| harm_vol_deepcrab | 0 | None | None | 6 | 33.3 | -0.167 |
+| harm_vol_fiveo | 4 | 75.0 | 1.253 | 1 | 0.0 | -0.609 |
+| harm_vol_fiveo_tight | 2 | 50.0 | 1.005 | 0 | None | None |
+| harm_vol_gartley | 4 | 50.0 | 0.25 | 3 | 100.0 | 1.5 |
+| harm_vol_shark | 3 | 33.3 | 0.118 | 15 | 46.7 | 0.167 |
+| harm_vol_shark_tight | 1 | 0.0 | -1.0 | 9 | 33.3 | -0.167 |
+| harm_vol_threedrives | 3 | 0.0 | -0.687 | 11 | 45.5 | 0.136 |
+| harm_vol_threedrives_tight | 3 | 0.0 | -0.687 | 6 | 16.7 | -0.583 |
+| judas | 1828 | 37.9 | -0.022 | 939 | 42.9 | 0.11 |
+| kzs | 12 | 41.7 | 0.042 | 33 | 30.3 | -0.242 |
+| level | 2491 | 36.3 | -0.053 | 2457 | 38.0 | -0.009 |
+| liqline | 1484 | 38.4 | 0.004 | 1153 | 37.0 | -0.033 |
+| m2022 | 382 | 37.7 | 0.003 | 262 | 41.2 | 0.084 |
+| ma_cross | 1684 | 36.5 | -0.039 | 1127 | 38.2 | -0.001 |
+| macd_div | 257 | 34.6 | -0.056 | 1114 | 37.7 | 0.001 |
+| msb_ob | 968 | 37.5 | -0.015 | 961 | 39.0 | 0.027 |
+| ob | 941 | 36.5 | -0.038 | 755 | 41.9 | 0.101 |
+| ohl_break | 472 | 37.3 | -0.051 | 345 | 36.8 | -0.042 |
+| ohl_open | 1649 | 38.5 | 0.006 | 1435 | 38.5 | 0.007 |
+| orb | 99 | 33.3 | -0.167 | 64 | 45.3 | 0.155 |
+| ote | 352 | 41.5 | 0.086 | 444 | 39.0 | 0.021 |
+| pa_engulf | 126 | 34.1 | -0.144 | 154 | 37.0 | -0.045 |
+| pa_inside | 227 | 40.5 | 0.026 | 127 | 37.0 | -0.039 |
+| pa_pin | 134 | 46.3 | 0.187 | 158 | 32.3 | -0.112 |
+| pa_star | 16 | 50.0 | 0.25 | 26 | 30.8 | -0.084 |
+| po3 | 51 | 45.1 | 0.157 | 64 | 37.5 | -0.033 |
+| rect | 22 | 45.5 | 0.136 | 7 | 14.3 | -0.643 |
+| rsi_div | 275 | 36.0 | -0.003 | 903 | 37.1 | -0.0 |
+| sc_candles | 634 | 30.4 | -0.189 | 956 | 34.0 | -0.095 |
+| sc_elliott | 252 | 32.9 | -0.119 | 488 | 38.7 | 0.001 |
+| sc_gann | 58 | 39.7 | 0.025 | 55 | 27.3 | -0.257 |
+| sess_amd | 240 | 43.3 | 0.094 | 325 | 42.2 | 0.088 |
 | sma1040 | 27 | 44.4 | 0.163 | 33 | 66.7 | 0.791 |
-| smt | 866 | 35.7 | -0.058 | 801 | 39.1 | 0.015 |
-| sweep | 1657 | 36.1 | -0.04 | 2031 | 37.1 | -0.022 |
-| tlbreak | 1048 | 38.7 | 0.009 | 1187 | 40.0 | 0.044 |
-| turtle55 | 53 | 50.9 | 0.499 | 21 | 57.1 | 0.522 |
-| unicorn | 246 | 37.4 | -0.046 | 193 | 34.7 | -0.105 |
-| vwap | 5920 | 38.3 | 0.002 | 1448 | 39.9 | 0.034 |
-| wavec | 54 | 46.3 | 0.305 | 127 | 48.0 | 0.242 |
-| wyck | 69 | 33.3 | -0.139 | 112 | 38.4 | 0.035 |
-| zombie | 489 | 38.2 | -0.012 | 410 | 37.3 | -0.025 |
+| smt | 833 | 33.5 | -0.105 | 822 | 37.8 | -0.012 |
+| sweep | 1612 | 36.5 | -0.033 | 1992 | 34.8 | -0.072 |
+| tlbreak | 980 | 36.7 | -0.049 | 1167 | 38.1 | 0.008 |
+| turtle55 | 53 | 50.9 | 0.508 | 21 | 57.1 | 0.522 |
+| unicorn | 225 | 34.7 | -0.092 | 212 | 36.3 | -0.052 |
+| vwap | 5945 | 38.4 | 0.009 | 1409 | 41.0 | 0.057 |
+| wavec | 46 | 52.2 | 0.446 | 119 | 43.7 | 0.164 |
+| wyck | 58 | 44.8 | 0.183 | 109 | 44.0 | 0.195 |
+| zombie | 478 | 38.5 | 0.001 | 415 | 37.3 | -0.042 |
 
 ## Time of day (UTC session, intraday bars) and weekday - every detector pooled
 
 | when | n | win % | avg R |
 |---|---|---|---|
-| Fri | 9095 | 35.9 | 0.045 |
-| Mon | 9463 | 38.2 | -0.029 |
-| Sat | 23080 | 39.0 | 0.012 |
-| Sun | 8691 | 37.5 | -0.033 |
-| Thu | 9179 | 38.6 | 0.018 |
-| Tue | 9399 | 38.9 | 0.001 |
-| Wed | 9479 | 40.0 | 0.033 |
-| Asia 00-07 | 22208 | 39.7 | 0.025 |
-| Late 20-24 | 12489 | 36.9 | -0.029 |
-| London 07-12 | 11916 | 40.5 | 0.026 |
-| New York 12-20 | 27106 | 37.6 | -0.008 |
+| Fri | 8880 | 34.9 | 0.022 |
+| Mon | 9369 | 39.1 | -0.006 |
+| Sat | 12751 | 36.5 | -0.037 |
+| Sun | 18775 | 37.9 | -0.02 |
+| Thu | 9172 | 38.0 | 0.001 |
+| Tue | 9370 | 40.0 | 0.024 |
+| Wed | 9460 | 39.9 | 0.034 |
+| Asia 00-07 | 21302 | 38.4 | -0.009 |
+| Late 20-24 | 12550 | 37.6 | -0.02 |
+| London 07-12 | 17406 | 39.8 | 0.022 |
+| New York 12-20 | 21849 | 36.7 | -0.02 |
 
 ## Chain grades (docs/PIPELINE.md): every detector signal tagged with 5 context layers - htf trend, location (discount/premium), volume, volatility regime, session
 
@@ -620,94 +623,94 @@ Gate for a grade to count: n >= 100, t > 3 vs random direction, avg R > 0 in BOT
 
 | group | n | win % | avg R | random avg R | t | 1st half n | 1st half avg R | 2nd half n | 2nd half avg R | passes gate |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all signals | 78386 | 38.5 | 0.008 | 0.009 | -0.25 | 34207 | 0.006 | 44179 | 0.01 |  |
-| grade A+++ | 720 | 36.7 | -0.021 | -0.059 | +0.65 | 272 | -0.004 | 448 | -0.032 |  |
-| grade A+ | 11459 | 37.7 | 0.003 | -0.006 | +0.66 | 4540 | -0.031 | 6919 | 0.025 |  |
-| grade A | 24885 | 37.7 | -0.002 | 0.043 | -4.50 | 10148 | 0.008 | 14737 | -0.008 |  |
-| grade B | 26654 | 39.0 | 0.019 | -0.001 | +1.98 | 11965 | 0.017 | 14689 | 0.02 |  |
-| grade C | 14668 | 39.4 | 0.011 | -0.014 | +1.88 | 7282 | 0.008 | 7386 | 0.013 |  |
-| layer htf | 44274 | 38.1 | 0.0 | 0.005 | -0.59 | 19377 | 0.009 | 24897 | -0.007 |  |
-| layer loc | 19772 | 37.4 | -0.015 | 0.02 | -3.24 | 8579 | -0.0 | 11193 | -0.026 |  |
-| layer vol | 25006 | 38.7 | 0.008 | 0.001 | +0.76 | 11111 | -0.002 | 13895 | 0.016 |  |
-| layer reg | 57314 | 38.0 | 0.01 | -0.0 | +1.63 | 24674 | 0.006 | 32640 | 0.013 |  |
-| layer time | 43689 | 38.3 | 0.01 | 0.044 | -4.61 | 16408 | -0.011 | 27281 | 0.022 |  |
-| no htf | 34112 | 38.9 | 0.018 | 0.016 | +0.29 | 14830 | 0.002 | 19282 | 0.031 |  |
-| no loc | 58614 | 38.8 | 0.016 | 0.006 | +1.56 | 25628 | 0.008 | 32986 | 0.022 |  |
-| no vol | 53380 | 38.3 | 0.008 | 0.013 | -0.80 | 23096 | 0.01 | 30284 | 0.007 |  |
-| no reg | 21072 | 39.6 | 0.002 | 0.036 | -3.11 | 9533 | 0.004 | 11539 | 0.0 |  |
-| no time | 34697 | 38.7 | 0.006 | -0.035 | +4.80 | 17799 | 0.021 | 16898 | -0.01 |  |
+| all signals | 77777 | 38.0 | -0.002 | 0.032 | -6.09 | 33504 | 0.002 | 44273 | -0.005 |  |
+| grade A+++ | 588 | 38.8 | 0.048 | -0.037 | +1.31 | 255 | -0.091 | 333 | 0.155 |  |
+| grade A+ | 10563 | 36.8 | -0.015 | 0.064 | -5.09 | 4400 | -0.056 | 6163 | 0.014 |  |
+| grade A | 25257 | 37.1 | -0.009 | 0.038 | -4.87 | 10537 | -0.013 | 14720 | -0.007 |  |
+| grade B | 26900 | 38.7 | 0.011 | 0.015 | -0.45 | 11732 | 0.042 | 15168 | -0.013 |  |
+| grade C | 14469 | 39.0 | -0.005 | 0.033 | -2.86 | 6580 | -0.005 | 7889 | -0.004 |  |
+| layer htf | 44217 | 37.5 | -0.014 | 0.035 | -6.51 | 19097 | 0.008 | 25120 | -0.03 |  |
+| layer loc | 19709 | 36.2 | -0.037 | 0.028 | -5.87 | 8801 | -0.097 | 10908 | 0.012 |  |
+| layer vol | 22897 | 38.2 | -0.0 | 0.046 | -4.43 | 10156 | -0.003 | 12741 | 0.001 |  |
+| layer reg | 56487 | 37.7 | 0.005 | 0.03 | -3.87 | 23846 | 0.011 | 32641 | 0.0 |  |
+| layer time | 43925 | 37.9 | 0.007 | 0.04 | -4.53 | 17775 | 0.003 | 26150 | 0.009 |  |
+| no htf | 33560 | 38.6 | 0.014 | 0.029 | -1.77 | 14407 | -0.006 | 19153 | 0.029 |  |
+| no loc | 58068 | 38.6 | 0.01 | 0.034 | -3.63 | 24703 | 0.037 | 33365 | -0.01 |  |
+| no vol | 54880 | 37.9 | -0.003 | 0.027 | -4.38 | 23348 | 0.003 | 31532 | -0.007 |  |
+| no reg | 21290 | 38.7 | -0.02 | 0.038 | -5.28 | 9658 | -0.022 | 11632 | -0.018 |  |
+| no time | 33852 | 38.1 | -0.013 | 0.022 | -4.07 | 15729 | -0.0 | 18123 | -0.024 |  |
 | no loc / sma1040 | 56 | 58.9 | 0.559 | 0.251 | +1.82 | 16 | 0.562 | 40 | 0.558 |  |
 | grade A / turtle55 | 33 | 54.5 | 0.525 | 0.553 | -0.12 | 14 | 0.95 | 19 | 0.213 |  |
-| no loc / turtle55 | 74 | 52.7 | 0.505 | 0.314 | +1.10 | 27 | 0.594 | 47 | 0.454 |  |
-| grade B / harm_abcd | 45 | 57.8 | 0.48 | 0.222 | +0.98 | 25 | 0.564 | 20 | 0.375 |  |
-| grade A / po3 | 36 | 55.6 | 0.445 | 0.257 | +0.81 | 16 | 0.637 | 20 | 0.291 |  |
-| grade C / cp_tri_desc | 39 | 56.4 | 0.41 | -0.103 | +1.95 | 19 | 0.053 | 20 | 0.75 |  |
-| grade B / cp_channel_dn | 145 | 53.8 | 0.382 | -0.013 | +2.97 | 47 | 0.277 | 98 | 0.432 |  |
-| grade B / cp_tri_desc | 38 | 55.3 | 0.382 | 0.513 | -0.42 | 18 | 0.667 | 20 | 0.125 |  |
-| grade C / cp_bump_top | 42 | 52.4 | 0.36 | -0.167 | +2.13 | 15 | 0.141 | 27 | 0.481 |  |
-| loc / wavec | 54 | 50.0 | 0.359 | 0.243 | +0.51 | 22 | 0.705 | 32 | 0.122 |  |
-| grade A / cp_bump_bottom | 45 | 53.3 | 0.35 | 0.038 | +1.21 | 15 | 0.383 | 30 | 0.333 |  |
-| grade A / cp_bump_top | 47 | 51.1 | 0.34 | -0.007 | +1.71 | 20 | 0.58 | 27 | 0.162 |  |
-| loc / ews_triple_combo | 31 | 48.4 | 0.333 | 0.074 | +1.14 | 13 | -0.076 | 18 | 0.629 |  |
-| grade B / cp_tl_resist | 347 | 51.3 | 0.324 | 0.128 | +2.37 | 151 | 0.139 | 196 | 0.467 |  |
-| grade B / harm_vol_abcd | 34 | 52.9 | 0.324 | 0.176 | +0.49 | 16 | 0.719 | 18 | -0.028 |  |
+| no loc / turtle55 | 74 | 52.7 | 0.512 | 0.314 | +1.13 | 27 | 0.594 | 47 | 0.465 |  |
+| grade B / cp_cup_handle | 34 | 58.8 | 0.471 | 0.25 | +0.77 | 25 | 0.4 | 9 | 0.667 |  |
+| no loc / wyck | 61 | 54.1 | 0.416 | 0.17 | +1.29 | 22 | 0.295 | 39 | 0.484 |  |
+| grade A / wyck | 61 | 55.7 | 0.413 | 0.249 | +0.89 | 24 | 0.354 | 37 | 0.451 |  |
+| grade B / ews_triple_combo | 30 | 50.0 | 0.38 | 0.155 | +0.69 | 13 | 0.496 | 17 | 0.292 |  |
+| loc / ews_triple_combo | 31 | 48.4 | 0.368 | -0.044 | +1.46 | 13 | 0.116 | 18 | 0.55 |  |
+| grade A / cp_bump_top | 39 | 53.8 | 0.367 | -0.116 | +1.93 | 13 | 0.538 | 26 | 0.281 |  |
+| no loc / cp_diamond_bottom | 37 | 54.1 | 0.351 | 0.149 | +1.00 | 13 | 0.731 | 24 | 0.146 |  |
+| no loc / wavec | 108 | 51.9 | 0.351 | 0.157 | +1.35 | 38 | 0.513 | 70 | 0.263 |  |
+| grade C / cp_channel_dn | 53 | 52.8 | 0.321 | -0.104 | +2.27 | 24 | 0.25 | 29 | 0.379 |  |
+| grade A+ / cp_channel_dn | 31 | 48.4 | 0.281 | -0.113 | +1.22 | 5 | 0.5 | 26 | 0.239 |  |
+| grade B / cp_tl_resist | 362 | 48.9 | 0.277 | 0.196 | +1.08 | 158 | 0.148 | 204 | 0.377 |  |
+| grade B / cp_pennant_bull | 118 | 50.0 | 0.276 | 0.133 | +0.91 | 57 | 0.418 | 61 | 0.144 |  |
 
 ## Conflicts (pointing opposite ways on the same bar)
 
 | a | b | together | opposite | % |
 |---|---|---|---|---|
-| sweep | vwap | 6560 | 3940 | 60.1 |
-| level | vwap | 8062 | 3849 | 47.7 |
-| ema_stack | sweep | 3306 | 2452 | 74.2 |
-| ema_stack | level | 3861 | 2043 | 52.9 |
-| fvg | vwap | 4458 | 1756 | 39.4 |
-| macd_div | vwap | 2120 | 1704 | 80.4 |
-| ohl_open | vwap | 3854 | 1617 | 42.0 |
-| judas | vwap | 4735 | 1588 | 33.5 |
-| msb_ob | vwap | 2778 | 1552 | 55.9 |
-| judas | level | 3049 | 1500 | 49.2 |
-| fib | vwap | 2989 | 1499 | 50.2 |
-| level | sweep | 3613 | 1486 | 41.1 |
-| rsi_div | vwap | 1833 | 1425 | 77.7 |
-| fvg | level | 3069 | 1396 | 45.5 |
-| liqline | vwap | 3598 | 1345 | 37.4 |
-| tlbreak | vwap | 2657 | 1329 | 50.0 |
-| ma_cross | sweep | 2026 | 1304 | 64.4 |
-| level | ma_cross | 2476 | 1296 | 52.3 |
-| ob | vwap | 2455 | 1288 | 52.5 |
-| ma_cross | vwap | 4181 | 1278 | 30.6 |
-| sc_candles | vwap | 1792 | 1232 | 68.8 |
-| judas | sweep | 2082 | 1221 | 58.6 |
-| smt | vwap | 2647 | 1183 | 44.7 |
-| level | ohl_open | 2173 | 1138 | 52.4 |
-| level | liqline | 1890 | 1011 | 53.5 |
+| level | vwap | 8317 | 3879 | 46.6 |
+| sweep | vwap | 6390 | 3816 | 59.7 |
+| ema_stack | sweep | 3286 | 2393 | 72.8 |
+| ema_stack | level | 4145 | 2055 | 49.6 |
+| fvg | vwap | 4586 | 1772 | 38.6 |
+| macd_div | vwap | 2083 | 1698 | 81.5 |
+| ohl_open | vwap | 3883 | 1628 | 41.9 |
+| msb_ob | vwap | 2820 | 1544 | 54.8 |
+| level | sweep | 3563 | 1493 | 41.9 |
+| fib | vwap | 2976 | 1487 | 50.0 |
+| rsi_div | vwap | 1792 | 1430 | 79.8 |
+| ob | vwap | 2683 | 1381 | 51.5 |
+| judas | level | 3147 | 1362 | 43.3 |
+| judas | vwap | 4689 | 1352 | 28.8 |
+| fvg | level | 3309 | 1333 | 40.3 |
+| liqline | vwap | 3483 | 1296 | 37.2 |
+| level | ma_cross | 2579 | 1294 | 50.2 |
+| ma_cross | vwap | 4194 | 1267 | 30.2 |
+| ma_cross | sweep | 1981 | 1265 | 63.9 |
+| sc_candles | vwap | 1797 | 1239 | 68.9 |
+| tlbreak | vwap | 2505 | 1228 | 49.0 |
+| smt | vwap | 2664 | 1200 | 45.0 |
+| judas | sweep | 1995 | 1178 | 59.0 |
+| level | ohl_open | 2175 | 1101 | 50.6 |
+| level | liqline | 1912 | 987 | 51.6 |
 
 ## Confluence: more agreeing families = better?
 
 | agreeing families | n | win % | avg R |
 |---|---|---|---|
-| 1 families | 15 | 46.7 | 0.167 |
-| 2 families | 180 | 36.1 | -0.056 |
-| 2 families (with opposition) | 706 | 39.5 | 0.047 |
-| 3 families | 567 | 36.0 | -0.051 |
-| 3 families (with opposition) | 3570 | 38.2 | 0.002 |
-| 4+ families | 873 | 37.2 | -0.029 |
-| 4+ families (with opposition) | 6696 | 38.5 | 0.005 |
+| 1 families | 14 | 50.0 | 0.25 |
+| 2 families | 183 | 37.2 | -0.008 |
+| 2 families (with opposition) | 684 | 36.8 | -0.023 |
+| 3 families | 616 | 35.9 | -0.046 |
+| 3 families (with opposition) | 3545 | 38.0 | 0.002 |
+| 4+ families | 908 | 36.8 | -0.039 |
+| 4+ families (with opposition) | 6686 | 38.5 | 0.007 |
 
 ## Gann time cycles: another swing pivot within +-2 bars of pivot + 30/45/60/90/120/144/180 bars vs ordinary offsets
 
 | tf | Gann hit % | Gann tries | ordinary hit % | ordinary tries | difference (sigma) |
 |---|---|---|---|---|---|
-| 1m | 85.2 | 30574 | 85.4 | 421402 | -0.7 |
-| 1m shapes 120/180/240/360 deg | 83.4 | 12471 | 83.4 | 12486 | -0.2 |
-| 15m | 65.7 | 20414 | 65.2 | 283120 | +1.4 |
-| 15m shapes 120/180/240/360 deg | 63.8 | 10575 | 64.2 | 10532 | -0.7 |
-| 1h | 57.3 | 15809 | 57.4 | 218773 | -0.1 |
-| 1h shapes 120/180/240/360 deg | 56.0 | 8657 | 56.3 | 8633 | -0.6 |
-| 4h | 56.1 | 12073 | 57.3 | 166804 | -2.6 |
-| 4h shapes 120/180/240/360 deg | 56.8 | 6819 | 56.3 | 6822 | +0.7 |
-| 1d | 55.0 | 3289 | 55.3 | 44259 | -0.3 |
-| 1d shapes 120/180/240/360 deg | 57.0 | 2078 | 56.4 | 2085 | +0.6 |
+| 1m | 85.4 | 33912 | 85.2 | 468121 | +1.2 |
+| 1m shapes 120/180/240/360 deg | 83.9 | 13699 | 83.9 | 13852 | -0.1 |
+| 15m | 65.8 | 20446 | 65.4 | 282538 | +1.4 |
+| 15m shapes 120/180/240/360 deg | 64.2 | 10570 | 64.4 | 10522 | -0.3 |
+| 1h | 57.4 | 15753 | 57.3 | 218237 | +0.3 |
+| 1h shapes 120/180/240/360 deg | 55.8 | 8624 | 56.6 | 8601 | -1.4 |
+| 4h | 56.1 | 12094 | 57.3 | 167079 | -2.8 |
+| 4h shapes 120/180/240/360 deg | 56.8 | 6833 | 56.4 | 6837 | +0.6 |
+| 1d | 54.8 | 3297 | 55.2 | 44335 | -0.4 |
+| 1d shapes 120/180/240/360 deg | 56.8 | 2083 | 56.2 | 2090 | +0.6 |
 
 Rough sigma (overlapping tries). Above +3 on several timeframes would be evidence for Gann timing; around 0 = ordinary offsets. Random-walk self-tests: fixed counts -1.2; shapes (control = same points with the cycle length of another swing) +0.4 to +2.5 over 4 seeds, so only > +3 on several timeframes counts.
 
@@ -715,10 +718,10 @@ Rough sigma (overlapping tries). Above +3 on several timeframes would be evidenc
 
 | tf | trades | win % | avg R | random-direction avg R | difference (t) |
 |---|---|---|---|---|---|
-| 15m | 84 | 28.6 | +0.454 | +0.066 | +1.28 |
-| 1d | 52 | 38.5 | +0.134 | -0.010 | +0.51 |
-| 1h | 110 | 23.6 | -0.115 | -0.053 | -0.31 |
-| 4h | 91 | 33.0 | +0.121 | -0.013 | +0.62 |
+| 15m | 102 | 26.5 | +0.260 | +0.372 | -0.72 |
+| 1d | 54 | 42.6 | +0.258 | +0.297 | -0.14 |
+| 1h | 110 | 21.8 | -0.203 | -0.286 | +0.43 |
+| 4h | 96 | 30.2 | +0.029 | +0.182 | -0.76 |
 
 Random-walk self-test (walk-forward, 6 x 5000 bars): +0.07R vs random -0.02R, t +0.65 (198 trades) - so only t > +3 with n >= 100 on several timeframes counts as evidence. No costs.
 
@@ -726,10 +729,10 @@ Random-walk self-test (walk-forward, 6 x 5000 bars): +0.07R vs random -0.02R, t 
 
 | window | days | mean daily return % |
 |---|---|---|
-| 15 days around new moon | 2392 | -0.134 |
+| 15 days around new moon | 2398 | -0.124 |
 | 15 days around full moon | 2442 | 0.025 |
 
-Difference t = -1.98 (|t| > 2 would be a hint, > 3 evidence; overlapping symbols are correlated, so this is generous).
+Difference t = -1.86 (|t| > 2 would be a hint, > 3 evidence; overlapping symbols are correlated, so this is generous).
 
 ## Exit variants on the SAME entries (RR and break-even stop)
 
@@ -739,18 +742,18 @@ Costs: 0.1R per trade assumed (net column = avg R - costs). Costs are a planning
 
 | exit | n | win % | avg R | net avg R (after costs) | total R | t |
 |---|---|---|---|---|---|---|
-| rr1.0 | 78386 | 49.4 | -0.01 | -0.11 | -771.8 | -2.78 |
-| rr1.5 | 78386 | 40.8 | 0.008 | -0.092 | 626.9 | +1.86 |
-| rr2.0 | 78386 | 35.8 | 0.028 | -0.072 | 2186.1 | +5.65 |
-| rr3.0 | 78386 | 30.1 | 0.047 | -0.053 | 3719.1 | +8.04 |
-| rr1.5_be | 78386 | 35.0 | 0.012 | -0.088 | 904.6 | +2.88 |
-| rr2.0_be | 78386 | 27.9 | 0.029 | -0.071 | 2299.0 | +6.63 |
-| rr1.5_h16 | 78386 | 42.3 | 0.006 | -0.094 | 453.2 | +1.43 |
-| rr2.0_h16 | 78386 | 39.3 | 0.02 | -0.08 | 1581.1 | +4.50 |
-| pt_1.5_3 | 78386 | 49.4 | 0.04 | -0.06 | 3137.1 | +9.61 |
-| pt_1.0_3 | 78386 | 49.4 | 0.027 | -0.073 | 2106.3 | +6.91 |
-| pt_1.5_5 | 78386 | 49.4 | 0.055 | -0.045 | 4321.1 | +12.79 |
-| trail_only | 78386 | 49.4 | 0.094 | -0.006 | 7340.2 | +18.84 |
+| rr1.0 | 77777 | 49.1 | -0.018 | -0.118 | -1385.4 | -5.01 |
+| rr1.5 | 77777 | 40.5 | -0.002 | -0.102 | -147.7 | -0.44 |
+| rr2.0 | 77777 | 35.5 | 0.018 | -0.082 | 1367.8 | +3.56 |
+| rr3.0 | 77777 | 30.1 | 0.042 | -0.058 | 3298.0 | +7.17 |
+| rr1.5_be | 77777 | 34.5 | -0.0 | -0.1 | -13.9 | -0.04 |
+| rr2.0_be | 77777 | 27.5 | 0.016 | -0.084 | 1225.5 | +3.57 |
+| rr1.5_h16 | 77777 | 42.4 | 0.001 | -0.099 | 51.6 | +0.16 |
+| rr2.0_h16 | 77777 | 39.3 | 0.013 | -0.087 | 1036.5 | +2.97 |
+| pt_1.5_3 | 77777 | 49.0 | 0.028 | -0.072 | 2162.9 | +6.67 |
+| pt_1.0_3 | 77777 | 49.1 | 0.018 | -0.082 | 1374.5 | +4.53 |
+| pt_1.5_5 | 77777 | 49.0 | 0.041 | -0.059 | 3182.7 | +9.51 |
+| trail_only | 77777 | 49.0 | 0.079 | -0.021 | 6174.6 | +16.03 |
 
 ## Exit variant x timeframe x trend (is the htf sign flip caused by the exit? docs/PREREG_2026-11-01.md)
 
@@ -758,66 +761,66 @@ Same entries, every detector pooled. If 'with' stays below 'against' on 1h / 1m 
 
 | tf | exit | with n | with avg R | with t | against n | against avg R | against t |
 |---|---|---|---|---|---|---|---|
-| 15m | rr1.0 | 12259 | -0.003 | -0.38 | 9262 | -0.029 | -2.77 |
-| 15m | rr1.5 | 12259 | 0.003 | +0.29 | 9262 | -0.022 | -1.74 |
-| 15m | rr2.0 | 12259 | 0.016 | +1.29 | 9262 | -0.01 | -0.68 |
-| 15m | rr3.0 | 12259 | 0.038 | +2.49 | 9262 | 0.018 | +1.01 |
-| 15m | rr1.5_be | 12259 | -0.004 | -0.36 | 9262 | -0.006 | -0.52 |
-| 15m | rr2.0_be | 12259 | 0.004 | +0.39 | 9262 | 0.007 | +0.56 |
-| 15m | rr1.5_h16 | 12259 | -0.013 | -1.25 | 9262 | -0.015 | -1.28 |
-| 15m | rr2.0_h16 | 12259 | -0.004 | -0.39 | 9262 | -0.006 | -0.45 |
-| 15m | pt_1.5_3 | 12259 | 0.022 | +2.13 | 9262 | 0.011 | +0.91 |
-| 15m | pt_1.0_3 | 12259 | 0.018 | +1.88 | 9262 | 0.001 | +0.11 |
-| 15m | pt_1.5_5 | 12259 | 0.031 | +2.90 | 9262 | 0.03 | +2.37 |
-| 15m | trail_only | 12259 | 0.057 | +4.74 | 9262 | 0.069 | +4.71 |
-| 1d | rr1.0 | 2669 | 0.01 | +0.50 | 1998 | 0.115 | +5.25 |
-| 1d | rr1.5 | 2669 | -0.012 | -0.56 | 1998 | 0.177 | +6.71 |
-| 1d | rr2.0 | 2669 | 0.019 | +0.76 | 1998 | 0.23 | +7.67 |
-| 1d | rr3.0 | 2669 | 0.081 | +2.78 | 1998 | 0.296 | +8.35 |
-| 1d | rr1.5_be | 2669 | -0.01 | -0.49 | 1998 | 0.153 | +6.11 |
-| 1d | rr2.0_be | 2669 | 0.01 | +0.45 | 1998 | 0.19 | +6.82 |
-| 1d | rr1.5_h16 | 2669 | -0.003 | -0.13 | 1998 | 0.159 | +6.16 |
-| 1d | rr2.0_h16 | 2669 | 0.036 | +1.50 | 1998 | 0.2 | +6.85 |
-| 1d | pt_1.5_3 | 2669 | 0.006 | +0.27 | 1998 | 0.19 | +7.18 |
-| 1d | pt_1.0_3 | 2669 | 0.017 | +0.84 | 1998 | 0.172 | +6.99 |
-| 1d | pt_1.5_5 | 2669 | 0.005 | +0.24 | 1998 | 0.215 | +7.74 |
-| 1d | trail_only | 2669 | 0.023 | +0.97 | 1998 | 0.278 | +8.43 |
-| 1h | rr1.0 | 11753 | 0.022 | +2.38 | 9292 | -0.016 | -1.54 |
-| 1h | rr1.5 | 11753 | 0.036 | +3.20 | 9292 | 0.018 | +1.43 |
-| 1h | rr2.0 | 11753 | 0.055 | +4.31 | 9292 | 0.047 | +3.25 |
-| 1h | rr3.0 | 11753 | 0.047 | +3.08 | 9292 | 0.057 | +3.25 |
-| 1h | rr1.5_be | 11753 | 0.04 | +3.90 | 9292 | 0.009 | +0.76 |
-| 1h | rr2.0_be | 11753 | 0.055 | +4.79 | 9292 | 0.037 | +2.84 |
-| 1h | rr1.5_h16 | 11753 | 0.044 | +4.23 | 9292 | 0.004 | +0.30 |
-| 1h | rr2.0_h16 | 11753 | 0.053 | +4.56 | 9292 | 0.019 | +1.50 |
-| 1h | pt_1.5_3 | 11753 | 0.062 | +5.84 | 9292 | 0.036 | +2.99 |
-| 1h | pt_1.0_3 | 11753 | 0.05 | +5.02 | 9292 | 0.023 | +2.07 |
-| 1h | pt_1.5_5 | 11753 | 0.072 | +6.60 | 9292 | 0.041 | +3.35 |
-| 1h | trail_only | 11753 | 0.097 | +7.89 | 9292 | 0.073 | +5.23 |
-| 1m | rr1.0 | 8221 | -0.061 | -5.58 | 6218 | 0.029 | +2.31 |
-| 1m | rr1.5 | 8221 | -0.038 | -2.81 | 6218 | 0.118 | +7.51 |
-| 1m | rr2.0 | 8221 | -0.021 | -1.34 | 6218 | 0.179 | +9.72 |
-| 1m | rr3.0 | 8221 | -0.028 | -1.51 | 6218 | 0.287 | +12.40 |
-| 1m | rr1.5_be | 8221 | -0.017 | -1.39 | 6218 | 0.118 | +7.95 |
-| 1m | rr2.0_be | 8221 | 0.01 | +0.73 | 6218 | 0.158 | +9.46 |
-| 1m | rr1.5_h16 | 8221 | -0.022 | -1.71 | 6218 | 0.09 | +6.04 |
-| 1m | rr2.0_h16 | 8221 | 0.009 | +0.62 | 6218 | 0.132 | +7.85 |
-| 1m | pt_1.5_3 | 8221 | 0.041 | +3.06 | 6218 | 0.166 | +10.44 |
-| 1m | pt_1.0_3 | 8221 | 0.013 | +1.04 | 6218 | 0.123 | +8.39 |
-| 1m | pt_1.5_5 | 8221 | 0.087 | +5.97 | 6218 | 0.201 | +11.93 |
-| 1m | trail_only | 8221 | 0.179 | +9.98 | 6218 | 0.287 | +14.03 |
-| 4h | rr1.0 | 9372 | -0.018 | -1.72 | 7018 | -0.043 | -3.62 |
-| 4h | rr1.5 | 9372 | -0.012 | -0.94 | 7018 | -0.064 | -4.55 |
-| 4h | rr2.0 | 9372 | 0.016 | +1.12 | 7018 | -0.09 | -5.75 |
-| 4h | rr3.0 | 9372 | 0.057 | +3.49 | 7018 | -0.133 | -7.59 |
-| 4h | rr1.5_be | 9372 | -0.006 | -0.54 | 7018 | -0.051 | -3.91 |
-| 4h | rr2.0_be | 9372 | 0.017 | +1.38 | 7018 | -0.063 | -4.46 |
-| 4h | rr1.5_h16 | 9372 | -0.011 | -0.99 | 7018 | -0.058 | -4.41 |
-| 4h | rr2.0_h16 | 9372 | 0.003 | +0.24 | 7018 | -0.079 | -5.49 |
-| 4h | pt_1.5_3 | 9372 | 0.026 | +2.20 | 7018 | -0.047 | -3.60 |
-| 4h | pt_1.0_3 | 9372 | 0.015 | +1.37 | 7018 | -0.048 | -3.86 |
-| 4h | pt_1.5_5 | 9372 | 0.031 | +2.59 | 7018 | -0.044 | -3.31 |
-| 4h | trail_only | 9372 | 0.059 | +4.29 | 7018 | -0.046 | -3.19 |
+| 15m | rr1.0 | 12336 | -0.02 | -2.19 | 9122 | -0.008 | -0.77 |
+| 15m | rr1.5 | 12336 | 0.005 | +0.41 | 9122 | 0.006 | +0.45 |
+| 15m | rr2.0 | 12336 | 0.0 | +0.01 | 9122 | 0.03 | +2.03 |
+| 15m | rr3.0 | 12336 | 0.062 | +4.08 | 9122 | 0.041 | +2.35 |
+| 15m | rr1.5_be | 12336 | -0.01 | -1.02 | 9122 | 0.018 | +1.51 |
+| 15m | rr2.0_be | 12336 | -0.016 | -1.48 | 9122 | 0.04 | +3.03 |
+| 15m | rr1.5_h16 | 12336 | -0.007 | -0.65 | 9122 | 0.019 | +1.58 |
+| 15m | rr2.0_h16 | 12336 | -0.01 | -0.93 | 9122 | 0.026 | +1.99 |
+| 15m | pt_1.5_3 | 12336 | 0.003 | +0.27 | 9122 | 0.047 | +3.78 |
+| 15m | pt_1.0_3 | 12336 | -0.001 | -0.09 | 9122 | 0.033 | +2.84 |
+| 15m | pt_1.5_5 | 12336 | 0.01 | +0.96 | 9122 | 0.061 | +4.82 |
+| 15m | trail_only | 12336 | 0.032 | +2.73 | 9122 | 0.103 | +7.03 |
+| 1d | rr1.0 | 2671 | 0.01 | +0.50 | 1999 | 0.115 | +5.27 |
+| 1d | rr1.5 | 2671 | -0.012 | -0.52 | 1999 | 0.178 | +6.73 |
+| 1d | rr2.0 | 2671 | 0.02 | +0.81 | 1999 | 0.231 | +7.71 |
+| 1d | rr3.0 | 2671 | 0.08 | +2.75 | 1999 | 0.297 | +8.39 |
+| 1d | rr1.5_be | 2671 | -0.01 | -0.50 | 1999 | 0.154 | +6.13 |
+| 1d | rr2.0_be | 2671 | 0.011 | +0.46 | 1999 | 0.191 | +6.86 |
+| 1d | rr1.5_h16 | 2671 | -0.002 | -0.09 | 1999 | 0.16 | +6.19 |
+| 1d | rr2.0_h16 | 2671 | 0.037 | +1.55 | 1999 | 0.201 | +6.89 |
+| 1d | pt_1.5_3 | 2671 | 0.006 | +0.27 | 1999 | 0.19 | +7.20 |
+| 1d | pt_1.0_3 | 2671 | 0.017 | +0.84 | 1999 | 0.172 | +7.01 |
+| 1d | pt_1.5_5 | 2671 | 0.004 | +0.18 | 1999 | 0.215 | +7.76 |
+| 1d | trail_only | 2671 | 0.021 | +0.88 | 1999 | 0.278 | +8.44 |
+| 1h | rr1.0 | 11806 | -0.007 | -0.81 | 9263 | -0.011 | -1.04 |
+| 1h | rr1.5 | 11806 | -0.014 | -1.29 | 9263 | 0.01 | +0.78 |
+| 1h | rr2.0 | 11806 | 0.004 | +0.35 | 9263 | 0.039 | +2.69 |
+| 1h | rr3.0 | 11806 | 0.009 | +0.59 | 9263 | 0.045 | +2.58 |
+| 1h | rr1.5_be | 11806 | -0.007 | -0.73 | 9263 | 0.006 | +0.55 |
+| 1h | rr2.0_be | 11806 | 0.003 | +0.24 | 9263 | 0.037 | +2.87 |
+| 1h | rr1.5_h16 | 11806 | -0.009 | -0.84 | 9263 | 0.008 | +0.65 |
+| 1h | rr2.0_h16 | 11806 | -0.005 | -0.42 | 9263 | 0.03 | +2.35 |
+| 1h | pt_1.5_3 | 11806 | 0.007 | +0.72 | 9263 | 0.033 | +2.79 |
+| 1h | pt_1.0_3 | 11806 | 0.006 | +0.61 | 9263 | 0.024 | +2.18 |
+| 1h | pt_1.5_5 | 11806 | 0.016 | +1.53 | 9263 | 0.04 | +3.26 |
+| 1h | trail_only | 11806 | 0.037 | +3.07 | 9263 | 0.073 | +5.21 |
+| 1m | rr1.0 | 8255 | -0.09 | -8.24 | 5765 | 0.03 | +2.32 |
+| 1m | rr1.5 | 8255 | -0.065 | -4.94 | 5765 | 0.089 | +5.50 |
+| 1m | rr2.0 | 8255 | -0.047 | -3.10 | 5765 | 0.147 | +7.76 |
+| 1m | rr3.0 | 8255 | -0.042 | -2.29 | 5765 | 0.229 | +9.73 |
+| 1m | rr1.5_be | 8255 | -0.044 | -3.50 | 5765 | 0.08 | +5.32 |
+| 1m | rr2.0_be | 8255 | -0.02 | -1.48 | 5765 | 0.127 | +7.47 |
+| 1m | rr1.5_h16 | 8255 | -0.037 | -2.96 | 5765 | 0.059 | +3.89 |
+| 1m | rr2.0_h16 | 8255 | -0.024 | -1.74 | 5765 | 0.105 | +6.15 |
+| 1m | pt_1.5_3 | 8255 | 0.014 | +1.05 | 5765 | 0.143 | +8.76 |
+| 1m | pt_1.0_3 | 8255 | -0.013 | -1.00 | 5765 | 0.118 | +7.77 |
+| 1m | pt_1.5_5 | 8255 | 0.05 | +3.50 | 5765 | 0.182 | +10.42 |
+| 1m | trail_only | 8255 | 0.137 | +7.84 | 5765 | 0.283 | +13.20 |
+| 4h | rr1.0 | 9149 | -0.022 | -2.10 | 6998 | -0.044 | -3.70 |
+| 4h | rr1.5 | 9149 | 0.008 | +0.66 | 6998 | -0.077 | -5.44 |
+| 4h | rr2.0 | 9149 | 0.04 | +2.84 | 6998 | -0.102 | -6.53 |
+| 4h | rr3.0 | 9149 | 0.079 | +4.77 | 6998 | -0.135 | -7.70 |
+| 4h | rr1.5_be | 9149 | 0.004 | +0.36 | 6998 | -0.061 | -4.66 |
+| 4h | rr2.0_be | 9149 | 0.025 | +1.97 | 6998 | -0.075 | -5.35 |
+| 4h | rr1.5_h16 | 9149 | 0.016 | +1.39 | 6998 | -0.068 | -5.22 |
+| 4h | rr2.0_h16 | 9149 | 0.033 | +2.51 | 6998 | -0.076 | -5.34 |
+| 4h | pt_1.5_3 | 9149 | 0.035 | +2.91 | 6998 | -0.056 | -4.30 |
+| 4h | pt_1.0_3 | 9149 | 0.018 | +1.57 | 6998 | -0.05 | -4.00 |
+| 4h | pt_1.5_5 | 9149 | 0.038 | +3.07 | 6998 | -0.055 | -4.17 |
+| 4h | trail_only | 9149 | 0.062 | +4.53 | 6998 | -0.053 | -3.69 |
 
 ## Per market (each market alone, all timeframes, all sides; same gate, not evidence on its own)
 
@@ -825,63 +828,63 @@ Gate for a row to count: n >= 100, t > 3, net > 0 overall and in both halves (co
 
 | market | key | n | avg R | net avg R | t | 1st half net | 2nd half net |
 |---|---|---|---|---|---|---|---|
-| HL:xyz:GOLD | wavec | 19 | 0.544 | None | 2.35 | 1.083 | 0.295 |
-| HL:xyz:GOLD | m2022 | 61 | 0.345 | None | 2.19 | 0.127 | 0.459 |
-| HL:xyz:GOLD | cp_multi_top | 26 | 0.303 | None | 2.14 | 0.429 | 0.156 |
-| HL:xyz:GOLD | ma_cross | 221 | 0.22 | None | 2.1 | 0.249 | 0.199 |
-| HL:xyz:GOLD | cp_dbl_top | 12 | 0.042 | None | 1.91 | -0.167 | 0.25 |
-| HL:xyz:SILVER | wavec | 13 | 0.513 | None | 2.7 | 0.875 | 0.351 |
-| HL:xyz:SILVER | ew5 | 15 | 0.167 | None | 2.26 | -1.0 | 0.25 |
-| HL:xyz:SILVER | level | 360 | 0.046 | None | 1.78 | 0.066 | 0.03 |
-| HL:xyz:SILVER | pa_inside | 28 | 0.208 | None | 1.69 | 0.042 | 0.332 |
-| HL:xyz:SILVER | cp_hs | 23 | 0.377 | None | 1.67 | 0.364 | 0.39 |
-| HL:xyz:CL | cp_diamond_top | 6 | 0.25 | None | 2.24 | -1.0 | 0.875 |
-| HL:xyz:CL | ews_double_three | 12 | -0.167 | None | 1.91 | -0.375 | 0.25 |
-| HL:xyz:CL | cp_multi_top | 26 | 0.058 | None | 1.73 | -0.286 | 0.458 |
-| HL:xyz:CL | ews_contracting | 5 | 0.0 | None | 1.63 | -0.167 | 0.25 |
-| HL:xyz:CL | po3 | 6 | 0.667 | None | 1.58 | 1.5 | 0.25 |
-| HL:xyz:BRENTOIL | breaker | 29 | 0.121 | None | 2.4 | 0.154 | 0.094 |
-| HL:xyz:BRENTOIL | ote | 56 | 0.112 | None | 1.44 | 0.0 | 0.174 |
-| HL:xyz:BRENTOIL | cp_multi_bottom | 24 | 0.489 | None | 1.28 | 0.667 | 0.311 |
-| HL:xyz:BRENTOIL | liqline | 222 | 0.188 | None | 1.22 | 0.227 | 0.156 |
-| HL:xyz:BRENTOIL | cp_multi_top | 33 | 0.114 | None | 1.21 | -0.423 | 0.463 |
-| HL:xyz:EUR | cp_tl_resist | 78 | 0.272 | None | 2.16 | 0.312 | 0.236 |
-| HL:xyz:EUR | wavec | 8 | 0.083 | None | 2.05 | 0.25 | -0.083 |
-| HL:xyz:EUR | msb_ob | 165 | 0.193 | None | 1.8 | 0.027 | 0.31 |
-| HL:xyz:EUR | ews_expanded_flat | 20 | 0.111 | None | 1.55 | 0.223 | 0.0 |
-| HL:xyz:EUR | pa_pin | 35 | -0.005 | None | 1.52 | 0.324 | -0.353 |
-| HL:xyz:JPY | ews_zigzag | 47 | 0.223 | None | 2.32 | 0.184 | 0.275 |
+| HL:xyz:GOLD | cp_cup_handle | 8 | 0.875 | None | 2.65 | 1.5 | 0.667 |
+| HL:xyz:GOLD | ew_r2_d2 | 5 | 1.0 | None | 2.16 | 1.5 | 0.875 |
+| HL:xyz:GOLD | ma_cross | 219 | 0.172 | None | 1.66 | 0.265 | 0.099 |
+| HL:xyz:GOLD | ohl_open | 282 | 0.072 | None | 1.62 | -0.076 | 0.18 |
+| HL:xyz:GOLD | cp_bump_top | 17 | 0.324 | None | 1.46 | 0.25 | 0.346 |
+| HL:xyz:SILVER | cp_flag_bear | 30 | 0.25 | None | 2.92 | 0.154 | 0.324 |
+| HL:xyz:SILVER | wavec | 12 | 0.43 | None | 2.76 | 0.667 | 0.351 |
+| HL:xyz:SILVER | sc_gann | 13 | 0.476 | None | 2.7 | 0.562 | 0.336 |
+| HL:xyz:SILVER | cp_hs | 24 | 0.528 | None | 1.94 | 0.667 | 0.39 |
+| HL:xyz:SILVER | cp_pennant_bull | 31 | 0.289 | None | 1.65 | 0.136 | 0.373 |
+| HL:xyz:CL | cp_round_bottom | 11 | 0.591 | None | 2.19 | 0.25 | 1.0 |
+| HL:xyz:CL | harm_vol_abcd | 8 | 0.48 | None | 1.87 | 0.25 | 0.557 |
+| HL:xyz:CL | sess_amd | 51 | 0.225 | None | 1.83 | -0.022 | 0.429 |
+| HL:xyz:CL | sc_gann | 8 | 0.562 | None | 1.57 | 1.5 | 0.0 |
+| HL:xyz:CL | pa_inside | 29 | 0.466 | None | 1.57 | 0.458 | 0.471 |
+| HL:xyz:BRENTOIL | ews_double_three | 4 | 0.875 | None | 1.73 | None | 0.875 |
+| HL:xyz:BRENTOIL | po3 | 5 | 1.0 | None | 1.63 | 0.875 | 1.5 |
+| HL:xyz:BRENTOIL | cp_dbl_bottom | 6 | 1.083 | None | 1.58 | 1.5 | 0.875 |
+| HL:xyz:BRENTOIL | ew3 | 95 | 0.123 | None | 1.19 | 0.22 | 0.05 |
+| HL:xyz:BRENTOIL | dbl | 42 | 0.201 | None | 1.09 | -0.062 | 0.364 |
+| HL:xyz:EUR | ew5 | 13 | 0.439 | None | 1.76 | 0.5 | 0.401 |
+| HL:xyz:EUR | cp_channel_dn | 29 | 0.062 | None | 1.34 | 0.562 | -0.128 |
+| HL:xyz:EUR | ews_double_combo | 20 | 0.085 | None | 1.25 | -0.333 | 1.339 |
+| HL:xyz:EUR | m2022 | 54 | 0.024 | None | 1.12 | 0.279 | -0.152 |
+| HL:xyz:EUR | po3 | 7 | -0.286 | None | 1.0 | 0.667 | -1.0 |
 | HL:xyz:JPY | sma1040 | 6 | 0.548 | None | 2.24 | 1.5 | 0.358 |
-| HL:xyz:JPY | ews_contracting | 4 | 0.875 | None | 1.73 | 0.667 | 1.5 |
-| HL:xyz:JPY | ob | 139 | 0.1 | None | 1.57 | 0.26 | -0.007 |
-| HL:xyz:JPY | cp_tri_desc | 10 | 0.5 | None | 1.5 | 0.5 | 0.5 |
-| HL:xyz:GBP | cp_pennant_bull | 13 | 0.721 | None | 2.52 | 1.0 | 0.547 |
-| HL:xyz:GBP | cp_channel_dn | 13 | 0.538 | None | 2.31 | 0.25 | 0.591 |
-| HL:xyz:GBP | ews_impulse | 8 | 0.562 | None | 2.05 | 0.25 | 0.667 |
-| HL:xyz:GBP | cp_diamond_top | 3 | 1.5 | None | 2.0 | 1.5 | 1.5 |
-| HL:xyz:GBP | ew_r3_v | 17 | -0.265 | None | 1.73 | 0.389 | -1.0 |
-| HL:xyz:SP500 | ews_impulse | 12 | 0.458 | None | 3.32 | 0.875 | 0.25 |
-| HL:xyz:SP500 | breaker | 29 | 0.724 | None | 3.02 | 0.731 | 0.719 |
-| HL:xyz:SP500 | ews_double_three | 9 | 0.173 | None | 2.35 | 0.18 | 0.169 |
-| HL:xyz:SP500 | unicorn | 34 | 0.324 | None | 2.32 | 0.375 | 0.25 |
-| HL:xyz:SP500 | cp_multi_bottom | 33 | 0.198 | None | 2.24 | 0.538 | -0.023 |
-| HL:xyz:XYZ100 | wavec | 22 | 0.933 | None | 2.2 | 0.893 | 0.967 |
-| HL:xyz:XYZ100 | m2022 | 61 | 0.2 | None | 1.79 | 0.146 | 0.235 |
-| HL:xyz:XYZ100 | kzs | 5 | 0.5 | None | 1.63 | 0.875 | -1.0 |
-| HL:xyz:XYZ100 | ew_r2_d1 | 52 | 0.223 | None | 1.55 | 0.25 | 0.213 |
-| HL:xyz:XYZ100 | cp_flag_bull | 39 | 0.317 | None | 1.45 | 0.136 | 0.528 |
-| BTC-USDT | ews_double_zigzag | 18 | 0.25 | None | 3.29 | 1.5 | -0.231 |
-| BTC-USDT | liqline | 260 | 0.144 | None | 2.24 | 0.071 | 0.202 |
-| BTC-USDT | donch | 263 | 0.18 | None | 2.12 | -0.039 | 0.361 |
-| BTC-USDT | breaker | 48 | 0.109 | None | 2.1 | -0.123 | 0.362 |
-| BTC-USDT | sc_gann | 6 | 0.631 | None | 2.07 | 1.014 | 0.247 |
-| ETH-USDT | ohl_open | 263 | 0.121 | None | 2.23 | 0.2 | 0.062 |
-| ETH-USDT | vwap | 694 | 0.095 | None | 2.19 | 0.019 | 0.153 |
-| ETH-USDT | ew_r2_v | 93 | 0.143 | None | 2.17 | 0.006 | 0.247 |
-| ETH-USDT | ema_stack | 463 | 0.111 | None | 2.04 | -0.005 | 0.193 |
-| ETH-USDT | ews_triple_combo | 10 | 0.146 | None | 1.95 | 1.241 | -0.583 |
-| SOL-USDT | ews_contracting | 4 | 0.875 | None | 3.0 | 0.667 | 1.5 |
-| SOL-USDT | cp_pennant_bear | 14 | 0.715 | None | 2.46 | 0.667 | 0.728 |
-| SOL-USDT | cp_channel_dn | 40 | 0.432 | None | 2.19 | 0.667 | 0.239 |
-| SOL-USDT | zombie | 76 | 0.402 | None | 2.17 | 0.488 | 0.316 |
-| SOL-USDT | cp_hs | 31 | 0.246 | None | 2.17 | -0.062 | 0.353 |
+| HL:xyz:JPY | msb_ob | 185 | 0.243 | None | 1.92 | 0.198 | 0.28 |
+| HL:xyz:JPY | ews_zigzag | 46 | 0.302 | None | 1.8 | 0.328 | 0.273 |
+| HL:xyz:JPY | rsi_div | 77 | -0.064 | None | 1.55 | -0.117 | -0.02 |
+| HL:xyz:JPY | cp_tl_resist | 81 | 0.227 | None | 1.14 | 0.116 | 0.288 |
+| HL:xyz:GBP | ote | 46 | 0.106 | None | 3.39 | -0.118 | 0.238 |
+| HL:xyz:GBP | cp_diamond_top | 4 | 1.5 | None | 3.0 | 1.5 | 1.5 |
+| HL:xyz:GBP | cp_round_bottom | 5 | 1.0 | None | 2.45 | 0.875 | 1.5 |
+| HL:xyz:GBP | cp_channel_dn | 14 | 0.607 | None | 2.28 | 0.25 | 0.667 |
+| HL:xyz:GBP | harm_vol_abcd_tight | 3 | 0.667 | None | 2.0 | 1.5 | 0.25 |
+| HL:xyz:SP500 | harm_vol_abcd | 5 | 1.0 | None | 2.45 | 1.5 | 0.875 |
+| HL:xyz:SP500 | breaker | 37 | 0.419 | None | 1.87 | 0.346 | 0.458 |
+| HL:xyz:SP500 | cp_tri_desc | 12 | 0.458 | None | 1.77 | 0.071 | 1.0 |
+| HL:xyz:SP500 | ews_regular_flat | 5 | 0.0 | None | 1.63 | 0.25 | -0.167 |
+| HL:xyz:SP500 | harm_abcd | 5 | 0.886 | None | 1.63 | -1.0 | 1.357 |
+| HL:xyz:XYZ100 | wavec | 26 | 0.824 | None | 2.86 | 0.667 | 0.96 |
+| HL:xyz:XYZ100 | cp_tl_resist | 97 | 0.3 | None | 1.88 | 0.357 | 0.268 |
+| HL:xyz:XYZ100 | cp_bump_top | 11 | 0.364 | None | 1.79 | 0.25 | 0.429 |
+| HL:xyz:XYZ100 | cp_hs | 19 | 0.488 | None | 1.62 | 0.5 | 0.475 |
+| HL:xyz:XYZ100 | ew_r3_d2 | 6 | -0.302 | None | 1.49 | -1.0 | -0.163 |
+| BTC-USDT | ohl_open | 296 | 0.168 | None | 3.69 | 0.154 | 0.18 |
+| BTC-USDT | cp_flag_bear | 40 | 0.15 | None | 2.64 | -0.375 | 0.501 |
+| BTC-USDT | wyck | 23 | 0.636 | None | 2.47 | 0.608 | 0.666 |
+| BTC-USDT | ews_regular_flat | 8 | 0.875 | None | 2.38 | 0.25 | 1.5 |
+| BTC-USDT | cp_diamond_bottom | 6 | 1.083 | None | 2.24 | 1.5 | 0.667 |
+| ETH-USDT | cp_cup_handle | 8 | 0.788 | None | 4.48 | 0.875 | 0.701 |
+| ETH-USDT | harm_abcd_tight | 6 | 0.667 | None | 2.24 | 0.875 | 0.25 |
+| ETH-USDT | cp_hs | 37 | 0.351 | None | 2.09 | -0.167 | 0.6 |
+| ETH-USDT | zombie | 73 | 0.222 | None | 2.08 | 0.36 | 0.108 |
+| ETH-USDT | harm_vol_cypher | 4 | 0.875 | None | 1.73 | 1.5 | 0.667 |
+| SOL-USDT | judas | 262 | 0.202 | None | 2.02 | 0.446 | -0.007 |
+| SOL-USDT | cp_pennant_bear | 16 | 0.371 | None | 1.92 | 0.875 | 0.204 |
+| SOL-USDT | ema_stack | 458 | 0.134 | None | 1.81 | 0.235 | 0.054 |
+| SOL-USDT | cp_flag_bear | 43 | 0.279 | None | 1.8 | 0.111 | 0.4 |
+| SOL-USDT | fvg | 255 | 0.145 | None | 1.77 | 0.114 | 0.167 |

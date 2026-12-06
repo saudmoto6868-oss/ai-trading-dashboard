@@ -26,8 +26,8 @@ GitHub `main`. After that, `.github/workflows/mirror-gitlab.yml` can fast-forwar
 ## (b) Untracked files in the owner's main checkout `/Users/M7/Documents/ai-trading-dashboard` (listed only; nothing changed there)
 
 That checkout is on `main` at `1aab15ba`, which is already on GitHub (7 commits behind).
-`e0958b78` (same message as `1aab15ba`) is **on no branch** in that checkout: it looks like an older copy of the same
-commit that was replaced. There is nothing unpushed to save. One tracked file has uncommitted edits,
+`e0958b78` is **on no branch**. Its patch is identical to `1aab15ba` (checked with a diff of both patches); only the
+parent differs, so it is a pre-rebase copy. There is nothing unpushed to save. One tracked file has uncommitted edits,
 `docs/MEETING_BOTS_JARVIS_HERMES.md` (+12 lines, section 7.7, 2026-12-06). Another session is writing it. Left alone.
 
 | Path | Size | Verdict | Reason |
@@ -56,9 +56,9 @@ Open PRs on GitHub (2026-12-06):
 | PR | Branch | Last update | Verdict | Reason |
 |---|---|---|---|---|
 | #350 | `claude/ws-flicker-215ccd` | 12-05 | KEEP | The ws-flicker session is active on it. Waiting for the owner's "Merge it". |
-| #348 (draft) | `claude/orderflow-ui-panel-ghills` | 12-05 | KEEP, check | Overlaps #350 (same Workspace blink fix). Close it after #350 if #350 covers it. |
+| #348 (draft) | `claude/orderflow-ui-panel-ghills` | 12-05 | KEEP, check | Both touch `modules/ws/26_snap.js`; #348 also changes `22_panels.js` and `25_guide.js`. Ask the ws-flicker session whether #350 replaces it before closing. |
 | #338 (draft) | `feat/spot-dense-views-mainline-2026-12-04` | 12-04 | KEEP, check | Spot dense views. Three sibling branches (`feat/spot-dense-views-*`, `claude/spot-polish-2026-12-04`): pick one and close the rest. |
-| #241 (draft) | `ccr-d065c0b2-xezbbv` | 12-04 (opened 11-16) | ARCHIVE | Old review (lab audit, H3 pre-registration). Most of it is superseded by the merged H3 work. |
+| #241 (draft) | `ccr-d065c0b2-xezbbv` | 12-04 (opened 11-16) | KEEP, review | Opened 11-16, touches `main.py`, `modules/i18n.py`, lab modules: likely stale against today's main. Not checked whether the merged H3 work covers it. |
 
 Branches: GitHub has **459**, GitLab **102**. The full list, with "commits not on main" and last-commit date, is in
 `docs/inventory/branches_2026-12-06.tsv`.
@@ -67,7 +67,7 @@ Branches: GitHub has **459**, GitLab **102**. The full list, with "commits not o
 |---|---|---|---|
 | GitHub, fully contained in `main` | 161 | DELETE-candidate | Nothing is lost: every commit is on `main`. |
 | GitLab, fully contained in GitHub `main` | 50 | DELETE-candidate | Same. |
-| Not contained, last commit before 2026-11-06 (older than 30 days) | 211 (both hosts) | ARCHIVE | Most were squash-merged, so their commits show as "not on main" while the content is there. Proposal: tag each one as `archive/<name>` first, then delete only after the owner says yes. |
+| Not contained, last commit before 2026-11-06 (older than 30 days) | 211 (both hosts) | ARCHIVE | Many PRs here are squash-merged, so a branch can look "not on main" while its content is there. **Assumption, not checked** (the patch-level scan was stopped: too slow on 561 branches). Proposal: tag each as `archive/<name>` first; delete only after the owner says yes. |
 | Not contained, last 30 days | 139 (both hosts) | KEEP until reviewed | Includes `gitlab/feat/institutional-intelligence-*` (16-38 commits, active 12-05/06) and `gitlab/github-sync/2026-12-05`. |
 | GitHub branches named `gitlab/*` | many | KEEP | Copies made by `scripts/git_backup_sync.sh`. These are backups by design. |
 

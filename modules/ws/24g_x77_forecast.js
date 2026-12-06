@@ -6,12 +6,12 @@
 const X77_SKIP = {cp_tl_support:1, cp_tl_resist:1, cp_channel_up:1, cp_channel_dn:1, cp_channel_h:1};   // lines only: no breakout rule with a measured target
 function x77Plans(d, extra){   // d = closed candles -> [{id, name, dir:"long"|"short", state:"forming"|"triggered", entry, stop, target, bars, lines:[[i0,p0,i1,p1]], alt}]
   const n = d.length, out = []; if (n < 60) return out; const c = d[n-1].c; let atr = 0; for (let i = n - 14; i < n; i++) atr += Math.max(d[i].h - d[i].l, Math.abs(d[i].h - d[i-1].c), Math.abs(d[i].l - d[i-1].c))/14;
-  const push = (id, name, dir, entry, stop, target, bars, lines, alt) => {
+  const push = (id, name, dir, entry, stop, target, bars, lines, alt, st) => {   // st: the finder's own state (a limit entry waiting for a retest is not 'triggered' just because price is beyond it)
     if (![entry, stop, target].every(v => isFinite(v) && v > 0)) return; const up = dir === "long";
     if (up ? !(stop < entry && entry < target) : !(stop > entry && entry > target)) return;
     if (Math.abs(entry - stop) > 8*atr || Math.abs(target - entry) > 20*atr || Math.abs(entry - c) > 8*atr) return;   // a plan far off this timeframe's scale is not a forecast for this chart
     if (up ? (c >= target || c <= stop) : (c <= target || c >= stop)) return;   // already done or already failed: nothing left to forecast
-    out.push({id, name, dir, state:(up ? c > entry : c < entry) ? "triggered" : "forming", entry, stop, target, bars:Math.max(8, Math.min(40, Math.round(bars || 12))), lines:lines || [], alt:!!alt}); };
+    out.push({id, name, dir, state:st || ((up ? c > entry : c < entry) ? "triggered" : "forming"), entry, stop, target, bars:Math.max(8, Math.min(40, Math.round(bars || 12))), lines:lines || [], alt:!!alt}); };
   try { const P = cpFind(d); Object.keys(P).forEach(id => { if (X77_SKIP[id]) return; const S = P[id]; if (!S || !S.length) return; const nm = CP_NAMES[id] || [id, id, null];
       const i0 = Math.max(0, Math.min(...S.map(s => s[0]))), ends = S.map(s => s[3]), U = Math.max(...ends), L = Math.min(...ends); let hi = -Infinity, lo = Infinity;
       for (let i = i0; i < n; i++){ if (d[i].h > hi) hi = d[i].h; if (d[i].l < lo) lo = d[i].l; }
@@ -24,8 +24,8 @@ function x77Plans(d, extra){   // d = closed candles -> [{id, name, dir:"long"|"
       push("harm", h.name, q.dir, q.entry, q.stop, q.tps[0], 14, h.pts.slice(1).map((p, k) => [h.pts[k].i, h.pts[k].p, p.i, p.p])); }); } catch(e){}
   [["elliott", "ew", "Elliott golden zone", "إليوت: المنطقة الذهبية"], ["gann", "gann", "Gann 1x1 cross", "جان: عبور 1x1"]].forEach(([k, id, en, ar]) => {
     try { const q = schoolCall(d, k); if (q) push(id, Lg(en, ar), q.dir, q.entry, q.stop, q.tps[0], 12, []); } catch(e){} });
-  try { if (typeof picFind === "function") picFind(d).forEach(q => push(q.id, Lg(q.name[0], q.name[1]), q.dir, q.entry, q.stop, q.target, 14, (q.pts || []).slice(1).map((p, k) => [q.pts[k][0], q.pts[k][1], p[0], p[1]]))); } catch(e){}
-  (extra || []).forEach(q => push(q.id, q.name, q.dir, q.entry, q.stop, q.target, 12, []));
+  try { if (typeof picFind === "function") picFind(d).forEach(q => push(q.id, Lg(q.name[0], q.name[1]), q.dir, q.entry, q.stop, q.target, 14, (q.pts || []).slice(1).map((p, k) => [q.pts[k][0], q.pts[k][1], p[0], p[1]]), false, q.state)); } catch(e){}
+  (extra || []).forEach(q => push(q.id, q.name, q.dir, q.entry, q.stop, q.target, 12, [], false, q.state || "forming"));
   const M = [];   // matching plans (same side, entry within 0.2 %, target within 0.4 %) are ONE idea seen by several methods: merge, count the agreement
   out.forEach(p => { const m = M.find(q => q.dir === p.dir && Math.abs(q.entry - p.entry) <= .002*p.entry && Math.abs(q.target - p.target) <= .004*p.target);
     if (m){ m.n++; m.also.push(p.name); if (!m.lines.length) m.lines = p.lines; if (p.state === "triggered") m.state = "triggered"; if (!p.alt) m.alt = false; } else M.push(Object.assign(p, {n:1, also:[]})); });

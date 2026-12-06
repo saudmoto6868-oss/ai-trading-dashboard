@@ -101,7 +101,7 @@ def render(br: dict) -> str:
     fl = br.get("raw_flow") or {}
     ct = br.get("raw_cot") or {}
     st = br.get("stats") or {}
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    now = br.get("at") or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     best = max(hz.values(), key=lambda h: h["score"])
     out = [f'<html dir="rtl"><head><meta charset="utf-8">{CSS}</head><body>']
     out.append(f'<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px 0;max-width:1600px;margin:auto">'

@@ -61,6 +61,7 @@ class Panel {
     if (MOB){ this.max = !this.max; this.apply(); this.root.scrollIntoView({block:"start"}); return; }
     if (!this.max){ this.prev = Object.assign({}, this.rect); { const v = Ws.viewRect(); this.rect = {x:0, y:v.y, w:Ws.el.clientWidth, h:v.h}; } this.max = true; this.min = false; this.root.classList.remove("min"); }
     else { this.rect = this.prev; this.max = false; }
+    this.state.max = this.max ? 1 : 0;   // kept with the layout: a reload / rebuild opens it maximized again (owner 2026-12-05)
     this.apply(); this.front(); Ws.save();
   }
   bindDrag(){

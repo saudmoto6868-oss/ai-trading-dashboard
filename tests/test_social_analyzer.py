@@ -3,6 +3,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "social_analyzer"))
+try:   # the tool's own dependency; not in the app's requirements (CI): skip instead of failing
+    import yt_dlp  # noqa: F401
+except ImportError:
+    print("skip test_social_analyzer: yt_dlp not installed (pip install yt-dlp to run it)")
+    sys.exit(0)
 
 import analyze  # noqa: E402
 import sources  # noqa: E402

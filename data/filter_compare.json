@@ -3,144 +3,144 @@
   "donch": {
    "off": {
     "n": 36,
-    "win": 47.2,
-    "avg": 0.1991,
-    "base_win": 41.7,
-    "base_avg": -0.5045,
+    "win": 52.8,
+    "avg": 0.3329,
+    "base_win": 61.1,
+    "base_avg": 0.4584,
     "edge": false
    },
    "on": {
     "n": 36,
-    "win": 47.2,
-    "avg": 0.1991,
-    "base_win": 41.7,
-    "base_avg": -0.5045,
+    "win": 52.8,
+    "avg": 0.3329,
+    "base_win": 61.1,
+    "base_avg": 0.4584,
     "edge": false
    }
   },
   "sess_amd": {
    "off": {
-    "n": 15,
-    "win": 53.3,
-    "avg": -0.5812,
-    "base_win": 66.7,
-    "base_avg": 0.9023,
+    "n": 14,
+    "win": 50.0,
+    "avg": -0.7096,
+    "base_win": 71.4,
+    "base_avg": 0.934,
     "edge": false
    },
    "on": {
-    "n": 15,
-    "win": 53.3,
-    "avg": -0.5812,
-    "base_win": 66.7,
-    "base_avg": 0.9023,
+    "n": 14,
+    "win": 50.0,
+    "avg": -0.7096,
+    "base_win": 71.4,
+    "base_avg": 0.934,
     "edge": false
    }
   },
   "orb": {
    "off": {
-    "n": 13,
-    "win": 53.8,
-    "avg": 0.4379,
-    "base_win": 69.2,
-    "base_avg": 0.5352,
+    "n": 16,
+    "win": 50.0,
+    "avg": 0.3004,
+    "base_win": 43.8,
+    "base_avg": -0.1376,
     "edge": false
    },
    "on": {
-    "n": 11,
-    "win": 54.5,
-    "avg": 0.267,
-    "base_win": 72.7,
-    "base_avg": 0.6869,
+    "n": 12,
+    "win": 41.7,
+    "avg": 0.1859,
+    "base_win": 25.0,
+    "base_avg": -0.7924,
     "edge": false
    }
   },
   "ob": {
    "off": {
-    "n": 39,
-    "win": 46.2,
-    "avg": -0.5225,
-    "base_win": 53.8,
-    "base_avg": 0.3609,
+    "n": 41,
+    "win": 39.0,
+    "avg": -0.4452,
+    "base_win": 53.7,
+    "base_avg": 0.4588,
     "edge": false
    },
    "on": {
-    "n": 18,
-    "win": 44.4,
-    "avg": -0.4229,
-    "base_win": 33.3,
-    "base_avg": -0.519,
+    "n": 19,
+    "win": 42.1,
+    "avg": -0.3864,
+    "base_win": 42.1,
+    "base_avg": -0.0521,
     "edge": false
    }
   },
   "breaker": {
    "off": {
-    "n": 16,
-    "win": 68.8,
-    "avg": 0.1581,
-    "base_win": 43.8,
-    "base_avg": -0.2557,
+    "n": 17,
+    "win": 35.3,
+    "avg": -0.2059,
+    "base_win": 52.9,
+    "base_avg": -0.1003,
     "edge": false
    },
    "on": {
-    "n": 2,
-    "win": 50.0,
-    "avg": 0.2707,
-    "base_win": 50.0,
-    "base_avg": -0.2707,
+    "n": 5,
+    "win": 0.0,
+    "avg": -0.7318,
+    "base_win": 80.0,
+    "base_avg": 0.5233,
     "edge": false
    }
   },
   "unicorn": {
    "off": {
-    "n": 7,
-    "win": 71.4,
-    "avg": 0.0308,
-    "base_win": 14.3,
-    "base_avg": -0.5754,
+    "n": 9,
+    "win": 55.6,
+    "avg": -0.0948,
+    "base_win": 55.6,
+    "base_avg": 0.1795,
     "edge": false
    },
    "on": {
-    "n": 5,
-    "win": 80.0,
-    "avg": 0.3832,
-    "base_win": 40.0,
-    "base_avg": -0.207,
+    "n": 8,
+    "win": 62.5,
+    "avg": 0.0331,
+    "base_win": 37.5,
+    "base_avg": -0.0347,
     "edge": false
    }
   },
   "breakout": {
    "off": {
-    "n": 17,
-    "win": 47.1,
-    "avg": -0.1598,
-    "base_win": 58.8,
-    "base_avg": 0.141,
+    "n": 23,
+    "win": 43.5,
+    "avg": 0.1732,
+    "base_win": 43.5,
+    "base_avg": -0.4762,
     "edge": false
    },
    "on": {
-    "n": 14,
-    "win": 57.1,
-    "avg": 0.2361,
-    "base_win": 71.4,
-    "base_avg": 0.8389,
+    "n": 18,
+    "win": 50.0,
+    "avg": 0.5447,
+    "base_win": 50.0,
+    "base_avg": 0.06,
     "edge": false
    }
   },
   "liqline": {
    "off": {
-    "n": 63,
-    "win": 54.0,
-    "avg": 0.0302,
-    "base_win": 55.6,
-    "base_avg": 0.1106,
+    "n": 60,
+    "win": 56.7,
+    "avg": 0.2337,
+    "base_win": 56.7,
+    "base_avg": 0.3194,
     "edge": false
    },
    "on": {
-    "n": 39,
-    "win": 48.7,
-    "avg": 0.093,
-    "base_win": 61.5,
-    "base_avg": 0.6847,
+    "n": 38,
+    "win": 55.3,
+    "avg": 0.2971,
+    "base_win": 44.7,
+    "base_avg": 0.0143,
     "edge": false
    }
   },
@@ -164,19 +164,19 @@
   },
   "po3": {
    "off": {
-    "n": 3,
-    "win": 66.7,
-    "avg": 1.735,
-    "base_win": 66.7,
-    "base_avg": 2.3277,
+    "n": 4,
+    "win": 75.0,
+    "avg": 1.2939,
+    "base_win": 75.0,
+    "base_avg": 1.6578,
     "edge": false
    },
    "on": {
-    "n": 3,
-    "win": 66.7,
-    "avg": 1.735,
-    "base_win": 66.7,
-    "base_avg": 2.3277,
+    "n": 4,
+    "win": 75.0,
+    "avg": 1.2939,
+    "base_win": 75.0,
+    "base_avg": 1.6578,
     "edge": false
    }
   },
@@ -220,19 +220,19 @@
  "BTC-USDT|1h": {
   "donch": {
    "off": {
-    "n": 43,
-    "win": 58.1,
-    "avg": 0.818,
-    "base_win": 53.5,
-    "base_avg": 0.1748,
+    "n": 45,
+    "win": 57.8,
+    "avg": 0.4658,
+    "base_win": 46.7,
+    "base_avg": 0.0985,
     "edge": false
    },
    "on": {
-    "n": 43,
-    "win": 58.1,
-    "avg": 0.818,
-    "base_win": 53.5,
-    "base_avg": 0.1748,
+    "n": 45,
+    "win": 57.8,
+    "avg": 0.4658,
+    "base_win": 46.7,
+    "base_avg": 0.0985,
     "edge": false
    }
   },
@@ -240,17 +240,17 @@
    "off": {
     "n": 16,
     "win": 43.8,
-    "avg": -0.2771,
-    "base_win": 50.0,
-    "base_avg": -0.0368,
+    "avg": -0.8135,
+    "base_win": 56.2,
+    "base_avg": -0.2572,
     "edge": false
    },
    "on": {
     "n": 16,
     "win": 43.8,
-    "avg": -0.2771,
-    "base_win": 50.0,
-    "base_avg": -0.0368,
+    "avg": -0.8135,
+    "base_win": 56.2,
+    "base_avg": -0.2572,
     "edge": false
    }
   },
@@ -275,126 +275,126 @@
   "ob": {
    "off": {
     "n": 32,
-    "win": 50.0,
-    "avg": 0.4023,
-    "base_win": 46.9,
-    "base_avg": 0.2697,
+    "win": 46.9,
+    "avg": 0.334,
+    "base_win": 56.2,
+    "base_avg": -0.4071,
     "edge": false
    },
    "on": {
     "n": 10,
-    "win": 30.0,
-    "avg": -0.8221,
-    "base_win": 30.0,
-    "base_avg": -0.8838,
+    "win": 50.0,
+    "avg": -0.6491,
+    "base_win": 70.0,
+    "base_avg": 0.5915,
     "edge": false
    }
   },
   "breaker": {
    "off": {
     "n": 19,
-    "win": 47.4,
-    "avg": 0.7799,
-    "base_win": 63.2,
-    "base_avg": 0.9895,
-    "edge": false
-   },
-   "on": {
-    "n": 9,
-    "win": 33.3,
-    "avg": -0.55,
-    "base_win": 44.4,
-    "base_avg": -0.1516,
-    "edge": false
-   }
-  },
-  "unicorn": {
-   "off": {
-    "n": 8,
-    "win": 50.0,
-    "avg": -0.0134,
-    "base_win": 37.5,
-    "base_avg": -0.5349,
+    "win": 63.2,
+    "avg": 0.9269,
+    "base_win": 57.9,
+    "base_avg": 1.0756,
     "edge": false
    },
    "on": {
     "n": 7,
     "win": 42.9,
-    "avg": -0.2277,
-    "base_win": 28.6,
-    "base_avg": -0.2384,
+    "avg": 0.0019,
+    "base_win": 42.9,
+    "base_avg": -0.2578,
+    "edge": false
+   }
+  },
+  "unicorn": {
+   "off": {
+    "n": 11,
+    "win": 63.6,
+    "avg": 1.3045,
+    "base_win": 45.5,
+    "base_avg": 1.1639,
+    "edge": false
+   },
+   "on": {
+    "n": 10,
+    "win": 60.0,
+    "avg": 1.3492,
+    "base_win": 60.0,
+    "base_avg": -1.029,
     "edge": false
    }
   },
   "breakout": {
    "off": {
-    "n": 18,
-    "win": 66.7,
-    "avg": 0.87,
-    "base_win": 66.7,
-    "base_avg": 1.2176,
+    "n": 19,
+    "win": 52.6,
+    "avg": 0.6115,
+    "base_win": 52.6,
+    "base_avg": 0.3094,
     "edge": false
    },
    "on": {
-    "n": 17,
-    "win": 64.7,
-    "avg": 0.9266,
-    "base_win": 64.7,
-    "base_avg": 0.05,
+    "n": 18,
+    "win": 50.0,
+    "avg": 0.6337,
+    "base_win": 44.4,
+    "base_avg": -1.2146,
     "edge": false
    }
   },
   "liqline": {
    "off": {
-    "n": 56,
-    "win": 46.4,
-    "avg": 0.2748,
-    "base_win": 55.4,
-    "base_avg": 0.2772,
+    "n": 58,
+    "win": 50.0,
+    "avg": -0.4503,
+    "base_win": 44.8,
+    "base_avg": -0.2055,
     "edge": false
    },
    "on": {
-    "n": 38,
-    "win": 57.9,
-    "avg": 0.8091,
-    "base_win": 63.2,
-    "base_avg": 0.8123,
+    "n": 36,
+    "win": 44.4,
+    "avg": 0.2264,
+    "base_win": 61.1,
+    "base_avg": 0.1914,
     "edge": false
    }
   },
   "kzs": {
    "off": {
-    "n": 1,
-    "win": 100.0,
-    "avg": 2.4896,
-    "base_win": 100.0,
-    "base_avg": 2.4896,
+    "n": 0,
+    "win": null,
+    "avg": null,
+    "base_win": null,
+    "base_avg": null,
     "edge": false
    },
    "on": {
-    "n": 1,
-    "win": 100.0,
-    "avg": 2.4896,
-    "base_win": 100.0,
-    "base_avg": 2.4896,
+    "n": 0,
+    "win": null,
+    "avg": null,
+    "base_win": null,
+    "base_avg": null,
     "edge": false
    }
   },
   "po3": {
    "off": {
-    "n": 3,
-    "win": 33.3,
-    "avg": 0.3303,
-    "base_win": 33.3,
-    "base_avg": 0.3303,
+    "n": 7,
+    "win": 57.1,
+    "avg": -1.3536,
+    "base_win": 57.1,
+    "base_avg": -1.8412,
     "edge": false
    },
    "on": {
-    "n": 3,
-    "win": 33.3,
-    "avg": 0.3303,
-    "base_win": 33.3,
-    "base_avg": 0.3303,
+    "n": 7,
+    "win": 57.1,
+    "avg": -1.3536,
+    "base_win": 57.1,
+    "base_avg": -1.8412,
     "edge": false
    }
   },
@@ -438,19 +438,19 @@
  "BTC-USDT|4h": {
   "donch": {
    "off": {
-    "n": 44,
-    "win": 45.5,
-    "avg": 0.3241,
-    "base_win": 50.0,
-    "base_avg": -0.5555,
+    "n": 41,
+    "win": 48.8,
+    "avg": 0.5368,
+    "base_win": 46.3,
+    "base_avg": 0.1264,
     "edge": false
    },
    "on": {
-    "n": 44,
-    "win": 45.5,
-    "avg": 0.3241,
-    "base_win": 50.0,
-    "base_avg": -0.5555,
+    "n": 41,
+    "win": 48.8,
+    "avg": 0.5368,
+    "base_win": 46.3,
+    "base_avg": 0.1264,
     "edge": false
    }
   },
@@ -492,91 +492,91 @@
   },
   "ob": {
    "off": {
-    "n": 46,
-    "win": 60.9,
-    "avg": 0.5138,
-    "base_win": 54.3,
-    "base_avg": 0.7975,
+    "n": 45,
+    "win": 60.0,
+    "avg": 0.4953,
+    "base_win": 57.8,
+    "base_avg": 0.6902,
     "edge": false
    },
    "on": {
-    "n": 23,
-    "win": 69.6,
-    "avg": 1.5405,
-    "base_win": 43.5,
-    "base_avg": 0.2099,
+    "n": 21,
+    "win": 66.7,
+    "avg": 1.2681,
+    "base_win": 33.3,
+    "base_avg": 0.2356,
     "edge": false
    }
   },
   "breaker": {
    "off": {
     "n": 23,
-    "win": 60.9,
-    "avg": -0.3993,
-    "base_win": 47.8,
-    "base_avg": -0.9297,
+    "win": 47.8,
+    "avg": -0.6264,
+    "base_win": 43.5,
+    "base_avg": -1.057,
     "edge": false
    },
    "on": {
-    "n": 13,
-    "win": 61.5,
-    "avg": 0.3013,
-    "base_win": 46.2,
-    "base_avg": 1.5138,
+    "n": 12,
+    "win": 58.3,
+    "avg": 0.5833,
+    "base_win": 33.3,
+    "base_avg": 0.9929,
     "edge": false
    }
   },
   "unicorn": {
    "off": {
     "n": 15,
-    "win": 53.3,
-    "avg": -0.7687,
+    "win": 46.7,
+    "avg": -1.2086,
     "base_win": 33.3,
-    "base_avg": -1.3123,
+    "base_avg": -0.9153,
     "edge": false
    },
    "on": {
-    "n": 13,
-    "win": 61.5,
-    "avg": -0.2131,
-    "base_win": 76.9,
-    "base_avg": 1.9374,
+    "n": 14,
+    "win": 50.0,
+    "avg": -0.28,
+    "base_win": 35.7,
+    "base_avg": 0.0343,
     "edge": false
    }
   },
   "breakout": {
    "off": {
-    "n": 13,
-    "win": 46.2,
-    "avg": 1.6196,
-    "base_win": 76.9,
-    "base_avg": 1.5926,
+    "n": 26,
+    "win": 34.6,
+    "avg": -0.2625,
+    "base_win": 42.3,
+    "base_avg": -0.4343,
     "edge": false
    },
    "on": {
-    "n": 13,
-    "win": 46.2,
-    "avg": 1.6196,
-    "base_win": 76.9,
-    "base_avg": 1.5926,
+    "n": 25,
+    "win": 36.0,
+    "avg": -0.2709,
+    "base_win": 56.0,
+    "base_avg": 0.6792,
     "edge": false
    }
   },
   "liqline": {
    "off": {
-    "n": 57,
-    "win": 50.9,
-    "avg": 0.0302,
-    "base_win": 50.9,
-    "base_avg": 0.8167,
+    "n": 56,
+    "win": 46.4,
+    "avg": -0.4443,
+    "base_win": 57.1,
+    "base_avg": -0.2294,
     "edge": false
    },
    "on": {
-    "n": 29,
-    "win": 48.3,
-    "avg": 0.4381,
-    "base_win": 48.3,
-    "base_avg": 0.0928,
+    "n": 43,
+    "win": 46.5,
+    "avg": 0.5273,
+    "base_win": 48.8,
+    "base_avg": -0.2097,
     "edge": false
    }
   },
@@ -874,145 +874,145 @@
  "ETH-USDT|15m": {
   "donch": {
    "off": {
-    "n": 45,
-    "win": 53.3,
-    "avg": 0.1248,
-    "base_win": 57.8,
-    "base_avg": -0.094,
+    "n": 42,
+    "win": 47.6,
+    "avg": 0.0403,
+    "base_win": 52.4,
+    "base_avg": -0.11,
     "edge": false
    },
    "on": {
-    "n": 45,
-    "win": 53.3,
-    "avg": 0.1248,
-    "base_win": 57.8,
-    "base_avg": -0.094,
+    "n": 42,
+    "win": 47.6,
+    "avg": 0.0403,
+    "base_win": 52.4,
+    "base_avg": -0.11,
     "edge": false
    }
   },
   "sess_amd": {
    "off": {
-    "n": 14,
-    "win": 35.7,
-    "avg": 0.0684,
-    "base_win": 42.9,
-    "base_avg": -0.0849,
+    "n": 15,
+    "win": 26.7,
+    "avg": -0.1073,
+    "base_win": 53.3,
+    "base_avg": 0.0729,
     "edge": false
    },
    "on": {
-    "n": 14,
-    "win": 35.7,
-    "avg": 0.0684,
-    "base_win": 42.9,
-    "base_avg": -0.0849,
+    "n": 15,
+    "win": 26.7,
+    "avg": -0.1073,
+    "base_win": 53.3,
+    "base_avg": 0.0729,
     "edge": false
    }
   },
   "orb": {
    "off": {
-    "n": 11,
-    "win": 63.6,
-    "avg": 0.1835,
-    "base_win": 63.6,
-    "base_avg": -0.1163,
+    "n": 14,
+    "win": 50.0,
+    "avg": 0.0503,
+    "base_win": 71.4,
+    "base_avg": 0.9126,
     "edge": false
    },
    "on": {
-    "n": 9,
-    "win": 66.7,
-    "avg": 0.0174,
-    "base_win": 77.8,
-    "base_avg": 0.328,
+    "n": 11,
+    "win": 54.5,
+    "avg": -0.0334,
+    "base_win": 72.7,
+    "base_avg": 0.7791,
     "edge": false
    }
   },
   "ob": {
    "off": {
-    "n": 41,
-    "win": 39.0,
-    "avg": -0.3899,
-    "base_win": 61.0,
-    "base_avg": 0.1927,
+    "n": 39,
+    "win": 41.0,
+    "avg": -0.2663,
+    "base_win": 51.3,
+    "base_avg": 0.1604,
     "edge": false
    },
    "on": {
-    "n": 20,
-    "win": 50.0,
-    "avg": -0.3015,
-    "base_win": 35.0,
-    "base_avg": -0.0728,
+    "n": 19,
+    "win": 42.1,
+    "avg": -0.119,
+    "base_win": 42.1,
+    "base_avg": -0.2593,
     "edge": false
    }
   },
   "breaker": {
    "off": {
-    "n": 21,
-    "win": 52.4,
-    "avg": 0.0664,
-    "base_win": 61.9,
-    "base_avg": 0.4991,
+    "n": 17,
+    "win": 47.1,
+    "avg": -0.0077,
+    "base_win": 29.4,
+    "base_avg": -0.3662,
     "edge": false
    },
    "on": {
     "n": 7,
-    "win": 57.1,
-    "avg": 0.1456,
+    "win": 42.9,
+    "avg": 0.155,
     "base_win": 57.1,
-    "base_avg": 0.1134,
+    "base_avg": 0.1473,
     "edge": false
    }
   },
   "unicorn": {
    "off": {
-    "n": 13,
-    "win": 53.8,
-    "avg": 0.2058,
-    "base_win": 53.8,
-    "base_avg": -0.1062,
+    "n": 11,
+    "win": 27.3,
+    "avg": -0.1901,
+    "base_win": 54.5,
+    "base_avg": -0.0939,
     "edge": false
    },
    "on": {
-    "n": 10,
-    "win": 70.0,
-    "avg": 0.3054,
-    "base_win": 60.0,
-    "base_avg": -0.2908,
+    "n": 8,
+    "win": 50.0,
+    "avg": -0.0383,
+    "base_win": 37.5,
+    "base_avg": -0.0311,
     "edge": false
    }
   },
   "breakout": {
    "off": {
-    "n": 16,
-    "win": 68.8,
-    "avg": 0.4896,
-    "base_win": 43.8,
-    "base_avg": 0.2274,
+    "n": 14,
+    "win": 42.9,
+    "avg": 0.2098,
+    "base_win": 57.1,
+    "base_avg": 1.1761,
     "edge": false
    },
    "on": {
-    "n": 13,
-    "win": 69.2,
-    "avg": 0.1787,
-    "base_win": 76.9,
-    "base_avg": 0.6623,
+    "n": 10,
+    "win": 60.0,
+    "avg": 0.6841,
+    "base_win": 80.0,
+    "base_avg": 1.8698,
     "edge": false
    }
   },
   "liqline": {
    "off": {
-    "n": 58,
-    "win": 50.0,
-    "avg": 0.2962,
-    "base_win": 55.2,
-    "base_avg": 0.2761,
+    "n": 61,
+    "win": 49.2,
+    "avg": 0.2379,
+    "base_win": 47.5,
+    "base_avg": -0.318,
     "edge": false
    },
    "on": {
-    "n": 38,
-    "win": 60.5,
-    "avg": 0.2389,
-    "base_win": 52.6,
-    "base_avg": -0.0805,
+    "n": 37,
+    "win": 59.5,
+    "avg": 0.0056,
+    "base_win": 59.5,
+    "base_avg": -0.0126,
     "edge": false
    }
   },
@@ -1038,17 +1038,17 @@
    "off": {
     "n": 4,
     "win": 75.0,
-    "avg": 0.4316,
+    "avg": 1.4103,
     "base_win": 100.0,
-    "base_avg": 0.7207,
+    "base_avg": 1.4163,
     "edge": false
    },
    "on": {
     "n": 4,
     "win": 75.0,
-    "avg": 0.4316,
+    "avg": 1.4103,
     "base_win": 100.0,
-    "base_avg": 0.7207,
+    "base_avg": 1.4163,
     "edge": false
    }
   },
@@ -1092,37 +1092,37 @@
  "ETH-USDT|1h": {
   "donch": {
    "off": {
-    "n": 46,
-    "win": 52.2,
-    "avg": 0.5546,
-    "base_win": 41.3,
-    "base_avg": -0.2523,
+    "n": 49,
+    "win": 57.1,
+    "avg": 0.4384,
+    "base_win": 49.0,
+    "base_avg": -0.1401,
     "edge": false
    },
    "on": {
-    "n": 46,
-    "win": 52.2,
-    "avg": 0.5546,
-    "base_win": 41.3,
-    "base_avg": -0.2523,
+    "n": 49,
+    "win": 57.1,
+    "avg": 0.4384,
+    "base_win": 49.0,
+    "base_avg": -0.1401,
     "edge": false
    }
   },
   "sess_amd": {
    "off": {
     "n": 13,
-    "win": 61.5,
-    "avg": -0.2883,
-    "base_win": 69.2,
-    "base_avg": 0.6193,
+    "win": 46.2,
+    "avg": -0.648,
+    "base_win": 61.5,
+    "base_avg": 0.9893,
     "edge": false
    },
    "on": {
     "n": 13,
-    "win": 61.5,
-    "avg": -0.2883,
-    "base_win": 69.2,
-    "base_avg": 0.6193,
+    "win": 46.2,
+    "avg": -0.648,
+    "base_win": 61.5,
+    "base_avg": 0.9893,
     "edge": false
    }
   },
@@ -1146,127 +1146,127 @@
   },
   "ob": {
    "off": {
-    "n": 47,
-    "win": 51.1,
-    "avg": 0.3804,
-    "base_win": 48.9,
-    "base_avg": 0.0556,
+    "n": 45,
+    "win": 46.7,
+    "avg": -0.2453,
+    "base_win": 44.4,
+    "base_avg": -0.0302,
     "edge": false
    },
    "on": {
-    "n": 23,
-    "win": 43.5,
-    "avg": -0.346,
-    "base_win": 43.5,
-    "base_avg": 0.0178,
+    "n": 22,
+    "win": 40.9,
+    "avg": -0.6551,
+    "base_win": 40.9,
+    "base_avg": -0.5242,
     "edge": false
    }
   },
   "breaker": {
    "off": {
     "n": 15,
-    "win": 33.3,
-    "avg": -0.8365,
-    "base_win": 53.3,
-    "base_avg": -0.1478,
+    "win": 40.0,
+    "avg": -0.181,
+    "base_win": 66.7,
+    "base_avg": 0.6014,
     "edge": false
    },
    "on": {
-    "n": 5,
-    "win": 20.0,
-    "avg": -1.9997,
-    "base_win": 60.0,
-    "base_avg": -0.8194,
+    "n": 7,
+    "win": 42.9,
+    "avg": 0.0003,
+    "base_win": 71.4,
+    "base_avg": 0.8614,
     "edge": false
    }
   },
   "unicorn": {
    "off": {
-    "n": 7,
-    "win": 14.3,
-    "avg": -1.4168,
-    "base_win": 28.6,
-    "base_avg": -1.0041,
+    "n": 10,
+    "win": 40.0,
+    "avg": 0.2013,
+    "base_win": 50.0,
+    "base_avg": 0.4866,
     "edge": false
    },
    "on": {
-    "n": 6,
-    "win": 0.0,
-    "avg": -1.8692,
-    "base_win": 66.7,
-    "base_avg": 1.1797,
+    "n": 9,
+    "win": 33.3,
+    "avg": 0.1008,
+    "base_win": 33.3,
+    "base_avg": -0.1645,
     "edge": false
    }
   },
   "breakout": {
    "off": {
-    "n": 16,
-    "win": 43.8,
-    "avg": 0.8303,
-    "base_win": 50.0,
-    "base_avg": -0.1115,
+    "n": 20,
+    "win": 50.0,
+    "avg": 0.343,
+    "base_win": 30.0,
+    "base_avg": -1.0805,
     "edge": false
    },
    "on": {
-    "n": 15,
-    "win": 46.7,
-    "avg": 0.9006,
-    "base_win": 33.3,
-    "base_avg": -1.007,
+    "n": 19,
+    "win": 47.4,
+    "avg": 0.3567,
+    "base_win": 52.6,
+    "base_avg": 0.6148,
     "edge": false
    }
   },
   "liqline": {
    "off": {
-    "n": 58,
-    "win": 41.4,
-    "avg": -0.2021,
-    "base_win": 34.5,
-    "base_avg": -0.5881,
+    "n": 61,
+    "win": 52.5,
+    "avg": -0.167,
+    "base_win": 49.2,
+    "base_avg": -0.2724,
     "edge": false
    },
    "on": {
-    "n": 33,
-    "win": 57.6,
-    "avg": 0.9686,
-    "base_win": 42.4,
-    "base_avg": -0.4599,
+    "n": 42,
+    "win": 54.8,
+    "avg": -0.0761,
+    "base_win": 54.8,
+    "base_avg": 0.0218,
     "edge": false
    }
   },
   "kzs": {
    "off": {
-    "n": 1,
-    "win": 100.0,
-    "avg": 2.2658,
-    "base_win": 100.0,
-    "base_avg": 2.2658,
+    "n": 0,
+    "win": null,
+    "avg": null,
+    "base_win": null,
+    "base_avg": null,
     "edge": false
    },
    "on": {
-    "n": 1,
-    "win": 100.0,
-    "avg": 2.2658,
-    "base_win": 100.0,
-    "base_avg": 2.2658,
+    "n": 0,
+    "win": null,
+    "avg": null,
+    "base_win": null,
+    "base_avg": null,
     "edge": false
    }
   },
   "po3": {
    "off": {
-    "n": 7,
-    "win": 42.9,
-    "avg": -0.0358,
-    "base_win": 14.3,
-    "base_avg": -0.7678,
+    "n": 11,
+    "win": 45.5,
+    "avg": -1.3578,
+    "base_win": 63.6,
+    "base_avg": 0.793,
     "edge": false
    },
    "on": {
-    "n": 7,
-    "win": 42.9,
-    "avg": -0.0358,
-    "base_win": 14.3,
-    "base_avg": -0.7678,
+    "n": 11,
+    "win": 45.5,
+    "avg": -1.3578,
+    "base_win": 63.6,
+    "base_avg": 0.793,
     "edge": false
    }
   },
@@ -1311,18 +1311,18 @@
   "donch": {
    "off": {
     "n": 43,
-    "win": 53.5,
-    "avg": 0.7874,
-    "base_win": 55.8,
-    "base_avg": 0.1435,
+    "win": 58.1,
+    "avg": 0.5264,
+    "base_win": 39.5,
+    "base_avg": 0.2549,
     "edge": false
    },
    "on": {
     "n": 43,
-    "win": 53.5,
-    "avg": 0.7874,
-    "base_win": 55.8,
-    "base_avg": 0.1435,
+    "win": 58.1,
+    "avg": 0.5264,
+    "base_win": 39.5,
+    "base_avg": 0.2549,
     "edge": false
    }
   },
@@ -1364,91 +1364,91 @@
   },
   "ob": {
    "off": {
-    "n": 43,
-    "win": 48.8,
-    "avg": 0.332,
-    "base_win": 60.5,
-    "base_avg": 0.9876,
+    "n": 41,
+    "win": 58.5,
+    "avg": -0.0351,
+    "base_win": 48.8,
+    "base_avg": 0.063,
     "edge": false
    },
    "on": {
-    "n": 28,
-    "win": 53.6,
-    "avg": 0.8017,
-    "base_win": 60.7,
-    "base_avg": -0.4633,
+    "n": 21,
+    "win": 57.1,
+    "avg": -0.7505,
+    "base_win": 47.6,
+    "base_avg": -0.8711,
     "edge": false
    }
   },
   "breaker": {
    "off": {
-    "n": 19,
-    "win": 63.2,
-    "avg": 0.4636,
-    "base_win": 52.6,
-    "base_avg": -0.1852,
+    "n": 13,
+    "win": 53.8,
+    "avg": 0.4409,
+    "base_win": 30.8,
+    "base_avg": -0.6506,
     "edge": false
    },
    "on": {
-    "n": 10,
-    "win": 60.0,
-    "avg": -0.2063,
-    "base_win": 50.0,
-    "base_avg": -0.176,
+    "n": 6,
+    "win": 83.3,
+    "avg": 1.4058,
+    "base_win": 66.7,
+    "base_avg": 0.8864,
     "edge": false
    }
   },
   "unicorn": {
    "off": {
-    "n": 9,
-    "win": 55.6,
-    "avg": -0.5728,
-    "base_win": 66.7,
-    "base_avg": -0.446,
+    "n": 10,
+    "win": 60.0,
+    "avg": 0.6824,
+    "base_win": 70.0,
+    "base_avg": 0.4671,
     "edge": false
    },
    "on": {
-    "n": 8,
-    "win": 62.5,
-    "avg": -0.5524,
-    "base_win": 87.5,
-    "base_avg": -0.0778,
+    "n": 9,
+    "win": 55.6,
+    "avg": 0.6513,
+    "base_win": 77.8,
+    "base_avg": 0.7804,
     "edge": false
    }
   },
   "breakout": {
    "off": {
-    "n": 16,
-    "win": 50.0,
-    "avg": 0.391,
-    "base_win": 50.0,
-    "base_avg": -0.8464,
+    "n": 21,
+    "win": 28.6,
+    "avg": -0.3942,
+    "base_win": 52.4,
+    "base_avg": 1.3446,
     "edge": false
    },
    "on": {
-    "n": 15,
-    "win": 53.3,
-    "avg": 0.5952,
-    "base_win": 53.3,
-    "base_avg": -0.7247,
+    "n": 20,
+    "win": 30.0,
+    "avg": -0.331,
+    "base_win": 50.0,
+    "base_avg": 1.329,
     "edge": false
    }
   },
   "liqline": {
    "off": {
-    "n": 52,
-    "win": 36.5,
-    "avg": -0.1928,
-    "base_win": 48.1,
-    "base_avg": -0.4344,
+    "n": 57,
+    "win": 43.9,
+    "avg": 0.0258,
+    "base_win": 47.4,
+    "base_avg": 0.2489,
     "edge": false
    },
    "on": {
-    "n": 35,
-    "win": 37.1,
-    "avg": -0.6855,
-    "base_win": 62.9,
-    "base_avg": -0.8982,
+    "n": 42,
+    "win": 38.1,
+    "avg": 0.2461,
+    "base_win": 47.6,
+    "base_avg": -0.3202,
     "edge": false
    }
   },
@@ -1746,145 +1746,145 @@
  "SOL-USDT|15m": {
   "donch": {
    "off": {
-    "n": 39,
-    "win": 48.7,
-    "avg": 0.166,
-    "base_win": 53.8,
-    "base_avg": -0.1459,
+    "n": 42,
+    "win": 45.2,
+    "avg": 0.0511,
+    "base_win": 45.2,
+    "base_avg": 0.0457,
     "edge": false
    },
    "on": {
-    "n": 39,
-    "win": 48.7,
-    "avg": 0.166,
-    "base_win": 53.8,
-    "base_avg": -0.1459,
+    "n": 42,
+    "win": 45.2,
+    "avg": 0.0511,
+    "base_win": 45.2,
+    "base_avg": 0.0457,
     "edge": false
    }
   },
   "sess_amd": {
    "off": {
-    "n": 13,
-    "win": 69.2,
-    "avg": 0.7226,
-    "base_win": 46.2,
-    "base_avg": 0.236,
+    "n": 15,
+    "win": 53.3,
+    "avg": -0.1973,
+    "base_win": 73.3,
+    "base_avg": 0.7011,
     "edge": false
    },
    "on": {
-    "n": 13,
-    "win": 69.2,
-    "avg": 0.7226,
-    "base_win": 46.2,
-    "base_avg": 0.236,
+    "n": 15,
+    "win": 53.3,
+    "avg": -0.1973,
+    "base_win": 73.3,
+    "base_avg": 0.7011,
     "edge": false
    }
   },
   "orb": {
    "off": {
-    "n": 15,
-    "win": 53.3,
-    "avg": 0.2753,
-    "base_win": 46.7,
-    "base_avg": 0.0515,
+    "n": 14,
+    "win": 35.7,
+    "avg": 0.184,
+    "base_win": 64.3,
+    "base_avg": 0.4336,
     "edge": false
    },
    "on": {
-    "n": 12,
-    "win": 50.0,
-    "avg": -0.0041,
-    "base_win": 58.3,
-    "base_avg": 0.2695,
+    "n": 10,
+    "win": 30.0,
+    "avg": -0.4092,
+    "base_win": 60.0,
+    "base_avg": -0.0678,
     "edge": false
    }
   },
   "ob": {
    "off": {
-    "n": 36,
-    "win": 63.9,
-    "avg": 0.0095,
-    "base_win": 50.0,
-    "base_avg": -0.0743,
+    "n": 34,
+    "win": 55.9,
+    "avg": -0.3069,
+    "base_win": 64.7,
+    "base_avg": 0.329,
     "edge": false
    },
    "on": {
-    "n": 10,
-    "win": 70.0,
-    "avg": -0.0358,
-    "base_win": 60.0,
-    "base_avg": 0.3781,
+    "n": 8,
+    "win": 62.5,
+    "avg": 0.183,
+    "base_win": 37.5,
+    "base_avg": -0.4619,
     "edge": false
    }
   },
   "breaker": {
    "off": {
-    "n": 23,
-    "win": 52.2,
-    "avg": 0.2355,
-    "base_win": 39.1,
-    "base_avg": 0.1266,
+    "n": 26,
+    "win": 61.5,
+    "avg": 0.0834,
+    "base_win": 50.0,
+    "base_avg": -0.0444,
     "edge": false
    },
    "on": {
     "n": 9,
-    "win": 33.3,
-    "avg": -0.3999,
-    "base_win": 44.4,
-    "base_avg": 0.0886,
+    "win": 44.4,
+    "avg": -0.882,
+    "base_win": 66.7,
+    "base_avg": -0.0804,
     "edge": false
    }
   },
   "unicorn": {
    "off": {
-    "n": 19,
-    "win": 52.6,
-    "avg": 0.1697,
-    "base_win": 42.1,
-    "base_avg": 0.1825,
+    "n": 20,
+    "win": 65.0,
+    "avg": 0.4229,
+    "base_win": 65.0,
+    "base_avg": 0.4499,
     "edge": false
    },
    "on": {
     "n": 15,
-    "win": 53.3,
-    "avg": 0.0493,
-    "base_win": 53.3,
-    "base_avg": 0.1516,
+    "win": 66.7,
+    "avg": 0.1732,
+    "base_win": 73.3,
+    "base_avg": 0.2627,
     "edge": false
    }
   },
   "breakout": {
    "off": {
-    "n": 18,
-    "win": 38.9,
-    "avg": -0.0548,
-    "base_win": 38.9,
-    "base_avg": -0.5136,
+    "n": 15,
+    "win": 53.3,
+    "avg": 0.3096,
+    "base_win": 60.0,
+    "base_avg": 0.4808,
     "edge": false
    },
    "on": {
-    "n": 14,
-    "win": 50.0,
-    "avg": 0.1476,
-    "base_win": 50.0,
-    "base_avg": 0.314,
+    "n": 13,
+    "win": 46.2,
+    "avg": 0.2897,
+    "base_win": 38.5,
+    "base_avg": -0.4824,
     "edge": false
    }
   },
   "liqline": {
    "off": {
-    "n": 55,
-    "win": 36.4,
-    "avg": -0.1746,
-    "base_win": 56.4,
-    "base_avg": -0.0596,
+    "n": 58,
+    "win": 51.7,
+    "avg": 0.5474,
+    "base_win": 44.8,
+    "base_avg": 0.1006,
     "edge": false
    },
    "on": {
-    "n": 34,
-    "win": 41.2,
-    "avg": 0.0607,
-    "base_win": 61.8,
-    "base_avg": 0.3848,
+    "n": 35,
+    "win": 37.1,
+    "avg": 0.0746,
+    "base_win": 51.4,
+    "base_avg": 0.2304,
     "edge": false
    }
   },
@@ -1908,19 +1908,19 @@
   },
   "po3": {
    "off": {
-    "n": 2,
-    "win": 50.0,
-    "avg": -1.1861,
-    "base_win": 100.0,
-    "base_avg": 1.1998,
+    "n": 3,
+    "win": 33.3,
+    "avg": -0.0451,
+    "base_win": 33.3,
+    "base_avg": -0.0186,
     "edge": false
    },
    "on": {
-    "n": 2,
-    "win": 50.0,
-    "avg": -1.1861,
-    "base_win": 100.0,
-    "base_avg": 1.1998,
+    "n": 3,
+    "win": 33.3,
+    "avg": -0.0451,
+    "base_win": 33.3,
+    "base_avg": -0.0186,
     "edge": false
    }
   },
@@ -1964,37 +1964,37 @@
  "SOL-USDT|1h": {
   "donch": {
    "off": {
-    "n": 47,
-    "win": 59.6,
-    "avg": 0.2537,
-    "base_win": 48.9,
-    "base_avg": -0.1845,
+    "n": 46,
+    "win": 52.2,
+    "avg": 0.0821,
+    "base_win": 60.9,
+    "base_avg": 0.5475,
     "edge": false
    },
    "on": {
-    "n": 47,
-    "win": 59.6,
-    "avg": 0.2537,
-    "base_win": 48.9,
-    "base_avg": -0.1845,
+    "n": 46,
+    "win": 52.2,
+    "avg": 0.0821,
+    "base_win": 60.9,
+    "base_avg": 0.5475,
     "edge": false
    }
   },
   "sess_amd": {
    "off": {
-    "n": 15,
-    "win": 53.3,
-    "avg": 0.1885,
-    "base_win": 73.3,
-    "base_avg": 0.2586,
+    "n": 20,
+    "win": 25.0,
+    "avg": -0.8115,
+    "base_win": 50.0,
+    "base_avg": 0.0391,
     "edge": false
    },
    "on": {
-    "n": 15,
-    "win": 53.3,
-    "avg": 0.1885,
-    "base_win": 73.3,
-    "base_avg": 0.2586,
+    "n": 20,
+    "win": 25.0,
+    "avg": -0.8115,
+    "base_win": 50.0,
+    "base_avg": 0.0391,
     "edge": false
    }
   },
@@ -2019,36 +2019,36 @@
   "ob": {
    "off": {
     "n": 37,
-    "win": 45.9,
-    "avg": -0.1976,
-    "base_win": 43.2,
-    "base_avg": 0.2822,
+    "win": 56.8,
+    "avg": 0.5802,
+    "base_win": 51.4,
+    "base_avg": 0.3811,
     "edge": false
    },
    "on": {
-    "n": 12,
-    "win": 58.3,
-    "avg": -0.3396,
-    "base_win": 58.3,
-    "base_avg": 0.9729,
+    "n": 9,
+    "win": 44.4,
+    "avg": -0.5372,
+    "base_win": 55.6,
+    "base_avg": 0.3096,
     "edge": false
    }
   },
   "breaker": {
    "off": {
-    "n": 15,
-    "win": 46.7,
-    "avg": 0.0862,
-    "base_win": 60.0,
-    "base_avg": 0.2687,
+    "n": 19,
+    "win": 47.4,
+    "avg": 0.2525,
+    "base_win": 26.3,
+    "base_avg": -0.6317,
     "edge": false
    },
    "on": {
-    "n": 4,
-    "win": 100.0,
-    "avg": 1.0903,
-    "base_win": 25.0,
-    "base_avg": -1.0195,
+    "n": 5,
+    "win": 80.0,
+    "avg": 0.5895,
+    "base_win": 20.0,
+    "base_avg": -0.7427,
     "edge": false
    }
   },
@@ -2056,53 +2056,53 @@
    "off": {
     "n": 9,
     "win": 55.6,
-    "avg": 0.5876,
+    "avg": 0.1335,
     "base_win": 44.4,
-    "base_avg": -0.438,
+    "base_avg": -0.4304,
     "edge": false
    },
    "on": {
     "n": 8,
     "win": 50.0,
-    "avg": 0.52,
-    "base_win": 50.0,
-    "base_avg": -0.7815,
+    "avg": -0.0138,
+    "base_win": 25.0,
+    "base_avg": -0.5182,
     "edge": false
    }
   },
   "breakout": {
    "off": {
-    "n": 20,
-    "win": 45.0,
-    "avg": 0.4317,
-    "base_win": 55.0,
-    "base_avg": 0.8991,
+    "n": 16,
+    "win": 50.0,
+    "avg": 0.3356,
+    "base_win": 50.0,
+    "base_avg": -0.1346,
     "edge": false
    },
    "on": {
-    "n": 18,
-    "win": 38.9,
-    "avg": 0.3226,
-    "base_win": 44.4,
-    "base_avg": 0.0415,
+    "n": 14,
+    "win": 50.0,
+    "avg": 0.2743,
+    "base_win": 57.1,
+    "base_avg": 0.9049,
     "edge": false
    }
   },
   "liqline": {
    "off": {
-    "n": 57,
-    "win": 47.4,
-    "avg": 0.4612,
-    "base_win": 49.1,
-    "base_avg": 0.4845,
+    "n": 54,
+    "win": 48.1,
+    "avg": 0.4616,
+    "base_win": 38.9,
+    "base_avg": -0.5265,
     "edge": false
    },
    "on": {
-    "n": 36,
-    "win": 44.4,
-    "avg": 0.4875,
-    "base_win": 61.1,
-    "base_avg": 1.0976,
+    "n": 32,
+    "win": 40.6,
+    "avg": 0.3244,
+    "base_win": 50.0,
+    "base_avg": 0.0687,
     "edge": false
    }
   },
@@ -2126,19 +2126,19 @@
   },
   "po3": {
    "off": {
-    "n": 4,
-    "win": 75.0,
-    "avg": 1.6505,
-    "base_win": 75.0,
-    "base_avg": 1.6505,
+    "n": 9,
+    "win": 44.4,
+    "avg": 0.1357,
+    "base_win": 55.6,
+    "base_avg": 0.1918,
     "edge": false
    },
    "on": {
-    "n": 4,
-    "win": 75.0,
-    "avg": 1.6505,
-    "base_win": 75.0,
-    "base_avg": 1.6505,
+    "n": 9,
+    "win": 44.4,
+    "avg": 0.1357,
+    "base_win": 55.6,
+    "base_avg": 0.1918,
     "edge": false
    }
   },
@@ -2182,19 +2182,19 @@
  "SOL-USDT|4h": {
   "donch": {
    "off": {
-    "n": 45,
-    "win": 48.9,
-    "avg": 0.5573,
-    "base_win": 55.6,
-    "base_avg": -0.2313,
+    "n": 46,
+    "win": 45.7,
+    "avg": 0.5881,
+    "base_win": 58.7,
+    "base_avg": 0.2238,
     "edge": false
    },
    "on": {
-    "n": 45,
-    "win": 48.9,
-    "avg": 0.5573,
-    "base_win": 55.6,
-    "base_avg": -0.2313,
+    "n": 46,
+    "win": 45.7,
+    "avg": 0.5881,
+    "base_win": 58.7,
+    "base_avg": 0.2238,
     "edge": false
    }
   },
@@ -2236,91 +2236,91 @@
   },
   "ob": {
    "off": {
-    "n": 35,
-    "win": 45.7,
-    "avg": -0.8745,
-    "base_win": 40.0,
-    "base_avg": -0.8412,
+    "n": 36,
+    "win": 41.7,
+    "avg": -0.7976,
+    "base_win": 58.3,
+    "base_avg": 0.6275,
     "edge": false
    },
    "on": {
-    "n": 14,
-    "win": 57.1,
-    "avg": 0.5467,
-    "base_win": 78.6,
-    "base_avg": 2.3844,
+    "n": 13,
+    "win": 53.8,
+    "avg": -0.2729,
+    "base_win": 53.8,
+    "base_avg": 0.937,
     "edge": false
    }
   },
   "breaker": {
    "off": {
-    "n": 19,
-    "win": 42.1,
-    "avg": -1.5232,
-    "base_win": 42.1,
-    "base_avg": -1.8798,
+    "n": 17,
+    "win": 52.9,
+    "avg": -0.4159,
+    "base_win": 47.1,
+    "base_avg": -0.1302,
     "edge": false
    },
    "on": {
-    "n": 8,
-    "win": 50.0,
-    "avg": -0.7399,
-    "base_win": 75.0,
-    "base_avg": 0.4235,
+    "n": 7,
+    "win": 85.7,
+    "avg": 1.0229,
+    "base_win": 57.1,
+    "base_avg": 0.5493,
     "edge": false
    }
   },
   "unicorn": {
    "off": {
-    "n": 8,
-    "win": 37.5,
-    "avg": -0.4276,
+    "n": 10,
+    "win": 50.0,
+    "avg": -0.1059,
     "base_win": 50.0,
-    "base_avg": -1.3889,
+    "base_avg": 0.4277,
     "edge": false
    },
    "on": {
-    "n": 7,
-    "win": 28.6,
-    "avg": -1.3025,
-    "base_win": 28.6,
-    "base_avg": 0.4412,
+    "n": 10,
+    "win": 50.0,
+    "avg": -0.1059,
+    "base_win": 50.0,
+    "base_avg": 0.4277,
     "edge": false
    }
   },
   "breakout": {
    "off": {
-    "n": 19,
-    "win": 52.6,
-    "avg": 1.3184,
-    "base_win": 63.2,
-    "base_avg": -0.7553,
+    "n": 22,
+    "win": 31.8,
+    "avg": -0.4904,
+    "base_win": 50.0,
+    "base_avg": 0.2973,
     "edge": false
    },
    "on": {
-    "n": 17,
-    "win": 52.9,
-    "avg": 1.9132,
-    "base_win": 29.4,
-    "base_avg": -1.7088,
+    "n": 22,
+    "win": 31.8,
+    "avg": -0.4904,
+    "base_win": 50.0,
+    "base_avg": 0.2973,
     "edge": false
    }
   },
   "liqline": {
    "off": {
-    "n": 56,
-    "win": 48.2,
-    "avg": 0.0239,
-    "base_win": 46.4,
-    "base_avg": -0.3576,
+    "n": 62,
+    "win": 41.9,
+    "avg": 0.0954,
+    "base_win": 51.6,
+    "base_avg": -0.4416,
     "edge": false
    },
    "on": {
-    "n": 34,
-    "win": 32.4,
-    "avg": -0.7706,
-    "base_win": 50.0,
-    "base_avg": 0.9444,
+    "n": 45,
+    "win": 48.9,
+    "avg": 0.3536,
+    "base_win": 44.4,
+    "base_avg": -0.2488,
     "edge": false
    }
   },

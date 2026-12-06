@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" font-family="Arial, sans-serif">
+  <title>Wyckoff accumulation: spring then test</title>
+  <rect width="640" height="380" fill="#ffffff"/>
+  <!-- range -->
+  <line x1="40" y1="130" x2="600" y2="130" stroke="#1565c0" stroke-dasharray="6 4"/>
+  <text x="520" y="122" font-size="12" fill="#1565c0">resistance</text>
+  <line x1="40" y1="260" x2="600" y2="260" stroke="#1565c0" stroke-dasharray="6 4"/>
+  <text x="520" y="278" font-size="12" fill="#1565c0">support</text>
+  <!-- path: range, spring below support, recovery -->
+  <polyline points="60,180 120,140 180,240 250,150 310,235 370,270 400,215 440,160 480,200 520,140" fill="none" stroke="#333" stroke-width="2"/>
+  <circle cx="370" cy="272" r="6" fill="#2e7d32"/>
+  <text x="380" y="300" font-size="12" fill="#2e7d32">spring: dips below support, closes back inside</text>
+  <text x="40" y="340" font-size="12" fill="#555">Textbook picture only. Volume reading and phase labels (A-E) are interpretation, not a rule set.</text>
+</svg>

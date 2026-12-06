@@ -1,0 +1,13 @@
+{
+  "name": "gemini-live-companion",
+  "version": "1.0.0",
+  "description": "Lightweight local voice companion powered by gemini-3.8-live via WebSockets",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["gemini", "gemini-live", "voice-assistant", "websockets", "gemini-3.8-live"],
+  "author": "XPiX Team",
+  "license": "MIT"
+}

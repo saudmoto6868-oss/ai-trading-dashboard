@@ -188,6 +188,25 @@ class OkxTests(unittest.TestCase):
         self.assertEqual(out[0]["delay_class"], "live")
         self.assertEqual(out[0]["label"], "UNKNOWN")  # cvd carries an assumption -> fail closed
 
+    def test_okx_cvd_old_trades_are_stale(self):
+        import unittest.mock as m
+        from engines import okx_cvd
+        as_of = 10_000_000
+        trades = [{"ts": as_of - 3_600_000, "side": "buy", "qty": 1.0, "px": 1.0}]  # 1 h old, ms
+        with m.patch.object(okx_cvd, "fetch_trades", return_value=trades):
+            out = run({"okx_cvd": {"inst_id": "BTC-USDT"}}, as_of=as_of, replay=False)
+        self.assertEqual(out[0]["quality"], "stale")
+        self.assertEqual(out[0]["label"], "UNKNOWN")
+
+    def test_okx_cvd_fresh_trades_stay_ok(self):
+        import unittest.mock as m
+        from engines import okx_cvd
+        as_of = 10_000_000
+        trades = [{"ts": as_of - 5_000, "side": "sell", "qty": 1.0, "px": 1.0}]  # 5 s old, ms
+        with m.patch.object(okx_cvd, "fetch_trades", return_value=trades):
+            out = run({"okx_cvd": {"inst_id": "BTC-USDT"}}, as_of=as_of, replay=False)
+        self.assertEqual(out[0]["quality"], "ok")
+
     def test_render_text_handles_error_row(self):
         text = render_text([{"engine": "x", "label": "UNKNOWN", "error": "boom"}])
         self.assertIn("ERROR boom", text)

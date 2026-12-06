@@ -111,7 +111,7 @@ Object.assign(CandleChart.prototype, {
     if (L){ const xs = this.x(L.t), xe = Math.min(PR, xs + 18*this.bw);
       [[L.plan.entry, "#4aa3ff", "BPR " + Lg("entry ", "دخول ") + F(L.plan.entry)], [L.plan.stop, "#f6465d", "SL " + F(L.plan.stop)], [L.plan.tps[0], "#0ecb81", "TP1 " + F(L.plan.tps[0])], [L.plan.tps[1], "#0ecb81", "TP2 " + F(L.plan.tps[1])]]
         .forEach(([v, col, t]) => { const y = py(v); c.globalAlpha = .85; c.strokeStyle = col; c.setLineDash([4,3]); c.beginPath(); c.moveTo(xs, y); c.lineTo(xe, y); c.stroke(); c.setLineDash([]); c.fillStyle = col; c.textAlign = "left"; c.fillText(t, Math.min(xe + 3, PR - 70), y); }); }
-    if (+O.tbl && B && B.ready.length){   // READY trades table, top left under the notes
+    if (+O.tbl && B && B.ready.length && this.infoOpen !== false){   // READY trades table, top left under the notes
       const R = B.ready.slice(0, 3), hx = B.hx, H = BPR_HTF[this.tf] || "-", x = 56, w = Math.min(PR - x - 8, 260), lh = 12; let y = 46;
       c.globalAlpha = .88; c.fillStyle = "rgba(11,14,17,.86)"; c.fillRect(x, y - 9, w, lh*(2*R.length + 1) + 6); c.globalAlpha = 1; c.textAlign = "left"; c.font = "bold 10px sans-serif"; c.fillStyle = "#f0b90b";
       c.fillText(Lg("BPR ready trades · ", "صفقات BPR جاهزة · ") + this.tf + " → " + H + (hx ? (hx.bias > 0 ? " ▲" : hx.bias < 0 ? " ▼" : " –") : Lg(" (loading)", " (بيحمّل)")), x + 5, y); c.font = "10px ui-monospace,Menlo,Consolas,monospace";

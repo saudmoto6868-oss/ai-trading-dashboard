@@ -275,11 +275,13 @@ Ws.applyCfg = n => {
   diff.forEach(k => { CFG[k] = n[k]; });
   if (diff.includes("yf")){ Object.keys(YF).forEach(k => { delete YF[k]; }); Object.assign(YF, CFG.yf || {}); }   // YF was taken from CFG at boot
   cfgAlerts();
+  // only data the charts read while they paint changed (taker CVD every 5 min, ledger, strategy boxes, seed, Gann OOS): repaint the charts, rebuild nothing (owner 2026-12-06 "cut the flicker")
+  const CHART_ONLY = ["taker","ledger","strat","seed","gannoos"], quiet = diff.every(k => CHART_ONLY.includes(k));
   const KEEP = ["chart","tvc","video","web"], fi = Ws.panels.findIndex(p => p.root.classList.contains("focus"));
   Ws.hist.mute++;
   try {
     Ws.panels = Ws.panels.slice().map(p => {
-      if (KEEP.includes(p.type)){
+      if (quiet || KEEP.includes(p.type)){
         if (p.type === "chart" && p.chart){ const sc = CFG.scan && CFG.scan[p.state.sym] && CFG.scan[p.state.sym][p.state.tf];   // same rule as the chart's load
           p.chart.overlay = (sc && planOk(sc.plan, sc.dir) && passFilters(sc.dir, sc.ttype)) ? sc : null; p.chart.draw(); }
         return p; }

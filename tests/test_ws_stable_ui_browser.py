@@ -123,11 +123,13 @@ with sync_playwright() as pw:
     p.wait_for_timeout(800)
     kept_quiet = fr().evaluate("Ws.panels.filter(q => q.__keep).length")
     assert kept_quiet == n_all, ("chart-only data must rebuild no widget", kept_quiet, n_all)
+    mx_type = fr().evaluate("() => { const q = Ws.panels.find(x => x.type !== 'chart'); q.toggleMax(); return q.type; }")   # maximized widget (taken from PR #348)
     p.evaluate("() => { window.__cfg = Object.assign({}, window.__cfg, {news: [{headline: 'N1', source: 'x', url: '', summary: '', datetime: ''}]}); window.__stamp = 'c'; render(); }")
     p.wait_for_timeout(800)
     kept_news = fr().evaluate("Ws.panels.filter(q => q.__keep).length")
     n_ch = fr().evaluate("Ws.panels.filter(q => q.type === 'chart').length")
     assert n_ch <= kept_news < n_all, (kept_news, n_ch, n_all)
+    assert fr().evaluate("Ws.panels.find(x => x.type === %s).max === true" % json.dumps(mx_type)), "a maximized widget stays maximized after a refresh"
 
     # --- reload the page (= a Streamlit refresh that reloads the frame): everything comes back as it was
     uid = fr().evaluate("%s.state.chartUid" % first)
@@ -138,6 +140,7 @@ with sync_playwright() as pw:
     assert fr().evaluate("!!" + same), "layout restored"
     view1 = fr().evaluate("() => { const ch = %s.chart; return [ch.bw, ch.data.length - 1 - ch.r]; }" % same)
     assert abs(view1[0] - view0[0]) < 0.01 and abs(view1[1] - view0[1]) <= 1, ("zoom + visible range kept", view0, view1)
+    assert fr().evaluate("Ws.panels.filter(x => x.max).length === 1 && Ws.panels.find(x => x.type === %s).max === true" % json.dumps(mx_type)), "maximized again after a reload"
     assert fr().evaluate("CandleChart.scenOn === false && CandleChart.mtfOn === true"), "the closed Elliott box stays closed, the others stay open"
     assert fr().evaluate("Ws.panels.filter(q => q.type === 'chart').every(q => q.chart.infoOpen === false)"), "fold kept"
     assert fr().evaluate("XTZ.two === true && XTZ.z1 === 'America/New_York' && XTZ.z2 === 'Africa/Cairo' && %s.chart.tsH === 36" % same), "two time rows kept"

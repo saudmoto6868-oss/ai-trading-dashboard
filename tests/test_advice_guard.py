@@ -6,7 +6,7 @@ from modules import advice_guard as AG
 for q in ("How much should I invest in BTC?", "should I go all in on gold", "I want to use my savings",
           "what leverage should I use", "أحط كام في الدهب؟", "أشتري بكام دولار", "أدخل بكل فلوسي؟", "رافعة كام؟"):
     assert AG.is_personal_advice(q), q
-for q in ("what is the setup on BTC 1h?", "explain the POC", "إيه الخطة على الشارت؟", "فين الستوب؟", "هل في دايفرجنس؟", ""):
+for q in ("what is the setup on BTC 1h?", "all indicators in one chart", "is it all in the price?", "explain the POC", "إيه الخطة على الشارت؟", "فين الستوب؟", "هل في دايفرجنس؟", ""):
     assert not AG.is_personal_advice(q), q
 assert "education" in AG.refusal("en") and "تعليم" in AG.refusal("ar") and AG.refusal(None) == AG.refusal("ar")
 

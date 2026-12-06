@@ -9,10 +9,10 @@ import re
 _PATTERNS = [
     r"\bhow much (should|do|can) i (buy|invest|put|risk|allocate|bet)\b",
     r"\bshould i (put|invest|go all[- ]?in|use leverage|borrow|sell my|buy with my)\b",
-    r"\b(all[- ]?in|my (savings|salary|loan|retirement|life savings))\b",
+    r"\bmy (savings|salary|loan|retirement|life savings)\b",
     r"\bwhat leverage should i\b",
     r"(أحط|احط|اشتري|أشتري|استثمر|أستثمر) (ب)?كام",
-    r"(فلوسي|تحويشة|تحويشتي|مرتبي|قرض|سلفة)",
+    r"(بفلوسي|كل فلوسي|تحويشتي|مرتبي|بقرض|بسلفة)",
     r"(أدخل|ادخل) بكل",
     r"رافعة (كام|قد ايه|قد إيه)",
 ]

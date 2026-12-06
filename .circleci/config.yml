@@ -1,0 +1,24 @@
+version: 2.1
+
+jobs:
+  hosted_hard_gates:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: medium
+    steps:
+      - checkout
+      - run:
+          name: Install Node.js for browser/Python parity checks
+          command: |
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends nodejs
+            node --version
+            python3 --version
+      - run:
+          name: Run shared hard-gate suite
+          command: bash scripts/ci/run_hosted_gates.sh
+
+workflows:
+  hosted_ci:
+    jobs:
+      - hosted_hard_gates

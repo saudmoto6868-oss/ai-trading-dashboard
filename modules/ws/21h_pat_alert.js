@@ -23,12 +23,15 @@ Object.assign(CandleChart.prototype, {
     const D = this.data, k = (this.sym || "") + "|" + (this.tf || "") + "|" + D.length + "|" + D[D.length-2].t;
     if (k !== this._paKey){ this._paKey = k; const hits = this.patScan(), sig = hits.map(h => h.id + h.name + h.dir).join("|");
       if (sig !== this._paSig){ this._paSig = sig; this._paNew = hits.length > 0; } this._paHits = hits; }
-    if (!box){ if (getComputedStyle(this.host).position === "static") this.host.style.position = "relative";
-      box = this._paBox = el("div", "palert"); box.innerHTML = '<button class="palb"></button><div class="palist"></div>'; this.host.append(box);
+    const inTb = !!(this.tbHost && this.tbHost.isConnected);   // owner 2026-12-06: the bell moves off the chart into the panel's toolbar (small, no blinking); a chart without a toolbar keeps the corner button
+    if (!box){ if (!inTb && getComputedStyle(this.host).position === "static") this.host.style.position = "relative";
+      box = this._paBox = el("div", "palert" + (inTb ? " intb" : "")); box.innerHTML = '<button class="palb"></button><div class="palist"></div>'; (inTb ? this.tbHost : this.host).append(box);
       box.addEventListener("pointerdown", e => e.stopPropagation());
-      box.querySelector(".palb").onclick = e => { e.stopPropagation(); this._paNew = false; const L = box.querySelector(".palist"); L.style.display = L.style.display === "block" ? "none" : "block"; this.patList(); this.patTick(); }; }
+      box.querySelector(".palb").onclick = e => { e.stopPropagation(); this._paNew = false; const L = box.querySelector(".palist"); L.style.display = L.style.display === "block" ? "none" : "block";
+        if (box.classList.contains("intb")){ const r = e.currentTarget.getBoundingClientRect(); L.style.position = "fixed"; L.style.top = (r.bottom + 3) + "px"; L.style.left = Math.max(4, Math.min(r.right - 360, innerWidth - 364)) + "px"; L.style.right = "auto"; }   // the toolbar clips its overflow
+        this.patList(); this.patTick(); }; }
     const hits = this._paHits || [], b = box.querySelector(".palb");
-    box.style.display = hits.length ? "block" : "none"; box.style.right = (this.W - this.PR + 8) + "px"; box.style.bottom = "30px";
+    box.style.display = hits.length ? (inTb ? "inline-block" : "block") : "none"; if (!inTb){ box.style.right = (this.W - this.PR + 8) + "px"; box.style.bottom = "30px"; }
     b.textContent = "🔔 " + hits.length; b.title = Lg("Patterns found on closed candles - click for the list", "أنماط اتلقطت على الشموع المقفولة - دوس للقايمة");
     b.classList.toggle("blink", !!this._paNew);
     if (!hits.length) box.querySelector(".palist").style.display = "none"; },

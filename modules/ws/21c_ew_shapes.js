@@ -190,7 +190,9 @@ Object.assign(CandleChart.prototype, {
 });
 /* SIDES-END */
 /* PROJ-BEGIN expected zone for the wave that is forming (a description, not a forecast). Key X hides / shows it. */
-CandleChart.projOn = true; CandleChart.mtfOn = true;
+// owner 2026-12-06 "boxes I closed open again after a refresh": the four Elliott switches (✕, keys X / F / E / H, Indicators rows) are saved in this browser
+const EW_BOX = Object.assign({projOn:true, mtfOn:true, scenOn:true, histOn:true}, store.get(LS+"_ewbox", {}) || {});
+["projOn","mtfOn","scenOn","histOn"].forEach(k => Object.defineProperty(CandleChart, k, {configurable:true, get:() => EW_BOX[k] !== false, set:v => { EW_BOX[k] = !!v; store.set(LS+"_ewbox", EW_BOX); }}));
 document.addEventListener("keydown", e => { if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;   // Ctrl+F stays the browser find
   if (e.key === "x" || e.key === "X") CandleChart.projOn = !CandleChart.projOn;
   if (e.key === "f" || e.key === "F") CandleChart.mtfOn = !CandleChart.mtfOn; });
@@ -423,7 +425,6 @@ function EWShape_AR_OR_EN(name){ const AR = {zigzag:"زيجزاج ABC", regular_
 
 /* EWSCEN-BEGIN Elliott scenarios table (key E, × closes it) + every shape found in the history on the chart (key H). Rules turned into
    "if this, then that" lines with their numbers; descriptions, not forecasts, not a tested edge. */
-CandleChart.scenOn = true; CandleChart.histOn = true;
 document.addEventListener("keydown", e => { if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
   if (e.key === "e" || e.key === "E") CandleChart.scenOn = !CandleChart.scenOn;
   if (e.key === "h" || e.key === "H") CandleChart.histOn = !CandleChart.histOn; });

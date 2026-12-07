@@ -94,7 +94,8 @@ Object.assign(CandleChart.prototype, {
     if (this.olvOn) [[R.up, "↑"], [R.dn, "↓"]].forEach(([t, a]) => { if (!t) return; const y = py(t.level), xs = Math.max(0, PR - 220);
       c.globalAlpha = .9; c.strokeStyle = "#4aa3ff"; c.setLineDash([5,3]); c.beginPath(); c.moveTo(xs, y); c.lineTo(PR, y); c.stroke(); c.setLineDash([]);
       c.fillStyle = "#4aa3ff"; c.fillText(a + " " + F(t.level) + " · " + t.distance_atr + " ATR", xs + 2, y - 7); });
-    // read-out panel (top right): descriptive only
+    // read-out panel (top right): descriptive only; folded away by the chart's ▴ arrow (infoOpen)
+    if (this.infoOpen === false){ c.restore(); return; }
     const L = [], ob = R.ob.slice(-3).reverse();
     L.push(["#f0b90b", Lg("Own order flow · descriptive, NOT a trade signal", "أوردر فلو خاص · وصفي، مش إشارة تداول")]);
     if (this.oobOn || this.olvOn){ if (!ob.length) L.push(["#b7bdc6", Lg("No order block in these candles", "مفيش أوردر بلوك في الشموع دي")]);
@@ -106,3 +107,10 @@ Object.assign(CandleChart.prototype, {
     c.globalAlpha = .88; c.fillStyle = "rgba(11,14,17,.86)"; c.fillRect(x, y - 9, w, lh*L.length + 6); c.globalAlpha = 1; L.forEach(([col, t], j) => { c.fillStyle = col; c.fillText(t, x + 5, y + j*lh); });
     c.restore(); }
 });
+/* BOX-FOLD (owner 2026-12-06): the chart's ▴ / ▾ arrow (infoChip) is one switch for every chart in this browser, kept across refreshes.
+   The pure data boxes below draw nothing while it is folded; tables inside other painters check infoOpen themselves (targets, KZS, BPR, own order flow). */
+const BOX_OPEN = {v: store.get(LS+"_boxopen", true) !== false};
+Object.defineProperty(CandleChart.prototype, "infoOpen", {configurable:true, get(){ return BOX_OPEN.v; },
+  set(v){ BOX_OPEN.v = v !== false; store.set(LS+"_boxopen", BOX_OPEN.v); XTZ_CHARTS.forEach(ch => { if (ch !== this && ch.cv && ch.cv.isConnected) ch.draw(); }); }});
+["ewMTFBox", "ewScenBox", "paintGauge", "paintRead", "paintSyncCard"].forEach(k => { const f = CandleChart.prototype[k]; if (!f) return;
+  CandleChart.prototype[k] = function(...a){ if (this.infoOpen === false){ if (k === "ewMTFBox") this._mtfBottom = 0; return; } return f.apply(this, a); }; });

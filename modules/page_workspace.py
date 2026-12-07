@@ -1,5 +1,7 @@
 """Workspace page (index 0). Moved from main.py (maintenance plan M7)."""
 
+import time
+
 import streamlit as st
 
 from config import EXTERNAL_LINKS, FINVIZ_PATTERNS, FINVIZ_PATTERN_URL
@@ -36,7 +38,7 @@ def _stock_tickers():
 
 
 def _page_0():   # workspace
-    _ws_stat = st.empty()   # loading steps shown while the server builds the Workspace (cleared once it is sent)
+    _ws_stat = st.empty()   # loading steps shown while the server builds the Workspace (a blank line once it is sent)
     try:
         _ws_stat.caption("⏳ Workspace: scan state...")
         ws_lang = st.session_state.get("ws_lang", "en")
@@ -79,7 +81,7 @@ def _page_0():   # workspace
                          scan=cached_ws["scan"], links=ws_links, asset_cls=rt().asset_cls, meme=[b + "-USDT" for b in MEME_BASES], world=world_items, tfstats=_tfs,
                          ready=cached_ws.get("mini", []), smt=_smt_chips(ws_lang), scanning=bool(cached_ws.get("loading")), cmc=_cmc, macrof=_mac, stockf=_stk, world_errs=world_errs,
                          ui_theme="" if rt().UI_THEME == "classic" else rt().UI_THEME, ui_bg=rt().UI_BG, ui_mat=rt().UI_MAT)
-        _ws_stat.empty()
+        _ws_stat.caption("✓ Workspace: " + time.strftime("%H:%M:%S"))   # same one-line caption as the steps above, so the line keeps its height: emptying it moved the whole Workspace up / down on every rerun (owner 2026-12-06, measured 28 px)
         try:   # mounted AFTER the workspace (like the guide bridge): mounted before it, the hidden iframe could miss Streamlit's 60 s ready window on a slow load and show a yellow warning
             from modules import journal_sync as _JSYNC   # browser journal -> server store (one journal, see modules/trade_journal.py)
             _JSYNC.sync()

@@ -1,6 +1,6 @@
 const RETIRED = {ready:"signals", ticker:null, links:null, video:null};   // owner OK 2026-10-17: duplicates / not part of the trading decision
 Ws.build = list => { Ws.hist.mute++; try { list.map(([t,r,s]) => [t in RETIRED ? RETIRED[t] : t, r, s]).filter(([t]) => t).forEach(([t,r,s]) => new Panel(t, r, s));
-  Ws.panels.forEach(p => { if (p.state && p.state.max && !p.max && !(MOB && MT5)) p.toggleMax(); });   // a widget saved maximized opens maximized (owner 2026-12-05)
+  Ws.panels.forEach(p => { if (p.state && p.state.max && !p.max && !(MOB && MT5)) p.toggleMax(); });   // a widget saved maximized opens maximized (owner 2026-12-05, from PR #348)
 } finally { Ws.hist.mute--; } Ws.checkEmpty(); };
 Ws.cascade = 0;
 Ws.add = type => {

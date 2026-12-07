@@ -101,6 +101,7 @@ td{padding:1px 4px;white-space:nowrap}
 .palert .palb.blink{animation:palb 1s steps(2,start) infinite}@keyframes palb{0%{background:#f0b90b;color:#111;box-shadow:0 0 10px #f0b90b}100%{background:#1e2329;color:#f0b90b}}
 .palert .palist{display:none;position:absolute;right:0;bottom:30px;width:360px;max-height:320px;overflow:auto;background:#161a1e;border:1px solid #2b3139;border-radius:8px;padding:6px;text-align:left;font:12px sans-serif;color:#eaecef;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .palert .palh{color:#8a94a3;font-size:11px;margin:2px 4px 6px}.palert .palall{width:100%;margin-bottom:6px}.palert .palr{display:flex;gap:6px;align-items:center;padding:4px;border-top:1px solid #2b3139}
+.palert.intb{position:relative;z-index:30}.palert.intb .palb{border-color:#2b3139;color:#8a94a3;border-radius:4px;padding:0 5px;font:11px sans-serif}.palert.intb .palb.blink{animation:none;color:#f0b90b}.palert.intb .palist{bottom:auto;z-index:2147483000}
 .palert .palt{flex:1}.palert .pald.up{color:#0ecb81}.palert .pald.dn{color:#f6465d}.palert .palr button.on{color:#0ecb81}
 .irow.iflash{animation:iflash 2.4s ease-out}@keyframes iflash{0%,30%,60%{background:rgba(240,185,11,.55);box-shadow:0 0 0 2px #f0b90b}15%,45%{background:rgba(240,185,11,.15)}100%{background:transparent;box-shadow:none}}
 .ihtip{background:#14181d;border:1px solid #f0b90b;border-radius:6px;padding:4px 0;color:#eaecef;font:12px/1.35 sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.6)}.ihrow{padding:5px 10px}.ihrow:hover{background:rgba(240,185,11,.08)}.ihh{color:#b7bdc6;margin-top:2px}.ihs{color:#7fb3ff;margin-top:3px;font-size:11px}.iho{color:#f0b90b;margin-top:3px;font-size:11px}
@@ -2155,7 +2156,7 @@ class CandleChart {
     if (this.colW) return Math.max(60, Math.min(mx, this.colW)); const big = (TFSEC[this.tf] || 3600) >= 14400;   // 4H / 1D / 1W: the default column is slimmer so it does not cover levels
     const nar = this.W < 520;   // a small panel (tablet grid, phone): the candles keep more of the width, the column is slimmer
     return Math.min(mx, big ? Math.max(nar ? 72 : 130, Math.min(nar ? 150 : 240, Math.round(this.W*(nar ? 0.20 : 0.24)))) : Math.max(nar ? 96 : 180, Math.min(nar ? 220 : 340, Math.round(this.W*(nar ? 0.30 : 0.34))))); }   // bigger default (owner 2026-11-05: "too small"); the candles still keep >= 35 %, drag the edge or double-click to change/reset   // order-flow column sits between the plot and the price axis; drag its left edge to resize
-  subActive(){ return this.subOrd.filter(k => this[k+"On"]); }
+  subActive(){ return this.infoOpen === false ? [] : this.subOrd.filter(k => this[k+"On"]); }   // the ▴ fold arrow also folds the indicator panes (RSI, MACD...): each pane's own switch is kept
   get axw(){ return this._axw || (this._axw = Math.max(44, Math.min(200, +store.get(LS+"_axw", 62) || 62))); } set axw(v){ this._axw = v; store.set(LS+"_axw", v); }
   get PR(){ return this.W - this.axw - this.cw(); } subHs(){ const a = this.subActive().map(k => Math.max(18, Math.round(this.H*this.st[k].hp/100))); const tot = a.reduce((x,y) => x+y, 0), cap = Math.max(0, this.H - 70); /* a pane can shrink to its title strip (18 px) or grow until the price area is 70 px */ return tot > cap && tot ? a.map(v => v*cap/tot) : a; }
   get subH(){ return this.subHs().reduce((x,y) => x+y, 0); }
@@ -2179,7 +2180,10 @@ class CandleChart {
   setData(arr, fit){
     if (this.rp){ if (fit){ this.rp = null; this.onReplay && this.onReplay(null); } else { this.rp.full = arr; this.onReplay && this.onReplay(this.rp); return; } }   // replay: a fresh load (new symbol / timeframe, fit) ends it; a refresh is kept aside
     this.data = arr; this.calcEma();
-    if (fit){ const sv = this.viewGet(); this.fit(); if (sv && arr.length > 3 && sv.bw){ this.restoreFrom(sv); this.r = arr.length-1 + Math.round(0.5*this.PR/this.bw); this.clampR(); this.saveView(); /* open always centers the latest candle; saved zoom and price scale are kept */ const lc = arr[arr.length-1].c; if (this.lockR && (lc < this.lockR[0] || lc > this.lockR[1])) this.lockR = null; /* on open only: a saved lock that does not even contain the latest price (taken on stale cached candles) is re-fitted once */ this.draw(); } }   // fit() overwrote the saved view with the default: put back what was saved (zoom, position, price scale) so a reload opens exactly where it was left
+    if (fit){ const sv = this.viewGet(), vk = this.viewKey ? this.viewKey() : ""; if (this._fullK !== vk) this._fullK = null;
+      const SEEN = globalThis.__wsViewSeen || (globalThis.__wsViewSeen = new Set());   // views opened in this frame: only the first open after a frame (re)load restores the saved range
+      if (!SEEN.has(vk)){ SEEN.add(vk); if (sv && sv.ts && Date.now() - sv.ts < 900000) this._fullK = vk; }   // owner 2026-12-06: a refresh / rerun keeps the zoom AND the visible range; a later open still centres
+      this.fit(); if (sv && arr.length > 3 && sv.bw){ this.restoreFrom(sv); if (this._fullK !== vk) this.r = arr.length-1 + Math.round(0.5*this.PR/this.bw); this.clampR(); this.saveView(); /* open always centers the latest candle; saved zoom and price scale are kept */ const lc = arr[arr.length-1].c; if (this.lockR && (lc < this.lockR[0] || lc > this.lockR[1])) this.lockR = null; /* on open only: a saved lock that does not even contain the latest price (taken on stale cached candles) is re-fitted once */ this.draw(); } }   // fit() overwrote the saved view with the default: put back what was saved (zoom, position, price scale) so a reload opens exactly where it was left
     else this.draw();   // 2026-11-09 owner: no auto-follow and no automatic reset of the price scale: the chart moves only when you move it
   }
   restoreFrom(v){ this.lockR = v.lk || null; this.bw = v.bw || this.bw; this.yZoom = v.yZoom || 1; this.yShift = v.yShift || 0; this.r = (this.data.length-1) - v.back; this.clampR(); this.saveView(); }
@@ -2272,7 +2276,7 @@ class CandleChart {
     if (this.alarmDown && this.alarmDown(e)) return;   // the + beside the price / an alert tag (modules/ws/21d_price_alarms.js)
     { const r1 = this.cv.getBoundingClientRect(), mx1 = (e.clientX - r1.left)/this.S, my1 = (e.clientY - r1.top)/this.S;   // ✕ on the order-flow gauge / sync card
       const hit = k => { const Z = this[k]; return Z && mx1 >= Z.x && mx1 <= Z.x + Z.w && my1 >= Z.y && my1 <= Z.y + Z.h; };
-      if (hit("_tzX")){ xtzMenu(e); return; }   // bottom-right clock: time zones / two time rows
+      if (hit("_tzX") || hit("_tzG")){ xtzMenu(e); return; }   // bottom-right clock: time zones / two time rows
       if (this.colOn && hit("_gaX")){ this.gaOn = false; this._gaX = null; this.onOfX && this.onOfX(); this.draw(); return; }
       if (this.colOn && hit("_scX")){ this.scOn = false; this._scX = null; this.onOfX && this.onOfX(); this.draw(); return; } }
     { const X = this._llX, r0 = this.cv.getBoundingClientRect(), mx0 = (e.clientX - r0.left)/this.S, my0 = (e.clientY - r0.top)/this.S;   // ✕ on the targets table
@@ -2331,7 +2335,7 @@ class CandleChart {
   viewKey(){ return LS+"_view|"+(this.uid || "")+"|"+this.sym+"|"+this.tf; }
   // per-tab view in sessionStorage only: a reload (Streamlit refresh) reopens this tab exactly where it was (zoom, position AND the price-scale lock); a new tab opens centred. A shared localStorage key let one tab's reload overwrite another tab's view, which then snapped back
   viewGet(){ try { return JSON.parse(sessionStorage.getItem(this.viewKey()) || "null"); } catch(e){ return null; } }
-  saveView(){ if (!this.data.length || this.r == null) return; try { sessionStorage.setItem(this.viewKey(), JSON.stringify({back: (this.data.length-1) - this.r, bw: this.bw, yZoom: this.yZoom, yShift: this.yShift, lk: this.lockR})); } catch(e){} }
+  saveView(){ if (!this.data.length || this.r == null) return; try { sessionStorage.setItem(this.viewKey(), JSON.stringify({back: (this.data.length-1) - this.r, bw: this.bw, yZoom: this.yZoom, yShift: this.yShift, lk: this.lockR, ts: Date.now()})); } catch(e){} }
   restoreView(){ try { const v = this.viewGet(); if (!v || !this.data.length) return false; this.lockR = v.lk || null; this.bw = v.bw || this.bw; this.yZoom = v.yZoom || 1; this.yShift = v.yShift || 0; this.r = (this.data.length-1) - v.back; this.clampR(); return true; } catch(e){ return false; } }
   up(e){
     if (this.alarmUp && this.alarmUp(e)) return;   // end of a press on an alert line / tag
@@ -2367,6 +2371,8 @@ class CandleChart {
     const one = (tz, y, col) => { const q = xtzParts(now, tz), t = pad2(q.h)+":"+pad2(q.m)+":"+pad2(q.s), z = xtzOff(tz, now).replace("UTC", ""), full = t+" "+(tz === "UTC" ? "UTC" : z);
       c.fillStyle = col; c.fillText(c.measureText(full).width < aw - 16 ? full : c.measureText(t).width < aw - 10 ? t : pad2(q.h)+":"+pad2(q.m), W - aw/2, y); };
     one(XTZ.z1, H-TS+10, "#eaecef"); if (TS > 20) one(XTZ.z2, H-8, "#cfe0f5");
+    { const gx = x0 - 17, gy = H - TS + 1, gh = Math.min(TS - 1, 18);   // owner 2026-12-06: a gear on the time axis (TradingView style) opens the same menu: zone of row 1, a second row and its zone, quick pairs
+      c.fillStyle = TH.bg || "#0b0e11"; c.fillRect(gx, gy, 16, TS - 1); c.fillStyle = "#9aa4b2"; c.font = "12px sans-serif"; c.fillText("⚙", gx + 8, gy + gh/2 + 1); this._tzG = {x:gx, y:gy, w:16, h:TS - 1}; }
     c.restore(); this._tzX = {x:x0, y:H-TS, w:aw, h:TS};
     if (!this._tzT){ this._tzT = setInterval(() => { if (!this.cv.isConnected){ clearInterval(this._tzT); this._tzT = 0; return; } if (!document.hidden) this.drawSoon ? this.drawSoon() : this.draw(); }, 1000); }   // the clock ticks even when no data arrives
   }
@@ -2397,9 +2403,9 @@ class CandleChart {
     const c = this.ctx, W = this.W, H = this.H, PR = this.PR, PB = this.PB, n = this.data.length; this._gChip = null;
     c.clearRect(0,0,W,H); c.fillStyle = TH.bg; c.fillRect(0,0,W,H);   // clear first: a dashboard theme may use a see-through background
     c.font = "11px ui-monospace,Menlo,Consolas,monospace"; c.textBaseline = "middle";
-    if (!n){ c.fillStyle = TH.mut; c.fillText(T("loading"), 12, 20); return; }
+    if (!n){ c.fillStyle = TH.mut; c.fillText(T("loading"), 12, 20); this.paintTzClock(c); return; }   // the clock / gear (time-zone menu) works while the chart loads too
     const i0 = Math.max(0, Math.floor(this.idx(0)) - 1), i1 = Math.min(n-1, Math.ceil(this.r));
-    if (i1 < i0) return;
+    if (i1 < i0){ this.paintTzClock(c); return; }
     if (this._bookFit && this.colOn && this.domOn && !this.lockR){   // the book only lists orders near the price (a thin band), the chart scale spans all visible candles: frame the scale around the book once, so the column shows real orders from the start without any zoom
       const sn = this.flowB && this.flowB[this.flowB.length-1], px = this.data[n-1].c;
       if (sn && sn.lv && sn.lv.length > 3){ let bl = px, bh = px; sn.lv.forEach(([q]) => { if (q < bl) bl = q; if (q > bh) bh = q; });
@@ -3114,7 +3120,7 @@ Object.assign(CandleChart.prototype, {
     if (D) DEF.forEach(([k]) => { const t = D[k]; if (!t) return; if (bull ? (t.ph > px && t.ph <= tUp) : (t.pl < px && t.pl >= tDn)) cross = true; });
     { const col = cross ? "#ffb800" : (bull && last.c < last.o) || (!bull && last.c > last.o) ? "#9e9e9e" : bull ? "#00e676" : "#ff5252", y = py(last.h + atr*0.5); c.fillStyle = col; c.font = "bold 18px sans-serif"; c.textAlign = "center"; if (isFinite(y)) c.fillText(f(cur), x0, Math.max(12, y)); }
     // 4) targets table (bottom right of the plot): per timeframe close +/- 1.5 / 2 / 2.5 ATR of THAT timeframe, direction = its 3-bar momentum
-    if (D && this.llTbl !== false){ const rows = [["5M","5M"],["15M","15M"],["1H","1H"],["4H","4H"],["D1","D1"]], rh = 16, tw = 176, tx = PR - tw - 8, th = rh*(rows.length + 2), ty = this.PB - th - 8; c.font = "10px sans-serif"; c.fillStyle = "rgba(27,31,43,.94)"; c.fillRect(tx, ty, tw, th); c.strokeStyle = "#4a505c"; c.lineWidth = 1; c.strokeRect(tx + .5, ty + .5, tw, th);
+    if (D && this.llTbl !== false && this.infoOpen !== false){ const rows = [["5M","5M"],["15M","15M"],["1H","1H"],["4H","4H"],["D1","D1"]], rh = 16, tw = 176, tx = PR - tw - 8, th = rh*(rows.length + 2), ty = this.PB - th - 8; c.font = "10px sans-serif"; c.fillStyle = "rgba(27,31,43,.94)"; c.fillRect(tx, ty, tw, th); c.strokeStyle = "#4a505c"; c.lineWidth = 1; c.strokeRect(tx + .5, ty + .5, tw, th);
       c.fillStyle = "#4a505c"; c.fillRect(tx, ty, tw, rh); c.fillStyle = "#f5f7fa"; c.textAlign = "left"; c.fillText("TF", tx + 6, ty + rh/2); c.textAlign = "center"; c.fillText("Target", tx + tw/2, ty + rh/2); c.textAlign = "right"; c.fillText("Dir", tx + tw - 6, ty + rh/2);
       const M = {"5M":1.5, "15M":1.5, "1H":2, "4H":2, "D1":2.5}; rows.forEach(([k], i) => { const t = D[k], y = ty + rh*(i + 1) + rh/2; c.fillStyle = "#8a93a3"; c.textAlign = "left"; c.fillText(k, tx + 6, y); if (!t){ c.textAlign = "center"; c.fillText("n/a", tx + tw/2, y); return; } const up = t.mom > 0, col = up ? "#00e676" : "#ff5252"; c.fillStyle = col; c.textAlign = "center"; c.fillText(f(t.cl + (up ? t.atr : -t.atr)*M[k]), tx + tw/2, y); c.textAlign = "right"; c.fillText(up ? "UP" : "DN", tx + tw - 6, y); });
       const y = ty + rh*(rows.length + 1) + rh/2; c.fillStyle = "rgba(255,215,0,.15)"; c.fillRect(tx, ty + rh*(rows.length + 1), tw, rh); c.fillStyle = "#ffd700"; c.textAlign = "left"; c.fillText("X77", tx + 6, y); c.textAlign = "center"; c.fillText(x77 ? f(x77.t) : "None", tx + tw/2, y); c.textAlign = "right"; c.fillText(x77 ? (x77.dir > 0 ? "UP" : "DN") : "—", tx + tw - 6, y);
@@ -3525,9 +3531,12 @@ Object.assign(CandleChart.prototype, {
   },
   infoChip(c){   // (also resets the per-line × boxes drawn by indNote)
     this._lnX = []; this._boxX = [];   // one fold arrow for all indicator description text (owner 2026-10-19): hides labels only, never the lines / boxes / signals
-    this._gChip = null; this._hidChip = null; if (!(this.ewOn || this.harmOn || this.gannOn) && !this.draws.some(d => d.hidden) && !((this.st.strat || {}).off || []).length) return;   // (also when a strategy is hidden: its show-all chip)
-    const open = this.infoOpen !== false, gx = this.PR - 22, gy = 4; c.save(); c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(gx, gy, 18, 14); c.fillStyle = "#9aa4b2"; c.font = "10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(open ? "▾" : "▸", gx + 9, gy + 7); c.restore();
+    this._gChip = null; this._hidChip = null;
+    // owner 2026-12-06: ONE TradingView-style arrow, always there: ▴ folds every indicator text line and data box / table up (all charts, saved), ▾ brings them back.
+    // It only stops the painting: each box's own on / off switch is left as it was, so unfolding restores exactly what was open.
+    const open = this.infoOpen !== false, gx = this.PR - 22, gy = 4; c.save(); c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(gx, gy, 18, 14); c.fillStyle = open ? "#9aa4b2" : "#f0b90b"; c.font = "10px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(open ? "▴" : "▾", gx + 9, gy + 7); c.restore();
     this._gChip = {x:gx, y:gy, w:18, h:14};
+    if (!(this.ewOn || this.harmOn || this.gannOn) && !this.draws.some(d => d.hidden) && !((this.st.strat || {}).off || []).length) return;   // (also when a strategy is hidden: its show-all chip)
     const offN = ((this.st.strat || {}).off || []).length; this._strChip = null;
     if (offN){ const t2 = "◌ "+offN+" "+Lg("strategy hidden: show all","استراتيجية مخفية: إظهار الكل"); c.save(); c.font = "10px sans-serif"; const w2 = c.measureText(t2).width + 12, x2 = Math.max(this.noteX || 52, gx - w2 - 6), y2 = gy + 18;   /* never under the left drawing toolbar (narrow charts) */
       c.fillStyle = "rgba(11,14,17,.75)"; c.fillRect(x2, y2, w2, 14); c.fillStyle = "#9aa4b2"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(t2, x2 + 6, y2 + 7); c.restore();
@@ -4299,7 +4308,7 @@ Object.assign(CandleChart.prototype, {
     const tp = L.filter(s => s.res === "tp").length, sl = L.filter(s => s.res === "sl").length, op = L.filter(s => s.res === "open" || s.res === "exp").length;
     const rows = [["Kill Zone Sniper", ""], [Lg("signals in history","إشارات في التاريخ"), L.length+""], ["TP / SL", tp+" / "+sl], [Lg("open / expired","مفتوحة / انتهت"), op+""]];
     if (L.length && L.length < 30) rows.push([Lg("n < 30: not evidence","أقل من 30: مش دليل"), ""]);
-    if (this.kzsTbl !== false){ c.font = "10px sans-serif"; const bw = 168, bh = rows.length*14 + 6, bx = 40, by = PB - bh - 22;   // x 40 = right of the drawing toolbar
+    if (this.kzsTbl !== false && this.infoOpen !== false){ c.font = "10px sans-serif"; const bw = 168, bh = rows.length*14 + 6, bx = 40, by = PB - bh - 22;   // x 40 = right of the drawing toolbar
     { c.save(); c.fillStyle = "rgba(27,31,43,.92)"; c.fillRect(bx + bw - 15, by - 16, 16, 15); c.fillStyle = "#f6465d"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("✕", bx + bw - 7, by - 8.5); c.restore(); this._kzsX = {x:bx + bw - 15, y:by - 16, w:16, h:15}; c.textAlign = "left"; }   // ✕ = hide this table
     c.globalAlpha = .85; c.fillStyle = TH.pane; c.fillRect(bx, by, bw, bh); c.globalAlpha = 1; c.strokeStyle = gold; c.strokeRect(bx+.5, by+.5, bw, bh);
     rows.forEach(([a, b], i) => { c.fillStyle = i ? TH.mut : gold; c.font = i ? "10px sans-serif" : "bold 10px sans-serif"; c.fillText(a, bx+6, by+10+i*14); c.textAlign = "right"; c.fillStyle = i ? TH.txt : gold; c.fillText(b, bx+bw-6, by+10+i*14); c.textAlign = "left"; }); }
@@ -4811,7 +4820,9 @@ Object.assign(CandleChart.prototype, {
 });
 /* SIDES-END */
 /* PROJ-BEGIN expected zone for the wave that is forming (a description, not a forecast). Key X hides / shows it. */
-CandleChart.projOn = true; CandleChart.mtfOn = true;
+// owner 2026-12-06 "boxes I closed open again after a refresh": the four Elliott switches (✕, keys X / F / E / H, Indicators rows) are saved in this browser
+const EW_BOX = Object.assign({projOn:true, mtfOn:true, scenOn:true, histOn:true}, store.get(LS+"_ewbox", {}) || {});
+["projOn","mtfOn","scenOn","histOn"].forEach(k => Object.defineProperty(CandleChart, k, {configurable:true, get:() => EW_BOX[k] !== false, set:v => { EW_BOX[k] = !!v; store.set(LS+"_ewbox", EW_BOX); }}));
 document.addEventListener("keydown", e => { if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;   // Ctrl+F stays the browser find
   if (e.key === "x" || e.key === "X") CandleChart.projOn = !CandleChart.projOn;
   if (e.key === "f" || e.key === "F") CandleChart.mtfOn = !CandleChart.mtfOn; });
@@ -5044,7 +5055,6 @@ function EWShape_AR_OR_EN(name){ const AR = {zigzag:"زيجزاج ABC", regular_
 
 /* EWSCEN-BEGIN Elliott scenarios table (key E, × closes it) + every shape found in the history on the chart (key H). Rules turned into
    "if this, then that" lines with their numbers; descriptions, not forecasts, not a tested edge. */
-CandleChart.scenOn = true; CandleChart.histOn = true;
 document.addEventListener("keydown", e => { if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
   if (e.key === "e" || e.key === "E") CandleChart.scenOn = !CandleChart.scenOn;
   if (e.key === "h" || e.key === "H") CandleChart.histOn = !CandleChart.histOn; });
@@ -5669,7 +5679,7 @@ Object.assign(CandleChart.prototype, {
     if (L){ const xs = this.x(L.t), xe = Math.min(PR, xs + 18*this.bw);
       [[L.plan.entry, "#4aa3ff", "BPR " + Lg("entry ", "دخول ") + F(L.plan.entry)], [L.plan.stop, "#f6465d", "SL " + F(L.plan.stop)], [L.plan.tps[0], "#0ecb81", "TP1 " + F(L.plan.tps[0])], [L.plan.tps[1], "#0ecb81", "TP2 " + F(L.plan.tps[1])]]
         .forEach(([v, col, t]) => { const y = py(v); c.globalAlpha = .85; c.strokeStyle = col; c.setLineDash([4,3]); c.beginPath(); c.moveTo(xs, y); c.lineTo(xe, y); c.stroke(); c.setLineDash([]); c.fillStyle = col; c.textAlign = "left"; c.fillText(t, Math.min(xe + 3, PR - 70), y); }); }
-    if (+O.tbl && B && B.ready.length){   // READY trades table, top left under the notes
+    if (+O.tbl && B && B.ready.length && this.infoOpen !== false){   // READY trades table, top left under the notes
       const R = B.ready.slice(0, 3), hx = B.hx, H = BPR_HTF[this.tf] || "-", x = 56, w = Math.min(PR - x - 8, 260), lh = 12; let y = 46;
       c.globalAlpha = .88; c.fillStyle = "rgba(11,14,17,.86)"; c.fillRect(x, y - 9, w, lh*(2*R.length + 1) + 6); c.globalAlpha = 1; c.textAlign = "left"; c.font = "bold 10px sans-serif"; c.fillStyle = "#f0b90b";
       c.fillText(Lg("BPR ready trades · ", "صفقات BPR جاهزة · ") + this.tf + " → " + H + (hx ? (hx.bias > 0 ? " ▲" : hx.bias < 0 ? " ▼" : " –") : Lg(" (loading)", " (بيحمّل)")), x + 5, y); c.font = "10px ui-monospace,Menlo,Consolas,monospace";
@@ -5778,7 +5788,8 @@ Object.assign(CandleChart.prototype, {
     if (this.olvOn) [[R.up, "↑"], [R.dn, "↓"]].forEach(([t, a]) => { if (!t) return; const y = py(t.level), xs = Math.max(0, PR - 220);
       c.globalAlpha = .9; c.strokeStyle = "#4aa3ff"; c.setLineDash([5,3]); c.beginPath(); c.moveTo(xs, y); c.lineTo(PR, y); c.stroke(); c.setLineDash([]);
       c.fillStyle = "#4aa3ff"; c.fillText(a + " " + F(t.level) + " · " + t.distance_atr + " ATR", xs + 2, y - 7); });
-    // read-out panel (top right): descriptive only
+    // read-out panel (top right): descriptive only; folded away by the chart's ▴ arrow (infoOpen)
+    if (this.infoOpen === false){ c.restore(); return; }
     const L = [], ob = R.ob.slice(-3).reverse();
     L.push(["#f0b90b", Lg("Own order flow · descriptive, NOT a trade signal", "أوردر فلو خاص · وصفي، مش إشارة تداول")]);
     if (this.oobOn || this.olvOn){ if (!ob.length) L.push(["#b7bdc6", Lg("No order block in these candles", "مفيش أوردر بلوك في الشموع دي")]);
@@ -5790,6 +5801,13 @@ Object.assign(CandleChart.prototype, {
     c.globalAlpha = .88; c.fillStyle = "rgba(11,14,17,.86)"; c.fillRect(x, y - 9, w, lh*L.length + 6); c.globalAlpha = 1; L.forEach(([col, t], j) => { c.fillStyle = col; c.fillText(t, x + 5, y + j*lh); });
     c.restore(); }
 });
+/* BOX-FOLD (owner 2026-12-06): the chart's ▴ / ▾ arrow (infoChip) is one switch for every chart in this browser, kept across refreshes.
+   The pure data boxes below draw nothing while it is folded; tables inside other painters check infoOpen themselves (targets, KZS, BPR, own order flow). */
+const BOX_OPEN = {v: store.get(LS+"_boxopen", true) !== false};
+Object.defineProperty(CandleChart.prototype, "infoOpen", {configurable:true, get(){ return BOX_OPEN.v; },
+  set(v){ BOX_OPEN.v = v !== false; store.set(LS+"_boxopen", BOX_OPEN.v); XTZ_CHARTS.forEach(ch => { if (ch !== this && ch.cv && ch.cv.isConnected) ch.draw(); }); }});
+["ewMTFBox", "ewScenBox", "paintGauge", "paintRead", "paintSyncCard"].forEach(k => { const f = CandleChart.prototype[k]; if (!f) return;
+  CandleChart.prototype[k] = function(...a){ if (this.infoOpen === false){ if (k === "ewMTFBox") this._mtfBottom = 0; return; } return f.apply(this, a); }; });
 /* PAT-ALERT-BEGIN pattern alert (owner 2026-12-04): "whenever the chart takes any pattern from what we built, show it at once: a blinking light in the
    bottom-right corner, click = the list, and each row turns on its indicator". Works on every symbol / timeframe, even when the indicator itself is off.
    Closed candles only (the forming bar is left out, same rule as the brain), so a hit does not appear and vanish while a candle forms.
@@ -5815,12 +5833,15 @@ Object.assign(CandleChart.prototype, {
     const D = this.data, k = (this.sym || "") + "|" + (this.tf || "") + "|" + D.length + "|" + D[D.length-2].t;
     if (k !== this._paKey){ this._paKey = k; const hits = this.patScan(), sig = hits.map(h => h.id + h.name + h.dir).join("|");
       if (sig !== this._paSig){ this._paSig = sig; this._paNew = hits.length > 0; } this._paHits = hits; }
-    if (!box){ if (getComputedStyle(this.host).position === "static") this.host.style.position = "relative";
-      box = this._paBox = el("div", "palert"); box.innerHTML = '<button class="palb"></button><div class="palist"></div>'; this.host.append(box);
+    const inTb = !!(this.tbHost && this.tbHost.isConnected);   // owner 2026-12-06: the bell moves off the chart into the panel's toolbar (small, no blinking); a chart without a toolbar keeps the corner button
+    if (!box){ if (!inTb && getComputedStyle(this.host).position === "static") this.host.style.position = "relative";
+      box = this._paBox = el("div", "palert" + (inTb ? " intb" : "")); box.innerHTML = '<button class="palb"></button><div class="palist"></div>'; (inTb ? this.tbHost : this.host).append(box);
       box.addEventListener("pointerdown", e => e.stopPropagation());
-      box.querySelector(".palb").onclick = e => { e.stopPropagation(); this._paNew = false; const L = box.querySelector(".palist"); L.style.display = L.style.display === "block" ? "none" : "block"; this.patList(); this.patTick(); }; }
+      box.querySelector(".palb").onclick = e => { e.stopPropagation(); this._paNew = false; const L = box.querySelector(".palist"); L.style.display = L.style.display === "block" ? "none" : "block";
+        if (box.classList.contains("intb")){ const r = e.currentTarget.getBoundingClientRect(); L.style.position = "fixed"; L.style.top = (r.bottom + 3) + "px"; L.style.left = Math.max(4, Math.min(r.right - 360, innerWidth - 364)) + "px"; L.style.right = "auto"; }   // the toolbar clips its overflow
+        this.patList(); this.patTick(); }; }
     const hits = this._paHits || [], b = box.querySelector(".palb");
-    box.style.display = hits.length ? "block" : "none"; box.style.right = (this.W - this.PR + 8) + "px"; box.style.bottom = "30px";
+    box.style.display = hits.length ? (inTb ? "inline-block" : "block") : "none"; if (!inTb){ box.style.right = (this.W - this.PR + 8) + "px"; box.style.bottom = "30px"; }
     b.textContent = "🔔 " + hits.length; b.title = Lg("Patterns found on closed candles - click for the list", "أنماط اتلقطت على الشموع المقفولة - دوس للقايمة");
     b.classList.toggle("blink", !!this._paNew);
     if (!hits.length) box.querySelector(".palist").style.display = "none"; },
@@ -5944,6 +5965,174 @@ function picFind(d){
   out.sort((x, y) => y.i - x.i);   // stable: ties keep long ids (rule order) before short ids
   return out; }
 /* PIC-END */
+/* PIC-MA-BEGIN X77 moving-average setups - a port of modules/pic_ma.py (same rules, constants, order of arithmetic;
+   tests/test_pic_ma_js_parity.py). Rules: docs/X77_PREREG_2026-12-06_MA.md - rules to test, not evidence.
+   picMaFind(d) -> hits as picFind. Uses cpAtr, picEma, picInvert, picHit. Long side only; short = mirrored candles. No DOM. */
+const PIC_MA_MIN = 40;
+const PIC_MA_N = [["pic_ma_ribbon", "5-8-13 trend shift", "تحول الاتجاه 5-8-13"], ["pic_ema_scalp", "EMA 9/21 scalp", "سكالب EMA 9/21"],
+  ["pic_wedge_pop", "Wedge pop", "انطلاق الوتد"], ["pic_ema_crossback", "EMA crossback", "ارتداد EMA"],
+  ["pic_exhaustion", "Exhaustion fade", "إنهاك الامتداد"]];
+function picMaHL(d, f, t){ let hi = f, lo = f;   // bars of the highest high / lowest low in f..t
+  for (let j = f + 1; j <= t; j++){ if (d[j].h > d[hi].h) hi = j; if (d[j].l < d[lo].l) lo = j; }
+  return [hi, lo]; }
+function picMaUp(d){ let g = 0, l = 0; const out = [false];   // RSI(14, Wilder) > 50 = average gain > average loss
+  for (let i = 1; i < d.length; i++){ const ch = d[i].c - d[i-1].c, k = Math.min(i, 14);
+    g = (g*(k - 1) + Math.max(ch, 0))/k; l = (l*(k - 1) + Math.max(-ch, 0))/k; out.push(g > l); }
+  return out; }
+function picMaRibbon(d, a, e5, e8, e13){ const n = d.length, st = j => e5[j] > e8[j] && e8[j] > e13[j];   // first bar of 5 > 8 > 13, close on top
+  for (let i = n - 1; i > n - PIC_FRESH - 1; i--){
+    if (!(st(i) && d[i].c > e5[i]) || (st(i-1) && d[i-1].c > e5[i-1])) continue;
+    let u = -1;
+    for (let j = i - 1; j > i - 11; j--) if (!st(j)){ u = j; break; }
+    if (u < 0) continue;
+    const lo = picMaHL(d, i - 4, i)[1], entry = d[i].c, stop = d[lo].l - 0.25*a[i], U = [u, d[u].c], L = [lo, d[lo].l];
+    const hit = picHit(d, i, entry, stop, entry + 2*(entry - stop), (u < lo ? [U, L] : [L, U]).concat([[i, entry]]));
+    if (hit) return hit; }
+  return null; }
+function picMaScalp(d, a, e9, e21, up, m, sg){ const n = d.length;   // EMA 9 crosses above EMA 21, RSI > 50, MACD > signal
+  for (let i = n - 1; i > n - PIC_FRESH - 1; i--){
+    if (!(e9[i] > e21[i] && e9[i-1] <= e21[i-1] && up[i] && m[i] > sg[i])) continue;
+    const entry = d[i].c, hit = picHit(d, i, entry, entry - 1.5*a[i], entry + 3*a[i], [[i - 1, e9[i-1]], [i, e9[i]], [i, entry]]);
+    if (hit) return hit; }
+  return null; }
+function picMaWedge(d, a, e10, e20){ const n = d.length;   // 8 tightening bars under the EMAs, then a close above both and the wedge high
+  for (let i = n - 1; i > n - PIC_FRESH - 1; i--){
+    const [H, L] = picMaHL(d, i - 8, i - 1), p = picMaHL(d, i - 8, i - 5), q = picMaHL(d, i - 4, i - 1);
+    const bh = d[H].h, bl = d[L].l, c = d[i].c;
+    if (bh - bl > 3*a[i-1] || d[q[0]].h - d[q[1]].l > d[p[0]].h - d[p[1]].l) continue;
+    if (!(c > e10[i] && c > e20[i] && c > bh)) continue;
+    let m = 0;
+    for (let j = i - 10; j < i; j++) if (d[j].c < e20[j]) m++;
+    if (m < 5) continue;
+    const hit = picHit(d, i, bh, bl, bh + 2*(bh - bl), (H < L ? [[H, bh], [L, bl]] : [[L, bl], [H, bh]]).concat([[i, c]]));
+    if (hit) return hit; }
+  return null; }
+function picMaCross(d, a, e10, e20){ const n = d.length;   // uptrend, pullback touches EMA 20 and holds, close above EMA 10 and the last high
+  for (let i = n - 1; i > n - PIC_FRESH - 1; i--){ const entry = d[i].c;
+    if (!(entry > e10[i] && entry > d[i-1].h)) continue;
+    let ok = true, t = -1;
+    for (let j = i - 14; j <= i; j++) if (e10[j] <= e20[j]) ok = false;
+    for (let j = i - 5; j < i; j++) if (d[j].l <= e20[j] + 0.25*a[j]){ t = j; break; }
+    if (!ok || t < 0) continue;
+    for (let j = t; j <= i; j++) if (d[j].c < e20[j] - 0.5*a[j]) ok = false;
+    const lo = picMaHL(d, t, i)[1], hh = picMaHL(d, i - 29, i)[0], stop = d[lo].l - 0.25*a[i], target = d[hh].h;
+    if (!ok || target - entry < entry - stop) continue;
+    const hit = picHit(d, i, entry, stop, target, [[t, e20[t]], [lo, d[lo].l], [i, entry]]);
+    if (hit) return hit; }
+  return null; }
+function picMaExh(d, a, e10, e20){ const n = d.length;   // bottom fade: 4 lower closes >= 4 ATR under EMA 20, first close above the last high
+  for (let i = n - 1; i > n - PIC_FRESH - 1; i--){ const entry = d[i].c;
+    if (entry <= d[i-1].h) continue;
+    for (let r = i - 1; r > i - 4; r--){
+      if (r < i - 1 && d[r+1].c > d[r].h) break;   // an earlier reversal bar: i is not the first
+      if (!(d[r].c < d[r-1].c && d[r-1].c < d[r-2].c && d[r-2].c < d[r-3].c && d[r-3].c < d[r-4].c && e20[r] - d[r].c >= 4*a[r])) continue;
+      const lo = picMaHL(d, r - 4, i)[1], stop = d[lo].l - 0.25*a[i];
+      if (e10[i] - entry < 0.5*(entry - stop)) continue;
+      const hit = picHit(d, i, entry, stop, e10[i], [[r - 4, d[r-4].c], [lo, d[lo].l], [i, entry]]);
+      if (hit) return hit; } }
+  return null; }
+function picMaFind(d){
+  if (!d || d.length < PIC_MA_MIN) return [];
+  const out = [];
+  for (let inv = 0; inv < 2; inv++){
+    const x = inv ? picInvert(d) : d, a = cpAtr(x, 14), e10 = picEma(x, 10), e20 = picEma(x, 20), e12 = picEma(x, 12), e26 = picEma(x, 26);
+    const m = e12.map((v, j) => v - e26[j]);
+    const hits = [picMaRibbon(x, a, picEma(x, 5), picEma(x, 8), picEma(x, 13)),
+      picMaScalp(x, a, picEma(x, 9), picEma(x, 21), picMaUp(x), m, picEma(m.map(c => ({c})), 9)),
+      picMaWedge(x, a, e10, e20), picMaCross(x, a, e10, e20), picMaExh(x, a, e10, e20)];
+    hits.forEach((h, k) => { if (!h) return;
+      const s = inv ? -1 : 1, N = PIC_MA_N[k];
+      out.push({id: N[0] + (inv ? "_short" : "_long"), name: [N[1] + (inv ? " (short)" : " (long)"), N[2] + (inv ? " (بيع)" : " (شراء)")],
+        dir: inv ? "short" : "long", state: h.state, entry: s*h.entry, stop: s*h.stop, target: s*h.target,
+        i: h.i, pts: h.pts.map(q => [q[0], s*q[1]])}); }); }
+  out.sort((x, y) => y.i - x.i);   // stable: ties keep long ids (rule order) before short ids
+  return out; }
+/* PIC-MA-END */
+/* PICSMC-BEGIN X77 SMC picture detectors = modules/pic_smc.py, line by line (tests/test_pic_smc_js_parity.py).
+   Rules: docs/X77_PREREG_2026-12-06_SMC.md - rules to test, not evidence. Long side only; short = mirrored candles.
+   Uses cpAtr / cpFractal / cpZigzag and picInvert / picHit / PIC_FRESH / PIC_MIN (21i). No DOM. */
+const PIC_SMC_IDS = ["m1", "m2", "m3", "fakeout", "flag_limit", "compression"];
+const PIC_SMC_NAMES = [["Model 1: sweep + shift + FVG", "نموذج 1: سحب سيولة + تحول + فجوة"], ["Model 2: + inducement", "نموذج 2: + إغراء"],
+  ["Model 3: + OTE", "نموذج 3: + OTE"], ["False breakout", "كسر كاذب"], ["Flag limit", "فلاج ليمت"], ["Compression into a level", "انضغاط نحو مستوى"]];
+function picSmcTouch(d, i, e){ for (let j = i + 1; j < d.length; j++) if (d[j].l <= e) return true;
+  return false; }
+function picSmcLvl(d, a, piv, k, f){ const n = d.length, ps = piv.filter(p => p[2] === k && p[0] >= n - 60);   // two pivots at one level
+  for (let qi = ps.length - 1; qi > 0; qi--) for (let pi = qi - 1; pi >= 0; pi--){ const p = ps[pi], q = ps[qi];
+    if (q[0] - p[0] < 5 || Math.abs(p[1] - q[1]) > 0.25*a[q[0]]) continue;
+    const h = f(p, q, (p[1] + q[1])/2);
+    if (h) return h; }
+  return null; }
+function picSmcModels(d, a, piv, piv2){ const n = d.length, out = [null, null, null], lows = piv.filter(p => p[2] === "L");
+  for (let k = lows.length - 1; k >= 0 && lows[k][0] >= n - 65; k--){ const p = lows[k];   // sweep of p, shift above H, FVG
+    let s = -1, r = -1, i = -1, c = -1, H = null;
+    for (let j = p[0] + 4; j < n; j++) if (d[j].l < p[1]){ s = j; break; }
+    if (s < 0 || s - p[0] > 40 || (k + 1 < lows.length && lows[k+1][0] + 3 < s)) continue;
+    for (let j = s; j < Math.min(s + 4, n); j++) if (d[j].c > p[1]){ r = j; break; }
+    for (const q of piv) if (q[2] === "H" && q[0] + 3 < s) H = q;
+    if (r < 0 || !H) continue;
+    for (let j = r; j < Math.min(s + 16, n); j++) if (d[j].c > H[1]){ i = j; break; }
+    if (i < n - PIC_FRESH) continue;
+    let lo = s, hi = s, T = d[s-1].h, ind = false;
+    for (let j = s; j <= i; j++){ if (d[j].l < d[lo].l) lo = j; if (d[j].h > d[hi].h) hi = j; }
+    for (let j = i; j >= s + 2; j--) if (d[j].l - d[j-2].h >= 0.1*a[i]){ c = j; break; }
+    if (c < 0) continue;
+    for (let j = Math.max(s - 40, 0); j < s; j++) if (d[j].h > T) T = d[j].h;
+    const e = d[c].l, m = (d[c-2].h + e)/2, L = d[hi].h - d[lo].l;
+    if (T <= e) continue;
+    const h = picHit(d, i, e, d[lo].l - 0.25*a[i], T, [[p[0], p[1]], [lo, d[lo].l], [c, e], [i, d[i].c]], picSmcTouch(d, i, e));
+    if (!h) continue;
+    for (const q of piv2) if (q[2] === "L" && q[0] > i && q[1] > e) for (let j = q[0] + 1; j < n; j++) if (d[j].l < q[1]) ind = true;
+    if (!out[0]) out[0] = h;
+    if (!out[1] && ind) out[1] = h;
+    if (!out[2] && m >= d[hi].h - 0.79*L && m <= d[hi].h - 0.62*L) out[2] = h;
+    if (out[0] && out[1] && out[2]) break; }
+  return out; }
+function picSmcFake(d, a, piv){ const n = d.length;   // two swing lows, a close below the level, a close back above within 3 bars
+  return picSmcLvl(d, a, piv, "L", (p, q, lvl) => { let b = -1, i = -1;
+    for (let j = q[0] + 4; j < n; j++) if (d[j].c < lvl - 0.1*a[j]){ b = j; break; }
+    if (b < 0) return null;
+    for (let j = b + 1; j < Math.min(b + 4, n); j++) if (d[j].c > lvl){ i = j; break; }
+    if (i < n - PIC_FRESH) return null;
+    let lo = b, hi = p[0];
+    for (let j = b; j <= i; j++) if (d[j].l < d[lo].l) lo = j;
+    for (let j = p[0]; j <= q[0]; j++) if (d[j].h > d[hi].h) hi = j;
+    const e = d[i].c;
+    return d[hi].h > e ? picHit(d, i, e, d[lo].l - 0.25*a[i], d[hi].h, [[p[0], p[1]], [hi, d[hi].h], [q[0], q[1]], [lo, d[lo].l], [i, e]]) : null; }); }
+function picSmcFlag(d, a, piv){ const n = d.length;   // base of 3-8 bars under two swing highs, then a close 0.5 ATR above the level
+  for (let i = n - 1; i > n - PIC_FRESH - 1; i--){ let hi = i - 1, lo = i - 1, m = 0;
+    for (let j = i - 1; j > i - 9; j--){ const th = d[j].h >= d[hi].h ? j : hi, tl = d[j].l <= d[lo].l ? j : lo;
+      if (d[th].h - d[tl].l > 1.2*a[i-1]) break;
+      hi = th; lo = tl; m = i - j; }
+    if (m < 3) continue;
+    const bh = d[hi].h, A = a[i-1], st = d[lo].l - 0.25*a[i];
+    const h = picSmcLvl(d, a, piv, "H", (p, q, lvl) => q[0] < i - m && d[i].c > lvl + 0.5*a[i] && bh >= lvl - 0.5*A && bh <= lvl + 0.25*A
+      ? picHit(d, i, bh, st, bh + 2*(bh - st), [[p[0], p[1]], [q[0], q[1]], [hi, bh], [lo, d[lo].l], [i, d[i].c]], picSmcTouch(d, i, bh)) : null);
+    if (h) return h; }
+  return null; }
+function picSmcComp(d, a, piv, zz){ const n = d.length;   // lower highs and lows, shrinking down-legs, into a prior swing low
+  for (let k = zz.length - 1; k > 4; k--){ const z = zz.slice(k - 5, k + 1), v = z.map(q => q[1]);
+    if (z[5][2] !== "L" || !(v[0] > v[2] && v[2] > v[4] && v[1] > v[3] && v[3] > v[5] && v[0] - v[1] > v[2] - v[3] && v[2] - v[3] > v[4] - v[5])) continue;
+    let i = -1, D = null, lo = z[0][0];
+    for (let j = z[5][0] + 1; j < n; j++) if (d[j].c > v[4]){ i = j; break; }
+    if (i < n - PIC_FRESH) continue;
+    for (const q of piv) if (q[2] === "L" && q[0] < z[0][0] && Math.abs(q[1] - v[5]) <= a[z[5][0]]) D = q;
+    if (!D) continue;
+    for (let j = z[0][0]; j <= i; j++) if (d[j].l < d[lo].l) lo = j;
+    const e = d[i].c, h = e < v[0] ? picHit(d, i, e, d[lo].l - 0.25*a[i], v[0], [D].concat(z, [[i, e]]).map(q => [q[0], q[1]])) : null;
+    if (h) return h; }
+  return null; }
+function picSmcFind(d){
+  if (!d || d.length < PIC_MIN) return [];
+  const out = [];
+  for (let inv = 0; inv < 2; inv++){ const x = inv ? picInvert(d) : d, a = cpAtr(x, 14), piv = cpFractal(x, 3), s = inv ? -1 : 1;
+    picSmcModels(x, a, piv, cpFractal(x, 2)).concat([picSmcFake(x, a, piv), picSmcFlag(x, a, piv), picSmcComp(x, a, piv, cpZigzag(x, a.map(() => 0)))])
+      .forEach((h, k) => { if (!h) return;
+        const N = PIC_SMC_NAMES[k];
+        out.push({id: "pic_" + PIC_SMC_IDS[k] + (inv ? "_short" : "_long"), name: [N[0] + (inv ? " (short)" : " (long)"), N[1] + (inv ? " (بيع)" : " (شراء)")],
+          dir: inv ? "short" : "long", state: h.state, entry: s*h.entry, stop: s*h.stop, target: s*h.target, i: h.i, pts: h.pts.map(q => [q[0], s*q[1]])}); }); }
+  out.sort((x, y) => y.i - x.i);   // stable: ties keep rule order, long before short
+  return out; }
+/* PICSMC-END */
 
 /* ORDER FLOW MAP (owner 2026-11-05: "a big price area like Bookmap"): its own panel. X = time, Y = price (+-0.25 % ... +-5 % around the market), colour = resting size of the order book at that price and time
    (the wide book: OKX up to 2000 levels a side, Hyperliquid stitched by hlWideBook), the mid price as a line, trade prints as bubbles, and the CURRENT book as bars on the right. Reads the same Hub "book" and
@@ -6105,7 +6294,7 @@ class Panel {
     if (MOB){ this.max = !this.max; this.apply(); this.root.scrollIntoView({block:"start"}); return; }
     if (!this.max){ this.prev = Object.assign({}, this.rect); { const v = Ws.viewRect(); this.rect = {x:0, y:v.y, w:Ws.el.clientWidth, h:v.h}; } this.max = true; this.min = false; this.root.classList.remove("min"); }
     else { this.rect = this.prev; this.max = false; }
-    this.state.max = this.max ? 1 : 0;   // kept with the layout: a reload / rebuild opens it maximized again (owner 2026-12-05)
+    this.state.max = this.max ? 1 : 0;   // kept with the layout: a reload / rebuild opens it maximized again (owner 2026-12-05, from PR #348)
     this.apply(); this.front(); Ws.save();
   }
   bindDrag(){
@@ -6245,7 +6434,7 @@ class Panel {
     this.tbBtns = {refresh:refreshNow, fit, drw, rf};   // Radar's top bar runs these on every chart (24f_radar.js)
     tb.append(this.indBtn, masterB, xhB, rf, refreshNow, srB, fit, this.gSelTb, palB, drw, shotB, recB, this.cdEl, this.pxEl, this.updEl); this.body.style.overflow = "hidden"; this.body.style.display = "flex"; this.body.style.flexDirection = "column"; tb.style.flex = "none"; tb.style.flexWrap = "nowrap"; tb.style.overflowX = "auto"; this.body.append(tb); if (this._mtfPending){ this._mtfPending.style.flex = "none"; this.body.append(this._mtfPending); }
     const wrap = el("div","chartwrap"); this.body.append(wrap); this.msg = el("div","err"); this.msg.style.cssText = "position:absolute;bottom:22px;left:34px;right:64px;z-index:2;font-size:11px;pointer-events:none";   // clear of the drawing toolbar and the price axis this.body.append(this.msg);
-    this.chart = new CandleChart(wrap); if (!this.state.chartUid){ this.state.chartUid = Math.random().toString(36).slice(2, 10); Ws.save(); } this.chart.uid = this.state.chartUid; if (!this.state.dvMig){ this.state.dvMig = 1; this.state.drawingsVisible = true; }   /* the pen button used to mean "show" (dim = hidden): one-time reset so nobody keeps drawings hidden by the old meaning */ this.chart.drawingsVisible = this.state.drawingsVisible !== false; syncDrawings(); this.chart.onDrawVis = () => { this.state.drawingsVisible = true; syncDrawings(); Ws.save(); }; this.chart.fibPreset = FIB_PRESETS[this.state.fibp] ? this.state.fibp : "Retracement"; this.state.tf = this.state.tf || "1H"; this.chart.tf = this.state.tf;
+    this.chart = new CandleChart(wrap); this.chart.tbHost = tb;   /* the pattern 🔔 sits in this toolbar (owner 2026-12-06: not over the chart) */ if (!this.state.chartUid){ this.state.chartUid = Math.random().toString(36).slice(2, 10); Ws.save(); } this.chart.uid = this.state.chartUid; if (!this.state.dvMig){ this.state.dvMig = 1; this.state.drawingsVisible = true; }   /* the pen button used to mean "show" (dim = hidden): one-time reset so nobody keeps drawings hidden by the old meaning */ this.chart.drawingsVisible = this.state.drawingsVisible !== false; syncDrawings(); this.chart.onDrawVis = () => { this.state.drawingsVisible = true; syncDrawings(); Ws.save(); }; this.chart.fibPreset = FIB_PRESETS[this.state.fibp] ? this.state.fibp : "Retracement"; this.state.tf = this.state.tf || "1H"; this.chart.tf = this.state.tf;
     this.chart.onReplay = R => { rpBar.style.display = R ? "inline-flex" : "none"; rpB.classList.toggle("on", !!R); if (R){ const k = R.full[R.n-1]; rpL.textContent = (R.n)+"/"+R.full.length+" · "+(k ? new Date(k.t).toISOString().slice(0,16).replace("T"," ")+" UTC" : ""); } };   // set after the chart exists (the toolbar is built first)
     this.chart.indSet = (id, v) => { const it = (this.indItems || []).find(x => x.id === id); if (it && it.set){ try { it.set(v); } catch(e){} this.indSave ? this.indSave() : Ws.save(); this.chart.draw(); } };   // the pattern alert list turns an indicator on
     this.chart.indInfo = id => { const it = (this.indItems || []).find(x => x.id === id); return it ? {label:it.label, tip:it.tip, on:!!it.get()} : null; };   // 2026-11-24 "what is this?" card (21e_ind_hits.js)
@@ -9493,7 +9682,7 @@ function x77Plans(d, extra){   // d = closed candles -> [{id, name, dir:"long"|"
       push("harm", h.name, q.dir, q.entry, q.stop, q.tps[0], 14, h.pts.slice(1).map((p, k) => [h.pts[k].i, h.pts[k].p, p.i, p.p])); }); } catch(e){}
   [["elliott", "ew", "Elliott golden zone", "إليوت: المنطقة الذهبية"], ["gann", "gann", "Gann 1x1 cross", "جان: عبور 1x1"]].forEach(([k, id, en, ar]) => {
     try { const q = schoolCall(d, k); if (q) push(id, Lg(en, ar), q.dir, q.entry, q.stop, q.tps[0], 12, []); } catch(e){} });
-  try { if (typeof picFind === "function") picFind(d).forEach(q => push(q.id, Lg(q.name[0], q.name[1]), q.dir, q.entry, q.stop, q.target, 14, (q.pts || []).slice(1).map((p, k) => [q.pts[k][0], q.pts[k][1], p[0], p[1]]), false, q.state)); } catch(e){}
+  [typeof picFind === "function" && picFind, typeof picMaFind === "function" && picMaFind, typeof picSmcFind === "function" && picSmcFind].forEach(f => { try { if (f) f(d).forEach(q => push(q.id, Lg(q.name[0], q.name[1]), q.dir, q.entry, q.stop, q.target, 14, (q.pts || []).slice(1).map((p, k) => [q.pts[k][0], q.pts[k][1], p[0], p[1]]), false, q.state)); } catch(e){} });   // picture setups: 21i (price action), 21j (moving averages / Kell), 21k (entry models)
   (extra || []).forEach(q => push(q.id, q.name, q.dir, q.entry, q.stop, q.target, 12, [], false, q.state || "forming"));
   const M = [];   // matching plans (same side, entry within 0.2 %, target within 0.4 %) are ONE idea seen by several methods: merge, count the agreement
   out.forEach(p => { const m = M.find(q => q.dir === p.dir && Math.abs(q.entry - p.entry) <= .002*p.entry && Math.abs(q.target - p.target) <= .004*p.target);
@@ -9549,7 +9738,7 @@ CandleChart.prototype.paintX77 = function(c, py, PR){
 /* X77-FORECAST-END */
 const RETIRED = {ready:"signals", ticker:null, links:null, video:null};   // owner OK 2026-10-17: duplicates / not part of the trading decision
 Ws.build = list => { Ws.hist.mute++; try { list.map(([t,r,s]) => [t in RETIRED ? RETIRED[t] : t, r, s]).filter(([t]) => t).forEach(([t,r,s]) => new Panel(t, r, s));
-  Ws.panels.forEach(p => { if (p.state && p.state.max && !p.max && !(MOB && MT5)) p.toggleMax(); });   // a widget saved maximized opens maximized (owner 2026-12-05)
+  Ws.panels.forEach(p => { if (p.state && p.state.max && !p.max && !(MOB && MT5)) p.toggleMax(); });   // a widget saved maximized opens maximized (owner 2026-12-05, from PR #348)
 } finally { Ws.hist.mute--; } Ws.checkEmpty(); };
 Ws.cascade = 0;
 Ws.add = type => {
@@ -10353,23 +10542,25 @@ function applyLang(rebuild){
    they paint), so they no longer force a reload; and a data refresh keeps the running charts (no new 300-candle load per chart, no blink)
    and the widgets that only hold another site's frame; every other widget is rebuilt in its own place (same order, same stacking). */
 Ws.applyCfg = n => {
-  const DATA = ["news","world","feedStatus","ready","smtx","scan","scanning","tfstats","cmc","macrof","stockf","cal","alerts","spot","seed","meme","links","filters","x77","gannoos","taker","ledger","strat","yf","smt"];   // smt too (read while a chart paints)
+  const DATA = ["news","world","feedStatus","ready","smtx","scan","scanning","tfstats","cmc","macrof","stockf","cal","alerts","spot","seed","meme","links","filters","x77","gannoos","taker","ledger","strat","yf","smt"];
   const diff = Object.keys(Object.assign({}, CFG, n)).filter(k => JSON.stringify(CFG[k]) !== JSON.stringify(n[k]));
   if (diff.some(k => !DATA.includes(k))) return false;
   if (!diff.length) return true;
   diff.forEach(k => { CFG[k] = n[k]; });
   if (diff.includes("yf")){ Object.keys(YF).forEach(k => { delete YF[k]; }); Object.assign(YF, CFG.yf || {}); }   // YF was taken from CFG at boot
   cfgAlerts();
+  // only data the charts read while they paint changed (taker CVD every 5 min, ledger, strategy boxes, seed, Gann OOS): repaint the charts, rebuild nothing (owner 2026-12-06 "cut the flicker")
+  const CHART_ONLY = ["taker","ledger","strat","seed","gannoos"], quiet = diff.every(k => CHART_ONLY.includes(k));
   const KEEP = ["chart","tvc","video","web"], fi = Ws.panels.findIndex(p => p.root.classList.contains("focus"));
   Ws.hist.mute++;
   try {
     Ws.panels = Ws.panels.slice().map(p => {
-      if (KEEP.includes(p.type)){
+      if (quiet || KEEP.includes(p.type)){
         if (p.type === "chart" && p.chart){ const sc = CFG.scan && CFG.scan[p.state.sym] && CFG.scan[p.state.sym][p.state.tf];   // same rule as the chart's load
           p.chart.overlay = (sc && planOk(sc.plan, sc.dir) && passFilters(sc.dir, sc.ttype)) ? sc : null; p.chart.draw(); }
         return p; }
       const z = p.root.style.zIndex, old = p.root; p.clearSubs(); p.destroy && p.destroy();
-      const q = new Panel(p.type, p.max && p.prev ? p.prev : p.rect, p.state); old.replaceWith(q.root); q.root.style.zIndex = z; if (p.max) q.toggleMax(); return q;   // a maximized widget stays maximized (owner 2026-12-05)
+      const q = new Panel(p.type, p.max && p.prev ? p.prev : p.rect, p.state); old.replaceWith(q.root); if (p.max && !q.max) q.toggleMax(); q.root.style.zIndex = z; return q;   // a maximized widget stays maximized (PR #348)
     });
   } finally { Ws.hist.mute--; }
   Ws.panels.forEach((p, i) => p.root.classList.toggle("focus", i === fi));   // a new Panel takes the focus: give it back

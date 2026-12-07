@@ -24,7 +24,7 @@ function x77Plans(d, extra){   // d = closed candles -> [{id, name, dir:"long"|"
       push("harm", h.name, q.dir, q.entry, q.stop, q.tps[0], 14, h.pts.slice(1).map((p, k) => [h.pts[k].i, h.pts[k].p, p.i, p.p])); }); } catch(e){}
   [["elliott", "ew", "Elliott golden zone", "إليوت: المنطقة الذهبية"], ["gann", "gann", "Gann 1x1 cross", "جان: عبور 1x1"]].forEach(([k, id, en, ar]) => {
     try { const q = schoolCall(d, k); if (q) push(id, Lg(en, ar), q.dir, q.entry, q.stop, q.tps[0], 12, []); } catch(e){} });
-  try { if (typeof picFind === "function") picFind(d).forEach(q => push(q.id, Lg(q.name[0], q.name[1]), q.dir, q.entry, q.stop, q.target, 14, (q.pts || []).slice(1).map((p, k) => [q.pts[k][0], q.pts[k][1], p[0], p[1]]), false, q.state)); } catch(e){}
+  [typeof picFind === "function" && picFind, typeof picMaFind === "function" && picMaFind, typeof picSmcFind === "function" && picSmcFind].forEach(f => { try { if (f) f(d).forEach(q => push(q.id, Lg(q.name[0], q.name[1]), q.dir, q.entry, q.stop, q.target, 14, (q.pts || []).slice(1).map((p, k) => [q.pts[k][0], q.pts[k][1], p[0], p[1]]), false, q.state)); } catch(e){} });   // picture setups: 21i (price action), 21j (moving averages / Kell), 21k (entry models)
   (extra || []).forEach(q => push(q.id, q.name, q.dir, q.entry, q.stop, q.target, 12, [], false, q.state || "forming"));
   const M = [];   // matching plans (same side, entry within 0.2 %, target within 0.4 %) are ONE idea seen by several methods: merge, count the agreement
   out.forEach(p => { const m = M.find(q => q.dir === p.dir && Math.abs(q.entry - p.entry) <= .002*p.entry && Math.abs(q.target - p.target) <= .004*p.target);

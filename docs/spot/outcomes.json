@@ -475,7 +475,7 @@
     2029.07
    ],
    "status": "open",
-   "result": "no fill"
+   "result": "still open"
   },
   {
    "day": "2026-12-04",
@@ -508,8 +508,10 @@
     1678.0,
     1723.1869774949
    ],
-   "status": "open",
-   "result": "no fill"
+   "status": "closed",
+   "result": "loss",
+   "R": -1.107,
+   "bars": 1
   },
   {
    "day": "2026-12-05",
@@ -543,7 +545,7 @@
     1742.47
    ],
    "status": "open",
-   "result": "no fill"
+   "result": "still open"
   }
  ],
  "summary": {
@@ -554,9 +556,9 @@
    "verdict": "not evidence (n < 30)"
   },
   "divergence": {
-   "n": 6,
+   "n": 7,
    "winPct": 0.0,
-   "meanR": -1.007,
+   "meanR": -1.022,
    "verdict": "not evidence (n < 30)"
   }
  },

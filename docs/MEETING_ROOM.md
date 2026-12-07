@@ -132,6 +132,7 @@
 - **المرحلة 4 (أول جزء): "المتشكك" في الـSetup Card** (منقول من orchestrator بتاع المكتب): حكم **READY / WATCH / SKIP**. SKIP لو في مانع صريح (خبر قوي خلال ساعة، أو ضد الترند اليومي من نص المدى)؛ WATCH لو في شكّين أو أكتر؛ ومعاه سطر **"ليه لأ / الشكوك"** بأسامي الأسباب، ومنها "كل مؤشرات السيت أب خسرانة بعد التكلفة في المعمل". قراءة مش إشارة. compile + parts sync ok؛ **مش متجرّب في متصفح.**
 - 2026-12-04 (Claude): workspace_app.html size budget 1.45 MB -> 1.50 MB. Why: owner asked for a blinking pattern-alert light in the chart corner that lists every school hit (Elliott, Gann, Harmonic, chart patterns, candles) and turns its indicator on (`modules/ws/21h_pat_alert.js`, ~6 KB). Current size 1,450,743 bytes.
 - 2026-12-06 (Claude): workspace_app.html size budget 1.50 MB -> 1.53 MB (file is 1,509,664 bytes). Why: owner asked that X77 draws every pattern with entry / stop / target and a forecast path from every plan source (`24g_x77_forecast.js`, 11 KB) plus 4 picture detectors (`21i_pic_patterns.js`, 7 KB). No other part grew.
+- 2026-12-07 (Claude): workspace_app.html size budget 1.53 MB -> 1.54 MB (file is 1,532,690 bytes). Why: owner asked that chart setups stop flipping SHORT / LONG inside one candle (`21ea_plan_lock.js` + `21gz_bpr_closed.js`, ~5 KB: closed candles + frozen plan with hysteresis).
 
 ## 2026-12-04 — تسليم نواة Order Flow المستقلة
 - المالك وجّه بالاستكمال والدمج على GitLab على الفرع `feature/own-orderflow-core`.

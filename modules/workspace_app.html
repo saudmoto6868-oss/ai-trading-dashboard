@@ -9780,7 +9780,8 @@ CandleChart.prototype.paintX77 = function(c, py, PR){
   c.restore(); };
 { const P = CandleChart.prototype, f = P.ledgerAdd;   // every strategy that writes a plan to the ledger is also drawn by X77 (so X77 covers them all without knowing each one)
   if (typeof f === "function") P.ledgerAdd = function(o){ try { if (!this._x7own && o && o.src !== "x77" && o.entry > 0 && o.sl > 0 && (o.tps || [])[0] > 0){ this._x7reg = this._x7reg || {};
-      this._x7reg[o.src + "|" + (o.sub || "")] = {id:"st:" + o.src, name:o.src + (o.sub ? " " + o.sub : ""), dir:o.dir, entry:+o.entry, stop:+o.sl, target:+o.tps[0], t:o.tBar}; this._x7 = null; } } catch(e){}
+      const key = o.src + "|" + (o.sub || ""), old = this._x7reg[key], q = this._x7reg[key] = {id:"st:" + o.src, name:o.src + (o.sub ? " " + o.sub : ""), dir:o.dir, entry:+o.entry, stop:+o.sl, target:+o.tps[0], t:o.tBar};
+      if (!old || old.dir !== q.dir || old.entry !== q.entry || old.stop !== q.stop || old.target !== q.target) this._x7 = null; } } catch(e){}   // the same plan re-sent: X77 keeps its cached forecast
     return f.apply(this, arguments); }; }
 /* X77-FORECAST-END */
 const RETIRED = {ready:"signals", ticker:null, links:null, video:null};   // owner OK 2026-10-17: duplicates / not part of the trading decision

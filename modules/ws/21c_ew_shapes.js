@@ -405,7 +405,7 @@ Object.assign(CandleChart.prototype, {
   },
   paintSchoolTrade(c, py, dec, school){   // Elliott / Gann daily-call rule on this chart's bars (same rules as modules/school_calls.py); a rule to test, not evidence
     const d = this.data, n = d.length; if (n < 60) return; const k = n + ":" + d[n-1].c; this._sc = this._sc || {};
-    if (!this._sc[school] || this._sc[school].k !== k) this._sc[school] = {k, v:schoolCall(d, school)};
+    if (!this._sc[school] || this._sc[school].k !== k) this._sc[school] = {k, v:PlanLock.hold(this.sym+"|"+this.tf+"|"+school, schoolCall(d, school), d[n-1].t, d, this.tf)};   // d = closed candles (21ea), frozen per plan
     const pl = this._sc[school].v; if (!pl) return;
     const long_ = pl.dir === "long", tag = school === "elliott" ? Lg("Elliott", "إليوت") : Lg("Gann", "جان"), F = v => Number(v).toFixed(dec);
     const x0 = Math.max(0, this.x(n-1) - (school === "elliott" ? 40 : 220)), w = Math.max(60, Math.min(170, this.PR - x0 - 4));

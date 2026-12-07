@@ -152,6 +152,22 @@ def _resample_from(df, rule: str, limit: int):
     return out.tail(limit).reset_index(drop=True)
 
 
+_TF_MS = {"1m": 60_000, "3m": 180_000, "5m": 300_000, "15m": 900_000, "30m": 1_800_000, "1h": 3_600_000, "2h": 7_200_000,
+          "4h": 14_400_000, "6h": 21_600_000, "12h": 43_200_000, "1d": 86_400_000, "1w": 604_800_000}
+
+
+def closed_only(df, tf: str, now_ms: float | None = None):
+    """The candles without the still-forming one. OKX / Yahoo / Hyperliquid send the open candle last; a scanner that decides on it
+    changes its direction and levels as that candle's close moves (owner 2026-12-07: chart setups flipped LONG / SHORT). The last row
+    is dropped when its open time + the timeframe is still in the future."""
+    if df is None or len(df) == 0:
+        return df
+    now_ms = time.time() * 1000 if now_ms is None else now_ms
+    import pandas as pd
+    t_last = pd.Timestamp(df["time"].iloc[-1]).value // 1_000_000
+    return df.iloc[:-1].reset_index(drop=True) if t_last + _TF_MS.get(str(tf).lower(), 3_600_000) > now_ms else df
+
+
 def get_klines(symbol: str, tf: str, limit: int = 300):
     """-> DataFrame. Raises only if there is no usable copy at all."""
     key = (symbol, tf, limit)

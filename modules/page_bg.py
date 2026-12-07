@@ -3,13 +3,14 @@ Everything here is process-wide (st.cache_resource / threads), so it must never 
 import os
 import time
 
+import pandas as pd
 import streamlit as st
 
 from config import CRYPTO_SYMBOLS
 from modules.alerts import ALERT_SCORE_THRESHOLD
 from modules.arabic import scan_entry
 from modules.asset_classes import class_symbols
-from modules.market_cache import fetch_frames, get_klines
+from modules.market_cache import closed_only, fetch_frames, get_klines
 from modules.scorer import scan_symbol, fetch_tfs, SCAN_TFS, MAX_SAME_SIDE
 from modules.workspace import seed_from_df
 
@@ -25,7 +26,7 @@ def _peer_frames(symbols, tf):
         fr, _e = fetch_frames(need, [tf])
     except Exception:
         return {}
-    return {sy: v.get(tf) for sy, v in fr.items() if v.get(tf) is not None}
+    return {sy: closed_only(v.get(tf), tf) for sy, v in fr.items() if v.get(tf) is not None}
 
 
 def _peers_for(sym, tf, pframes):
@@ -37,6 +38,7 @@ def scan_crypto_group(symbols, tf):
     """Multi-timeframe scan: candles for the chosen timeframe PLUS its higher
     context timeframes are fetched in parallel (cached), then scored."""
     frames, fetch_errors = fetch_frames(symbols, fetch_tfs(tf))
+    frames = {s: {t: closed_only(f, t) for t, f in fr.items()} for s, fr in frames.items()}   # decide on CLOSED candles only (no LONG / SHORT flip while one forms)
     pframes = _peer_frames(symbols, tf)
     results, errors = [], []
     for sym in symbols:
@@ -124,7 +126,7 @@ def _scan_worker(store, ws_tf, ws_key):
                     continue
                 for r_ in ws_results:
                     try:
-                        df_ = get_klines(r_["symbol"], tf_, 300)
+                        df_ = closed_only(get_klines(r_["symbol"], tf_, 300), tf_)   # same closed candles as the scan
                         e_ = scan_entry(r_, df_)
                         if e_:
                             try:
@@ -132,14 +134,13 @@ def _scan_worker(store, ws_tf, ws_key):
                                 e_["q"], e_["qwhy"] = _tq(r_, e_)   # evidence rank 0-100 (used to pick what goes to Telegram)
                             except Exception:
                                 e_["q"], e_["qwhy"] = 0, []
-                            e_["spark"] = [round(float(x), 6) for x in df_["close"].iloc[-41:-1]]
+                            e_["spark"] = [round(float(x), 6) for x in df_["close"].iloc[-40:]]   # df_ is closed candles already
                     except Exception:
                         e_ = None
                     if not e_:
                         continue
                     if e_.get("plan"):
                         try:   # signal ledger (modules/signal_ledger.py): every scanner plan, replayed and explained later. t0 = the next candle's open (no look-ahead)
-                            import pandas as pd
                             from modules import signal_ledger as _SL
                             _t_last = int(pd.Timestamp(df_["time"].iloc[-1]).value // 1_000_000)
                             _SL.record({"src": "scanner", "sub": str(e_.get("ttype") or ""), "symbol": r_["symbol"], "tf": tf_, "dir": e_["direction"],
@@ -154,7 +155,8 @@ def _scan_worker(store, ws_tf, ws_key):
                     _slot = ws_scan.setdefault(r_["symbol"], {})
                     if e_["tfc"] not in _slot or e_["score"] > _slot[e_["tfc"]]["score"]:
                         _slot[e_["tfc"]] = ({k: e_[k] for k in ("tfc", "tags", "zones", "plan", "score", "max", "tv", "trade", "spark", "ttype", "ew")}
-                                            | {"tf": e_["tfc"], "dir": e_["direction"], "keys": e_.get("keys", [])})   # keys: X77 chart indicator labels this setup by school
+                                            | {"tf": e_["tfc"], "dir": e_["direction"], "keys": e_.get("keys", []),
+                                               "bar": int(pd.Timestamp(df_["time"].iloc[-1]).value // 1_000_000)})   # bar = its closed candle (the chart freezes the plan per bar); keys: X77 chart indicator labels this setup by school
                     if r_["score"] >= ALERT_SCORE_THRESHOLD and (tf_ != "1m" or "1m" in SCAN_TFS) and not r_.get("against"):   # 1m only with SCAN_1M=1; no opposing signal (lab: opposed setups lost ~ -280R)
                         tf_alerts.append(e_ | {"id": f"scan|{r_['symbol']}|{tf_}|{r_['direction']}|{r_['score']}|{ws_key[1]}"})
                 for side_ in ("bullish", "bearish"):   # same-direction alerts at one moment are one market-wide bet: keep the best few

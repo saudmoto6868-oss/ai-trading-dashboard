@@ -5026,7 +5026,7 @@ Object.assign(CandleChart.prototype, {
   },
   paintSchoolTrade(c, py, dec, school){   // Elliott / Gann daily-call rule on this chart's bars (same rules as modules/school_calls.py); a rule to test, not evidence
     const d = this.data, n = d.length; if (n < 60) return; const k = n + ":" + d[n-1].c; this._sc = this._sc || {};
-    if (!this._sc[school] || this._sc[school].k !== k) this._sc[school] = {k, v:schoolCall(d, school)};
+    if (!this._sc[school] || this._sc[school].k !== k) this._sc[school] = {k, v:PlanLock.hold(this.sym+"|"+this.tf+"|"+school, schoolCall(d, school), d[n-1].t, d, this.tf)};   // d = closed candles (21ea), frozen per plan
     const pl = this._sc[school].v; if (!pl) return;
     const long_ = pl.dir === "long", tag = school === "elliott" ? Lg("Elliott", "إليوت") : Lg("Gann", "جان"), F = v => Number(v).toFixed(dec);
     const x0 = Math.max(0, this.x(n-1) - (school === "elliott" ? 40 : 220)), w = Math.max(60, Math.min(170, this.PR - x0 - 4));
@@ -5512,6 +5512,51 @@ Object.assign(CandleChart.prototype, {
   }
 });
 /* IND-HITS-END */
+/* PLAN-LOCK-BEGIN (owner 2026-12-07: "the setup box and its entry / SL / TP lines flip SHORT <-> LONG from moment to moment").
+   Cause: the plans were decided on the FORMING candle (its close moves on every tick, so a strategy re-ran and could point the other
+   way a second later) and the scanner plan on a chart was replaced on every data push. Two rules here:
+   1) closed candles only: the chart strategies that draw a trade plan (Elliott / Gann call, harmonic, Kill Zone Sniper, 2.6, BPR in
+      21gz) run on the candles WITHOUT the forming one, so within one candle the direction and levels cannot change;
+   2) PlanLock: a plan on a chart (key symbol | timeframe, plan id = side + levels) stays frozen until its stop or last target is
+      touched by a closed candle, or a NEWER closed candle brings a new plan. The other side needs HOLD closed candles first
+      (hysteresis), so it never flip-flops. Kept in localStorage, so a rerun / page rebuild / data refresh shows the same plan. */
+const PlanLock = {
+  HOLD:3, EXP:48, K:LS+"_plock", m:store.get(LS+"_plock", {}),
+  side(o){ const d = o && (o.dir != null ? o.dir : o.direction); return d === "bullish" || d === "long" || d === "buy" || d === "bull" || d === 1 ? 1 : d === "bearish" || d === "short" || d === "sell" || d === "bear" || d === -1 ? -1 : 0; },
+  lv(o){ return o && o.plan ? o.plan : o; },
+  id(o){ const p = this.lv(o); return this.side(o) + "|" + [p.entry, p.stop].concat(p.tps || []).map(v => (+v).toPrecision(8)).join("|"); },
+  ok(o){ const p = this.lv(o), s = this.side(o); return !!(p && s && planOk(p, s > 0 ? "bullish" : "bearish")); },
+  ms(tf){ return (TFSEC[tf] || TFSEC[String(tf || "").toUpperCase()] || 3600)*1000; },
+  lastClosed(tf, dc){ const ms = this.ms(tf); return dc && dc.length ? dc[dc.length-1].t : Math.floor(Date.now()/ms)*ms - ms; },   // open time of the newest CLOSED candle (dc = closed candles)
+  ended(o, bar, dc){   // "sl" / "tp" when a closed candle after the plan's bar touched the stop or the last target, else ""
+    const p = this.lv(o), s = this.side(o), tp = (p.tps || []).length ? p.tps[p.tps.length-1] : null; if (!dc) return "";
+    for (let i = 0; i < dc.length; i++){ const k = dc[i]; if (!(k.t > bar)) continue;
+      if (s > 0 ? k.l <= p.stop : k.h >= p.stop) return "sl"; if (tp != null && (s > 0 ? k.h >= tp : k.l <= tp)) return "tp"; }
+    return ""; },
+  save(){ const ks = Object.keys(this.m); if (ks.length > 300) ks.sort((a, b) => this.m[a].bar - this.m[b].bar).slice(0, ks.length - 300).forEach(k => delete this.m[k]);
+    store.set(this.K, this.m); },
+  put(key, o, bar){ if (!o || !this.ok(o)) return o; this.m[key] = {o, bar:+bar || 0, id:this.id(o)}; this.save(); return o; },   // a plan the user picked (click): shown at once, then frozen like any other
+  hold(key, fresh, bar, dc, tf){   // fresh = the plan the source gives NOW, decided on closed candles dc (null = none); bar = its closed candle's open time
+    const L = this.m[key], ms = this.ms(tf), now = +bar || this.lastClosed(tf, dc);
+    let keep = L && !this.ended(L.o, L.bar, dc) && now - L.bar <= this.EXP*ms ? L : null;
+    if (fresh && this.ok(fresh)){ const id = this.id(fresh);
+      if (!keep) keep = {o:fresh, bar:now, id};
+      else if (keep.id === id) keep = {o:fresh, bar:keep.bar, id};   // the same plan: newer extras (score, tags), the levels do not move
+      else if (now > keep.bar && (this.side(fresh) === this.side(keep.o) || now - keep.bar >= this.HOLD*ms)) keep = {o:fresh, bar:now, id}; }   // a newer closed candle; the other side only after HOLD candles
+    if (keep !== L){ if (keep) this.m[key] = keep; else delete this.m[key]; this.save(); }
+    return keep ? keep.o : null; },
+  scan(sym, tf, d){   // the server scanner's plan for this chart, through the lock (same filters as before: plan on the right side, class filters)
+    const sc = CFG.scan && CFG.scan[sym] && CFG.scan[sym][tf], fresh = sc && planOk(sc.plan, sc.dir) && passFilters(sc.dir, sc.ttype) ? sc : null;
+    return this.hold(sym + "|" + tf, fresh, fresh && fresh.bar, d && d.length ? d.slice(0, -1) : null, tf); }   // d = the chart's candles, the last one still forming
+};
+{ const P = CandleChart.prototype, closed = fn => { const f = P[fn]; if (typeof f !== "function") return;   // run fn on the closed candles only (same indices: the forming bar is the last one)
+    P[fn] = function(...a){ const full = this.data; if (!full || full.length < 2) return f.apply(this, a); this.data = full.slice(0, -1); try { return f.apply(this, a); } finally { this.data = full; } }; };
+  ["paintSchoolTrade", "paintHarm", "kzsCalc", "paintS26"].forEach(closed);
+  PlanLock.closed = closed;   // 21gz uses it for bprCalc (defined after this part)
+  const sd = P.setData; if (typeof sd === "function") P.setData = function(...a){ const r = sd.apply(this, a);   // new candles: a frozen plan whose stop / target was hit gives way
+    try { const k = this.sym + "|" + this.tf, L = PlanLock.m[k]; if (L && this.overlay === L.o && PlanLock.ended(L.o, L.bar, this.data.slice(0, -1))) this.overlay = PlanLock.scan(this.sym, this.tf, this.data); } catch(e){}
+    return r; }; }
+/* PLAN-LOCK-END */
 /* LEDGER-BEGIN (owner 2026-11-24): every chart strategy's NEW plan goes to the server signal ledger (modules/signal_ledger.py) through the
    journal bridge, each strategy under its own name, with a snapshot of order flow / bigger timeframes / regime at that moment.
    FORWARD ONLY: a plan is sent when it appears on the newest candles, never the strategy's replayed history (patterns that are confirmed
@@ -5682,6 +5727,9 @@ Object.assign(CandleChart.prototype, {
       this.ledgerAdd({src:"bpr", sub:(f.grade || "C") + " " + z.kind, tBar:this.data[z.i2].t, ms, dir:bull ? "long" : "short", entry:P.entry, sl:P.stop, tps:P.tps, why:f.why_en || []}); });
   }
 });
+/* BPR on CLOSED candles only (owner 2026-12-07, see PLAN-LOCK in 21ea): a zone is "known at its close", so the forming candle is left out
+   of bprCalc and the newest tested zone's plan cannot appear / vanish / change side while a candle forms. */
+PlanLock.closed("bprCalc");
 /* OOF-BEGIN Own order flow - a port of modules/own_orderflow.py (same rules, same defaults; tests/test_own_orderflow_js_parity.py runs both
    on the same inputs). DESCRIPTIVE ONLY: no entry, no size, no orders, no ledger plans. Strength = a historical percentile / a share of volume,
    never a probability or a win rate.
@@ -6778,7 +6826,7 @@ class Panel {
     if (dirty) store.set(LS+"_sync_"+sym, log);
     ch.sync = {book, tape, lim, nl, L, dir, t:now, cx:Ctx.cache[sym] || null}; ch.syncLog = log;
   }
-  setOverlay(o){ if (o && o.plan && !planOk(o.plan, o.dir)){ console.warn("plan direction mismatch - not drawn", o.dir, o.plan); o = null; } this.chart.overlay = o; this.chart.showSig = true; this.state.sig = true; this.chart.draw(); }
+  setOverlay(o){ if (o && o.plan && !planOk(o.plan, o.dir)){ console.warn("plan direction mismatch - not drawn", o.dir, o.plan); o = null; } if (o) PlanLock.put(this.state.sym+"|"+this.state.tf, o, PlanLock.lastClosed(this.state.tf, this.chart.data.slice(0, -1))); this.chart.overlay = o; this.chart.showSig = true; this.state.sig = true; this.chart.draw(); }
   showPx(price, src){
     if (!(price > 0)) return;
     const prev = this.lastPx; this.lastPx = price; this.pxEl.textContent = fmtP(price);
@@ -6810,8 +6858,7 @@ class Panel {
     this.chart.loadDraws(LS+"_dr_"+sym);
     if (this.jsub) Journal.subs.delete(this.jsub);
     this.jsub = () => { if (!this.chart) return; this.chart.sigs = Journal.list.filter(t => t.symbol === sym && t.t0).map(t => ({t:t.t0, dir:t.dir, pct:t.pct, tfk:t.tfk, status:t.status})); this.chart.jtr = Journal.list.filter(t => t.symbol === sym && t.t0); this.chart.draw(); }; Journal.subs.add(this.jsub); this.jsub();
-    { const sc = CFG.scan && CFG.scan[sym] && CFG.scan[sym][tf];   // the scanner result for exactly this symbol AND this chart timeframe (a plan from another timeframe may point the other way)
-      this.chart.overlay = (sc && planOk(sc.plan, sc.dir) && passFilters(sc.dir, sc.ttype)) ? sc : null; } this.chart.marks = [];
+    this.chart.overlay = PlanLock.scan(sym, tf, this.chart.data);   // the scanner result for exactly this symbol AND this chart timeframe (a plan from another timeframe may point the other way), frozen (21ea) this.chart.marks = [];
     this.flt = {prev:null, events:[], sym, abs:new Set()};
     this.chart.liqs = []; { const seenL = new Set(); let liqT = 0;
       this.liqKick = async () => { if (tok !== this.tok || !this.chart.liqOn || !liqFam(sym)) return; liqT = Date.now();
@@ -10530,8 +10577,7 @@ Ws.applyCfg = n => {
   try {
     Ws.panels = Ws.panels.slice().map(p => {
       if (KEEP.includes(p.type)){
-        if (p.type === "chart" && p.chart){ const sc = CFG.scan && CFG.scan[p.state.sym] && CFG.scan[p.state.sym][p.state.tf];   // same rule as the chart's load
-          p.chart.overlay = (sc && planOk(sc.plan, sc.dir) && passFilters(sc.dir, sc.ttype)) ? sc : null; p.chart.draw(); }
+        if (p.type === "chart" && p.chart){ p.chart.overlay = PlanLock.scan(p.state.sym, p.state.tf, p.chart.data); p.chart.draw(); }   // same rule as the chart's load: frozen per plan (21ea), never flipped by a data push
         return p; }
       const z = p.root.style.zIndex, old = p.root; p.clearSubs(); p.destroy && p.destroy();
       const q = new Panel(p.type, p.max && p.prev ? p.prev : p.rect, p.state); old.replaceWith(q.root); q.root.style.zIndex = z; return q;

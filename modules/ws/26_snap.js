@@ -282,8 +282,7 @@ Ws.applyCfg = n => {
   try {
     Ws.panels = Ws.panels.slice().map(p => {
       if (quiet || KEEP.includes(p.type)){
-        if (p.type === "chart" && p.chart){ const sc = CFG.scan && CFG.scan[p.state.sym] && CFG.scan[p.state.sym][p.state.tf];   // same rule as the chart's load
-          p.chart.overlay = (sc && planOk(sc.plan, sc.dir) && passFilters(sc.dir, sc.ttype)) ? sc : null; p.chart.draw(); }
+        if (p.type === "chart" && p.chart){ p.chart.overlay = PlanLock.scan(p.state.sym, p.state.tf, p.chart.data); p.chart.draw(); }   // same rule as the chart's load: frozen per plan (21ea), never flipped by a data push
         return p; }
       const z = p.root.style.zIndex, old = p.root; p.clearSubs(); p.destroy && p.destroy();
       const q = new Panel(p.type, p.max && p.prev ? p.prev : p.rect, p.state); old.replaceWith(q.root); if (p.max && !q.max) q.toggleMax(); q.root.style.zIndex = z; return q;   // a maximized widget stays maximized (PR #348)

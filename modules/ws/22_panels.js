@@ -567,7 +567,7 @@ class Panel {
     if (dirty) store.set(LS+"_sync_"+sym, log);
     ch.sync = {book, tape, lim, nl, L, dir, t:now, cx:Ctx.cache[sym] || null}; ch.syncLog = log;
   }
-  setOverlay(o){ if (o && o.plan && !planOk(o.plan, o.dir)){ console.warn("plan direction mismatch - not drawn", o.dir, o.plan); o = null; } this.chart.overlay = o; this.chart.showSig = true; this.state.sig = true; this.chart.draw(); }
+  setOverlay(o){ if (o && o.plan && !planOk(o.plan, o.dir)){ console.warn("plan direction mismatch - not drawn", o.dir, o.plan); o = null; } if (o) PlanLock.put(this.state.sym+"|"+this.state.tf, o, PlanLock.lastClosed(this.state.tf, this.chart.data.slice(0, -1))); this.chart.overlay = o; this.chart.showSig = true; this.state.sig = true; this.chart.draw(); }
   showPx(price, src){
     if (!(price > 0)) return;
     const prev = this.lastPx; this.lastPx = price; this.pxEl.textContent = fmtP(price);
@@ -599,8 +599,7 @@ class Panel {
     this.chart.loadDraws(LS+"_dr_"+sym);
     if (this.jsub) Journal.subs.delete(this.jsub);
     this.jsub = () => { if (!this.chart) return; this.chart.sigs = Journal.list.filter(t => t.symbol === sym && t.t0).map(t => ({t:t.t0, dir:t.dir, pct:t.pct, tfk:t.tfk, status:t.status})); this.chart.jtr = Journal.list.filter(t => t.symbol === sym && t.t0); this.chart.draw(); }; Journal.subs.add(this.jsub); this.jsub();
-    { const sc = CFG.scan && CFG.scan[sym] && CFG.scan[sym][tf];   // the scanner result for exactly this symbol AND this chart timeframe (a plan from another timeframe may point the other way)
-      this.chart.overlay = (sc && planOk(sc.plan, sc.dir) && passFilters(sc.dir, sc.ttype)) ? sc : null; } this.chart.marks = [];
+    this.chart.overlay = PlanLock.scan(sym, tf, this.chart.data);   // the scanner result for exactly this symbol AND this chart timeframe (a plan from another timeframe may point the other way), frozen (21ea) this.chart.marks = [];
     this.flt = {prev:null, events:[], sym, abs:new Set()};
     this.chart.liqs = []; { const seenL = new Set(); let liqT = 0;
       this.liqKick = async () => { if (tok !== this.tok || !this.chart.liqOn || !liqFam(sym)) return; liqT = Date.now();

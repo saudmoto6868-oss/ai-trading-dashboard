@@ -255,6 +255,17 @@ def answer(req: dict, hist: list) -> dict:
     return out
 
 
+def _in_fragment_rerun() -> bool:
+    """scope="fragment" is only allowed in a fragment-only rerun; during a full app run the fragment body runs too, and Streamlit raises
+    StreamlitInvalidLayoutContextError (audit 2026-12-07 row 6)."""
+    try:
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        ctx = get_script_run_ctx()
+        return bool(ctx and ctx.fragment_ids_this_run)
+    except Exception:
+        return False
+
+
 @st.fragment
 def render_bridge():
     """Hidden component: the workspace frame hands it a question, this fragment (not the whole page) reruns and hands back the answer."""
@@ -269,4 +280,4 @@ def render_bridge():
             ss["guide_ans"] = sync(req)
         else:
             ss["guide_ans"] = answer(req, hist)
-        st.rerun(scope="fragment")
+        st.rerun(scope="fragment" if _in_fragment_rerun() else "app")

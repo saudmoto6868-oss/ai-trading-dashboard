@@ -454,8 +454,26 @@ ACTIVE_SYMBOLS = list(SCAN_SYMBOLS)   # may contain "Y:" (Yahoo) symbols: the Wo
 # that are not drawn in a run, so the non-button filter keys are written back at the top of every run.
 _KEEP_PREFIX = ("cs_", "fv_f_", "hm_", "perf_", "sm_", "bt_", "sc_", "to_", "lab_", "ac_", "acq_", "fl_", "uni_n", "asset_cls", "market_type", "radar_view")
 _BUTTON_KEYS = {"cs_preset_save", "cs_preset_del", "ac_mark", "ac_next", "ac_prev", "ac_undo", "ac_sprev", "ac_snext", "bt_agent_go", "bt_agent_reset", "bt_agent_run", "bt_agent_save", "bt_run", "bt_save", "cs_clear_top", "fl_go", "sc_apply"}   # buttons cannot be set from session state
+def _read_only_widget(key: str) -> bool:
+    """True for a widget Streamlit refuses to set from code (button, file / camera uploader, menu button): writing it back raises
+    StreamlitValueAssignmentNotAllowedError when the widget is drawn (audit 2026-12-07 row 3: perf_csv, sc_now)."""
+    try:   # shortcut: reads Streamlit internals (1.66); if they move, the _BUTTON_KEYS list below still applies
+        from streamlit.runtime.state.session_state_proxy import get_session_state
+        s = get_session_state()._state
+        wid = s._key_id_mapper.get_id_from_key(key)
+        m = s._get_widget_metadata(wid) if wid else None
+        vt = getattr(m, "value_type", None)
+        if vt:
+            return vt in ("trigger_value", "string_trigger_value", "file_uploader_state_value")
+        v = st.session_state.get(key)   # an empty file_uploader keeps no value type between runs: catch it by its value
+        return v is None or type(v).__name__ == "UploadedFile" or (isinstance(v, list) and any(type(x).__name__ == "UploadedFile" for x in v))
+    except Exception:
+        return False
+
+
 for _k in list(st.session_state.keys()):
-    if isinstance(_k, str) and _k.startswith(_KEEP_PREFIX) and _k not in _BUTTON_KEYS and not _k.startswith(("acc_", "sm_run_", "ac_done")):
+    if isinstance(_k, str) and _k.startswith(_KEEP_PREFIX) and _k not in _BUTTON_KEYS and not _k.startswith(("acc_", "sm_run_", "ac_done")) \
+            and not _read_only_widget(_k):
         try:
             st.session_state[_k] = st.session_state[_k]
         except Exception:

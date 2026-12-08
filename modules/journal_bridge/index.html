@@ -2,24 +2,38 @@
 <script>
 /* Trade journal bridge (hidden Streamlit component). The workspace frame (same origin) calls window.__xpixJournal.push(snapshot);
    the snapshots go to Python as {uid, events:[{seq, rec}]}. Python stores them in trade_journal and sends back acks {uid: last seq},
-   so an event is dropped from the queue only once it is saved. Events are re-sent until acked (nothing is lost on a rerun). */
+   so an event is dropped from the queue only once it is saved. Unacked events are re-sent after a while (nothing is lost on a rerun). */
 (function(){
   const send = (type, extra) => window.parent.postMessage(Object.assign({isStreamlitMessage:true, type}, extra || {}), "*");
   const uid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-  let seq = 0, queue = [], acks = {}, lastSent = "";
+  // Every value sent here makes Streamlit rerun the WHOLE app (audit 2026-12-07 row 1: ~59 values / 13 reruns a minute). So a value goes out
+  // only when the queue holds an event not sent yet, batched: a trade (journal) within ~1.5 s (at most one value per 5 s), strategy plans
+  // ("sig") at most one value a minute. A new push never delays a pending send. An ack only shrinks the queue (no echo). Sent events
+  // not acked after RESEND_MS are sent once more (nothing is lost).
+  const SIG_GAP_MS = 60000, TRADE_GAP_MS = 5000, BATCH_MS = 1500, RESEND_MS = 180000;
+  let seq = 0, queue = [], sentSeq = 0, lastAt = 0, timer = null, dueAt = 0;
   function flush(){
-    const body = JSON.stringify({uid, events: queue});
-    if (body === lastSent) return; lastSent = body;
+    timer = null; if (!queue.some(e => e.seq > sentSeq)) return;
+    sentSeq = queue[queue.length - 1].seq; lastAt = Date.now();
     send("streamlit:setComponentValue", {value:{uid, events: queue}, dataType:"json"});
   }
+  function schedule(){
+    const fresh = queue.filter(e => e.seq > sentSeq); if (!fresh.length) return;
+    const trade = fresh.some(e => !e.rec || e.rec.kind !== "sig");
+    const due = Math.max(Date.now() + BATCH_MS, lastAt + (trade ? TRADE_GAP_MS : SIG_GAP_MS));
+    if (timer && dueAt <= due) return;   // already due sooner: keep it (a stream of pushes cannot starve the send)
+    clearTimeout(timer); dueAt = due; timer = setTimeout(flush, due - Date.now());
+  }
   window.__xpixJournal = {
-    push(rec){ if (!rec || !rec.id) return false; queue.push({seq: ++seq, rec}); if (queue.length > 500) queue = queue.slice(-500); flush(); return true; }
+    push(rec){ if (!rec || !rec.id) return false; queue.push({seq: ++seq, rec}); if (queue.length > 500) queue = queue.slice(-500); schedule(); return true; },
+    _state(){ return {seq, sentSeq, queued: queue.length, timer: !!timer}; }   // for tests
   };
   window.addEventListener("message", ev => {
     const d = ev.data || {}; if (d.type !== "streamlit:render") return;
     const a = d.args || {}; const ack = a.acks || {};
     if (ack[uid] != null){ queue = queue.filter(e => e.seq > ack[uid]); }
-    flush();
+    if (queue.length && queue[0].seq <= sentSeq && Date.now() - lastAt > RESEND_MS){ sentSeq = 0; schedule(); }   // sent long ago, still not acked
+    else schedule();
   });
   send("streamlit:componentReady", {apiVersion:1}); send("streamlit:setFrameHeight", {height:0});
 })();

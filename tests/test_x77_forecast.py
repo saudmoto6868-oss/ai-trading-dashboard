@@ -40,4 +40,24 @@ dt = [p for p in out[-1] if p["id"] == "cp_dbl_top"]
 assert dt and dt[0]["dir"] == "short", out[-1]
 q = dt[0]; assert abs(q["entry"] - 90) < 1 and abs(q["stop"] - 100) < 1 and abs(q["target"] - 80) < 1.5 and q["state"] == "triggered", q   # neckline 90, stop at the tops, target = height below
 assert len(ids - {"scan"}) >= 4 and n_plans > 350, (ids, n_plans)
+# the nominated scenario (x77Pick) is sticky: owner 2026-12-07, the box flipped long / short several times a minute
+pj = (f[f.index("function x77Pick"):f.index("CandleChart.prototype.x77Calc")] + """
+const P = (dir, entry, n, st, id) => ({id:id || dir + entry, name:id || 'p', dir, entry, target:dir === 'long' ? entry*1.03 : entry*.97, n, state:st || 'forming', alt:false, also:[]});
+const k = p => p ? p.dir + ':' + p.entry : null, A = [P('long', 100, 2), P('short', 99, 1), P('long', 101, 1)], prev = {dir:'long', entry:100, target:103};
+console.log(JSON.stringify({
+  first: k(x77Pick(A, null)), shuffled: k(x77Pick([A[2], A[1], A[0]], null)),
+  tie: k(x77Pick([P('long', 100, 1), P('short', 99, 1)], null)), close: k(x77Pick([P('long', 100, 2), P('short', 99, 1)], null)),
+  alone: k(x77Pick([P('short', 99, 1)], null)), altOnly: k(x77Pick([Object.assign(P('long', 100, 3), {alt:true})], null)),
+  keepSlight: k(x77Pick([P('long', 100.1, 1), P('short', 99, 3)], prev)), flipClear: k(x77Pick([P('long', 100.1, 1), P('short', 99, 4)], prev)),
+  gone: k(x77Pick([P('long', 104, 1), P('short', 99, 1)], prev)), goneLead: k(x77Pick([P('short', 99, 1)], prev)),
+  trig: k(x77Pick([P('long', 100, 2, 'triggered'), P('short', 99, 2)], null)) }));""")
+r = json.loads(subprocess.run(["node", "-e", pj], capture_output=True, text=True, check=True).stdout)
+assert r["first"] == r["shuffled"] == "long:100", r            # input order does not change the pick
+assert r["tie"] is None and r["close"] is None, r              # no clear lead (needs 2, or nothing against): no side is forced
+assert r["alone"] == "short:99" and r["altOnly"] is None, r    # a two-sided (alt) pattern never nominates a side
+assert r["keepSlight"] == "long:100.1", r                      # the held pick survives a slightly better challenger (and its own small entry move)
+assert r["flipClear"] == "short:99", r                         # ... and gives way when the other side leads by 3
+assert r["gone"] is None and r["goneLead"] == "short:99", r    # the held plan is gone (done / failed / moved away): released
+assert r["trig"] == "long:100", r                              # a triggered plan weighs double (2 x 2 against 2)
+assert "finally { this._x7own = false; }" in f and "this._x7 = null" not in f, "ledger flag always reset; no rebuild in the middle of a bar"
 print("ok x77 forecast:", n_plans, "plans,", len(ids), "kinds", sorted(ids))

@@ -8,7 +8,7 @@ Each school (baseline, elliott, harmonic, gann) is scored on its own; rows are s
 
 | class | n | wins | losses | timeouts | win rate | 95% CI | avg R | verdict |
 |---|---|---|---|---|---|---|---|---|
-| baseline · Crypto | 49 | 17 | 4 | 28 | 0.81 | (0.6, 0.923) | 0.439 | too small to judge (n < 100) |
+| baseline · Crypto | 56 | 22 | 5 | 29 | 0.815 | (0.633, 0.918) | 0.5 | too small to judge (n < 100) |
 | baseline · Forex | 24 | 0 | 4 | 20 | 0.0 | (0.0, 0.49) | -0.167 | not evidence (n < 30) |
 | baseline · Indices | 9 | 0 | 3 | 6 | 0.0 | (0.0, 0.562) | -0.333 | not evidence (n < 30) |
 | baseline · Metals | 20 | 4 | 6 | 10 | 0.4 | (0.168, 0.687) | 0.0 | not evidence (n < 30) |

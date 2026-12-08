@@ -60,4 +60,5 @@ assert r["flipClear"] == "short:99", r                         # ... and gives w
 assert r["gone"] is None and r["goneLead"] == "short:99", r    # the held plan is gone (done / failed / moved away): released
 assert r["trig"] == "long:100", r                              # a triggered plan weighs double (2 x 2 against 2)
 assert "finally { this._x7own = false; }" in f and "this._x7 = null" not in f, "ledger flag always reset; no rebuild in the middle of a bar"
+assert 'src:"x77pick"' in f and os.path.exists(os.path.join(ROOT, "docs", "X77_PREREG_2026-12-08_PICK.md")), "the nominated plan is recorded forward under its own ledger source, pre-registered"
 print("ok x77 forecast:", n_plans, "plans,", len(ids), "kinds", sorted(ids))

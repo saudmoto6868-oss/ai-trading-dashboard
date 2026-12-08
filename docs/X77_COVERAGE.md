@@ -31,6 +31,7 @@ drawn once, label "+N". The corner tag "X77 ▲n ▼m" counts how many methods p
 **Nominated scenario (2026-12-07):** one plan gets the box and names its side and methods (`x77Pick`). It is chosen on a closed candle only
 and stays until it is done / failed or the other side leads by 3 (score: methods x 2 if triggered). No clear lead (2, or nothing against) =
 no box, tag "no clear side". This is agreement between methods, not a probability or a win rate.
+Each newly nominated plan is recorded forward in the ledger under src `x77pick` (`docs/X77_PREREG_2026-12-08_PICK.md`): compared with src `x77` at n >= 30.
 
 ## The 65 library pictures (batch 2026-11-20)
 | group | pictures | status |

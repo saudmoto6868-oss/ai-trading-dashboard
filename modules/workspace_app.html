@@ -9712,6 +9712,8 @@ CandleChart.prototype.x77Calc = function(){   // once per new CLOSED candle (nev
   Object.keys(R).forEach(k => { const q = R[k]; if (tNow - q.t > 30*bar){ delete R[k]; return; } ex.push(q); });
   const v = x77Plans(D.slice(0, -1), ex); this._x7 = {k, v}; const pk0 = this._x7p, sk = (this.sym || "") + "|" + (this.tf || "");
   v.pick = x77Pick(v, pk0 && pk0.k === sk ? pk0.p : null); this._x7p = {k:sk, p:v.pick && {dir:v.pick.dir, entry:v.pick.entry, target:v.pick.target}};
+  { const q = v.pick, o = pk0 && pk0.k === sk && pk0.p;   // ledger src "x77pick": a NEWLY nominated plan, once (docs/X77_PREREG_2026-12-08_PICK.md)
+    if (q && this.ledgerAdd && !(o && o.dir === q.dir && Math.abs(o.entry - q.entry) <= .002*o.entry)){ this._x7own = true; try { this.ledgerAdd({src:"x77pick", sub:q.id, tBar:D[n-2].t, dir:q.dir, entry:q.entry, sl:q.stop, tps:[q.target]}); } catch(e){} finally { this._x7own = false; } } }
   this._x7L = this._x7L || {}; v.forEach(p => {   // ledger: chart / picture patterns that triggered, once per pattern per 20 bars (harmonic / Elliott / Gann / scanner record themselves)
     if (p.state !== "triggered" || !/^(cp_|pic_)/.test(p.id) || !this.ledgerAdd) return; const key = p.id + p.dir, t = D[n-2].t, last = this._x7L[key];
     if (last && t - last < 20*(D[n-1].t - D[n-2].t)) return; this._x7L[key] = t;

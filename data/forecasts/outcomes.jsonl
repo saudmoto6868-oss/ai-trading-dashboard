@@ -189,3 +189,10 @@
 {"id": "ETH-USDT|2026-12-01", "symbol": "ETH-USDT", "class": "Crypto", "side": "short", "school": "baseline", "outcome": "win", "R": 1.5, "scored_on": "2026-12-07"}
 {"id": "HL:xyz:SILVER|2026-12-02", "symbol": "HL:xyz:SILVER", "class": "Metals", "side": "short", "school": "baseline", "outcome": "loss", "R": -1.0, "scored_on": "2026-12-07"}
 {"id": "HL:xyz:GOLD|2026-12-02", "symbol": "HL:xyz:GOLD", "class": "Metals", "side": "long", "school": "baseline", "outcome": "timeout", "R": 0.0, "scored_on": "2026-12-07"}
+{"id": "XRP-USDT|2026-12-02", "symbol": "XRP-USDT", "class": "Crypto", "side": "short", "school": "baseline", "outcome": "win", "R": 1.5, "scored_on": "2026-12-08"}
+{"id": "DOGE-USDT|2026-12-02", "symbol": "DOGE-USDT", "class": "Crypto", "side": "long", "school": "baseline", "outcome": "loss", "R": -1.0, "scored_on": "2026-12-08"}
+{"id": "SOL-USDT|2026-12-02", "symbol": "SOL-USDT", "class": "Crypto", "side": "short", "school": "baseline", "outcome": "win", "R": 1.5, "scored_on": "2026-12-08"}
+{"id": "ADA-USDT|2026-12-02", "symbol": "ADA-USDT", "class": "Crypto", "side": "short", "school": "baseline", "outcome": "win", "R": 1.5, "scored_on": "2026-12-08"}
+{"id": "BNB-USDT|2026-12-02", "symbol": "BNB-USDT", "class": "Crypto", "side": "short", "school": "baseline", "outcome": "timeout", "R": 0.0, "scored_on": "2026-12-08"}
+{"id": "ETH-USDT|2026-12-02", "symbol": "ETH-USDT", "class": "Crypto", "side": "short", "school": "baseline", "outcome": "win", "R": 1.5, "scored_on": "2026-12-08"}
+{"id": "BTC-USDT|2026-12-02", "symbol": "BTC-USDT", "class": "Crypto", "side": "short", "school": "baseline", "outcome": "win", "R": 1.5, "scored_on": "2026-12-08"}

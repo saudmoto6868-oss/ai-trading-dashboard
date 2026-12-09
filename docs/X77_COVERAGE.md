@@ -28,6 +28,10 @@ their rules can be coded and measured, their numbers are never shown.
 drawn once, label "+N". The corner tag "X77 ▲n ▼m" counts how many methods point each way. A plan far off the chart's scale
 (stop > 8 ATR, target > 20 ATR) is not drawn.
 
+**Nominated scenario (2026-12-07):** one plan gets the box and names its side and methods (`x77Pick`). It is chosen on a closed candle only
+and stays until it is done / failed or the other side leads by 3 (score: methods x 2 if triggered). No clear lead (2, or nothing against) =
+no box, tag "no clear side". This is agreement between methods, not a probability or a win rate.
+
 ## The 65 library pictures (batch 2026-11-20)
 | group | pictures | status |
 |---|---|---|

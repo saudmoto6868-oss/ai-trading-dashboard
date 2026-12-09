@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { const L = Ws.defaults(); Ws.build(L); Ws.save(); }); await p.waitForTimeout(3500);
   const ok = [], bad = [], chk = (c, m) => (c ? ok : bad).push(m);
   const r = await p.evaluate(() => { const P = Ws.panels.find(q => q.type === 'chart'), ch = P.chart, d = ch.data, n = d.length, got = [];
-    const pat = [[100, 101, 99, 100], [100, 100.5, 95, 96], [96, 97, 94, 95], [95, 96, 94, 95], [95, 99.5, 95, 99], [99, 103, 98.5, 102], [102, 104, 101, 103], [103, 103.2, 99.8, 100]];   /* last close 100: near the 98.5 entry -> a READY trade */
+    const pat = [[100, 101, 99, 100], [100, 100.5, 95, 96], [96, 97, 94, 95], [95, 96, 94, 95], [95, 99.5, 95, 99], [99, 103, 98.5, 102], [102, 103, 99.8, 100], [100, 100.3, 99.9, 100.1]];   /* newest CLOSED close 100: near the 98.5 entry -> a READY trade (the last row is the forming candle, left out since the 12-07 closed-candles rule) */
     const base = n - pat.length; ch.data = d.map((k, i) => { const q = i < base ? [100, 100.5, 99.5, 100] : pat[i - base]; return Object.assign({}, k, { o: q[0], h: q[1], l: q[2], c: q[3] }); });
     Ledger.bridge = () => ({ push: rec => got.push(rec) });
     const it = P.indItems.find(x => x.id === 'bpr'); it.set(true); ch._bpr = null; ch.calcEma && ch.calcEma(); ch.r = ch.data.length - 1 + 4; ch.paint();

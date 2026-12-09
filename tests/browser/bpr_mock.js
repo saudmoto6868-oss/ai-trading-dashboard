@@ -15,8 +15,8 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { const L = Ws.defaults(); Ws.build(L); Ws.save(); }); await p.waitForTimeout(3500);
   const ok = [], bad = [], chk = (c, m) => (c ? ok : bad).push(m);
   const r = await p.evaluate(() => { const P = Ws.panels.find(q => q.type === 'chart'), ch = P.chart, d = ch.data, n = d.length, got = [];
-    const pat = [[100, 101, 99, 100], [100, 100.5, 95, 96], [96, 97, 94, 95], [95, 96, 94, 95], [95, 99.5, 95, 99], [99, 103, 98.5, 102], [102, 104, 101, 103], [103, 103.2, 99.8, 100]];   /* last close 100: near the 98.5 entry -> a READY trade */
-    const base = n - pat.length; ch.data = d.map((k, i) => { const q = i < base ? [100, 100.5, 99.5, 100] : pat[i - base]; return Object.assign({}, k, { o: q[0], h: q[1], l: q[2], c: q[3] }); });
+    const pat = [[100, 101, 99, 100], [100, 100.5, 95, 96], [96, 97, 94, 95], [95, 96, 94, 95], [95, 99.5, 95, 99], [99, 103, 98.5, 102], [103, 103.2, 99.8, 100]];   /* last CLOSED close 100: near the 98.5 entry -> a READY trade */
+    const base = n - 1 - pat.length; ch.data = d.map((k, i) => { const q = i < base || i === n - 1 ? [100, 100.5, 99.5, 100] : pat[i - base];   /* the pattern ends on the newest CLOSED candle; the last bar is the forming one, which BPR ignores (PlanLock.closed, 530d7db6, 2026-12-07) */ return Object.assign({}, k, { o: q[0], h: q[1], l: q[2], c: q[3] }); });
     Ledger.bridge = () => ({ push: rec => got.push(rec) });
     const it = P.indItems.find(x => x.id === 'bpr'); it.set(true); ch._bpr = null; ch.calcEma && ch.calcEma(); ch.r = ch.data.length - 1 + 4; ch.paint();
     const Z = ch.bprCalc(), z = Z[Z.length - 1], rec = ch.ihRecord().filter(q => q[0] === 'bpr' && q[1] === 'r').sort((a, b) => b[4] * b[5] - a[4] * a[5])[0] || [0, 0, -99, -99, 0, 0], x = rec[2] + rec[4] / 2, y = rec[3] + Math.max(1, Math.min(rec[5], ch.PB - rec[3])) / 2;   /* the visible part of the zone box as drawn */

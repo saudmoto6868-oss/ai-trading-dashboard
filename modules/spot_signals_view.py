@@ -24,7 +24,15 @@ CSS = f"""<style>*{{box-sizing:border-box}}html,body{{margin:0;background:{BG};c
 
 
 def _n(x) -> str:
-    return "—" if x is None else f"{float(x):,.2f}".rstrip("0").rstrip(".")
+    """Same format as the rest of the Spot desk: 2 decimals; a (low, high) entry zone -> 'low – high'."""
+    if x is None:
+        return "—"
+    if isinstance(x, (tuple, list)):
+        return " – ".join(_n(v) for v in x[:2]) if x else "—"
+    try:
+        return f"{float(x):,.2f}"
+    except (TypeError, ValueError):
+        return "—"
 
 
 def _lab(v: str) -> str:

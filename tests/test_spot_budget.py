@@ -172,5 +172,6 @@ sp.render()
 """, default_timeout=180)
     at.run()
     assert not at.exception, at.exception   # the board with a zone entry renders (it crashed before)
-    assert any("99.00 – 101.00" in str(df.value.to_string()) for df in at.dataframe)
+    from modules import spot_signals_view as SV
+    assert "99.00 – 101.00" in SV.render([{"asset": "GOLD", "school": "ew", "name": "EW wave 2", "side": "buy", "tf": "1d", "entry": (99.0, 101.0), "stop": 95.0, "target": 120.0, "ev_label": "-", "why": "test"}], "t")   # the zone is shown as a range (the board is an iframe now)
 print("spot entry zones: OK")

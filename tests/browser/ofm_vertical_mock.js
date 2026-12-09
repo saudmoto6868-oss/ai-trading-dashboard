@@ -31,9 +31,10 @@ const { chromium } = require('playwright');
   // (4) REAL drag on the price strip = vertical zoom like dragging the chart's price axis
   await p.evaluate(() => { const ch = Ws.panels.find(q => q.type === 'chart').chart; ch.autoY(); ch.draw(); }); await p.waitForTimeout(200); const c0 = await info();
   await p.mouse.move(c0.stripX, c0.y); await p.mouse.down(); for (let k = 1; k <= 8; k++) await p.mouse.move(c0.stripX, c0.y - k*10); await p.mouse.up(); await p.waitForTimeout(300); const c1 = await info();
-  const ok1 = a1.span > 0 && a1.span !== a0.span && !a1.lock && a1.yZoom === 1;
+  const same = (x, y) => JSON.stringify(x.lock) === JSON.stringify(y.lock) && x.yZoom === y.yZoom;   // since 2026-11-09 the price scale is manual: every draw (even right after Auto) locks it, so 'price untouched' = same lock AND same vertical zoom
+  const ok1 = a1.span > 0 && a1.span !== a0.span && same(a1, a0) && a1.yZoom === 1 && a1.hi === a0.hi;
   const ok2 = !!a2.lock && a2.span === a1.span;
-  const ok3 = !b0.lock && !!b1.lock && Math.abs(b1.hi - b0.hi) > 0.5;   // the visible price range really changed (deltaX counted)
-  const ok4 = !c0.lock && !!c1.lock && Math.abs(c1.hi - c0.hi) > 0.5;
+  const ok3 = !!b1.lock && !same(b1, b0) && Math.abs(b1.hi - b0.hi) > 0.5;   // the visible price range really changed (deltaX counted)
+  const ok4 = !!c1.lock && !same(c1, c0) && Math.abs(c1.hi - c0.hi) > 0.5;
   console.log(JSON.stringify({ a0, a1, a2, b1, c1 }), 'errors', errs.length, errs[0] || '', ok1 && ok2 && ok3 && ok4 && !errs.length ? 'PASS' : 'FAIL', JSON.stringify({ ok1, ok2, ok3, ok4 })); await b.close(); process.exit(ok1 && ok2 && ok3 && ok4 && !errs.length ? 0 : 1);
 })();

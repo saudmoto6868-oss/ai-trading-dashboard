@@ -108,8 +108,7 @@ const GLive = {
       if (m) m.style.transform = "scaleY(" + Math.min(1, .15 + rms*6).toFixed(2) + ")"; Guide.mouth(this.playing.length ? Math.min(1, rms*5) : -1); this._lr = requestAnimationFrame(f); }; f(); },
   play(b64){ const raw = atob(b64), n = raw.length >> 1, dv = new DataView(new ArrayBuffer(raw.length)); for (let i = 0; i < raw.length; i++) dv.setUint8(i, raw.charCodeAt(i));
     const buf = this.ctxOut.createBuffer(1, n, 24000), ch = buf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = dv.getInt16(i*2, true)/32768;
-    const s = this.ctxOut.createBufferSource(); s.buffer = buf; s.connect(this.an); const now = this.ctxOut.currentTime, t0 = this.nextT > now ? this.nextT : now + .18;   // 180 ms cushion at the start of each reply: late chunks (busy page) no longer leave gaps
-    s.start(t0); this.nextT = t0 + buf.duration;
+    const s = this.ctxOut.createBufferSource(); s.buffer = buf; s.connect(this.an); const now = this.ctxOut.currentTime, t0 = this.nextT > now ? this.nextT : now + .18;   /* 180 ms cushion at the start of each reply: late chunks (busy page) no longer leave gaps */ s.start(t0); this.nextT = t0 + buf.duration;
     this.playing.push(s); this.poke(); Guide.setTalk(true); s.onended = () => { this.playing = this.playing.filter(x => x !== s); if (!this.playing.length) Guide.setTalk(false); }; },
   hush(){ this.playing.forEach(s => { try { s.stop(); } catch(e){} }); this.playing = []; this.nextT = 0; Guide.setTalk(false); },
   msg(m){ const G = Guide;
@@ -288,8 +287,7 @@ const Guide = {
     } finally { this._fx = 0; } },
   voice(text){ if (!this.voiceOn()) return; const c = this.chr(), br = this.bridge(); if (br && br.live) return;   // with Gemini available the robotic browser voice is never used
     GVoice.say(text, c.female, () => this.setTalk(true), err => { this.setTalk(false); if (err === "not-allowed") this._pending = text; else if (this.chat && this.on && !this._busyAsk) setTimeout(() => this.listen(), 350); }); },
-  speak(text, acts, quiet){ quiet = quiet || GLive.on; this.say_.textContent = text;   // during a live call only Gemini's own voice talks
-  this.acts.innerHTML = ""; (acts || []).forEach(([t, f]) => { const b = el("button", null, t); b.onclick = f; this.acts.append(b); });
+  speak(text, acts, quiet){ quiet = quiet || GLive.on; this.say_.textContent = text;   /* during a live call only Gemini's own voice talks */ this.acts.innerHTML = ""; (acts || []).forEach(([t, f]) => { const b = el("button", null, t); b.onclick = f; this.acts.append(b); });
     this.placeBub(); this.bub.classList.remove("hide"); this.bub.classList.add("show");
     if (!quiet && this.voiceOn() && Voice.ok) this.voice(text);
     else { GVoice.stop(); this.setTalk(true); clearTimeout(this._tt); this._tt = setTimeout(() => this.setTalk(false), Math.min(6000, 55*text.length)); } },

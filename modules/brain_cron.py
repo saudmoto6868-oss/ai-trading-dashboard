@@ -240,7 +240,14 @@ def main(argv):
     for m in msgs:
         print((m.replace("\n", " | "))[:200])
     print(f"brain_cron: {len(msgs)} message(s){' (dry)' if dry else ''}")
-    return 0
+    return exit_code(msgs)
+
+
+def exit_code(msgs) -> int:
+    """1 when a send failed for a CONFIG reason that will never fix itself (TELEGRAM_CHAT_ID is a bot id), so the workflow
+    turns red instead of a green run that delivered nothing (2026-12-09: 8-21 rejected messages per run, all runs green).
+    Network hiccups stay 0: they retry on the next run anyway."""
+    return 1 if any(m.startswith("ERR ") and "TELEGRAM_CHAT_ID is a bot id" in m for m in msgs) else 0
 
 
 if __name__ == "__main__":

@@ -49,7 +49,7 @@ def elliott_call(rows):
     zz = _pivots(df)
     if len(zz) < 2:
         return None
-    (i0, p0, _), (i1, p1, _) = zz[-2], zz[-1]
+    (_, p0, _), (i1, p1, _) = zz[-2], zz[-1]
     leg = p1 - p0
     if leg == 0:
         return None

@@ -8,7 +8,6 @@ import http.server
 import json
 import os
 import socketserver
-import sys
 from pathlib import Path
 
 PORT = int(os.environ.get("PORT", 3000))

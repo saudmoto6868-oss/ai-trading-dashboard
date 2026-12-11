@@ -940,6 +940,7 @@ def _tab_budget(d) -> None:
     """Budget plan (owner 2026-11-16): fixed budget split into DCA / swing / reserve, swing sizer with loss cap,
     monthly loss cap, trade journal and weekly review. Plan only - nothing here places an order."""
     from modules import spot_budget as B
+    from modules import spot_budget_view as SBV
     plan = {**B.DEFAULT_PLAN, **d.get("budget_plan", {})}
     plan["split"] = {**B.DEFAULT_SPLIT, **plan.get("split", {})}
     plan["dca_weights"] = {**B.DEFAULT_DCA_WEIGHTS, **plan.get("dca_weights", {})}
@@ -994,7 +995,7 @@ def _tab_budget(d) -> None:
     if rows:
         st.info(T(f"This week with the mode: ${rows[0]['total'] * M['dca_mult']:,.2f} (base ${rows[0]['total']:,.2f} × {M['dca_mult']:g}).",
                   f"الأسبوع ده حسب الوضع: ${rows[0]['total'] * M['dca_mult']:,.2f} (الأساس ${rows[0]['total']:,.2f} × {M['dca_mult']:g})."))
-    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", height=200)
+    st.iframe(SBV.doc(rows, T("No schedule yet.", "مفيش جدول لسه."), T("Amounts per week, by coin.", "المبالغ كل أسبوع لكل عملة.")), height=min(420, 70 + 34 * max(len(rows), 1)), alt="DCA schedule")
 
     st.markdown("**" + T("3. Dip-buy ladder (limit orders from the reserve)", "3. سلم الشراء في النزول (أوامر Limit من الاحتياطي)") + "**")
     lc = st.columns(2)
@@ -1002,7 +1003,7 @@ def _tab_budget(d) -> None:
     lpx = lc[1].number_input(T("Current price", "السعر الحالي"), min_value=0.0, value=float(bpx if lcoin == "BTC" else 0.0), key="bp_lpx")
     _bl = B.buy_ladder(lpx, amounts["reserve"])
     if _bl:
-        st.dataframe(pd.DataFrame(_bl), hide_index=True, width="stretch")
+        st.iframe(SBV.doc(_bl, ""), height=min(420, 70 + 34 * len(_bl)), alt="Dip-buy ladder")
     else:
         st.caption(T("Enter the current price to see the ladder.", "اكتب السعر الحالي عشان السلم يظهر."))
 
@@ -1012,7 +1013,7 @@ def _tab_budget(d) -> None:
     s_qty = sc[1].number_input(T("Quantity held", "الكمية"), min_value=0.0, value=0.0, format="%.8f", key="bp_sqty")
     _sl = B.sell_ladder(s_cost, s_qty)
     if _sl:
-        st.dataframe(pd.DataFrame(_sl), hide_index=True, width="stretch")
+        st.iframe(SBV.doc(_sl, ""), height=min(420, 70 + 34 * len(_sl)), alt="Sell ladder")
         st.caption(T("25% of the position is kept after the last step.", "25% من المركز بيفضل بعد آخر درجة."))
 
     st.markdown("**" + T("5. Rebalance (target shares, 5% band)", "5. إعادة التوازن (النسب المستهدفة، هامش 5%)") + "**")
@@ -1023,7 +1024,7 @@ def _tab_budget(d) -> None:
     _core = sp["dca"] + sp["swing"]
     _rb = B.rebalance(_vals, {"BTC": _core * wb / max(wb + we, 1e-9), "ETH": _core * we / max(wb + we, 1e-9), "USDT": sp["reserve"]})
     if _rb:
-        st.dataframe(pd.DataFrame(_rb), hide_index=True, width="stretch")
+        st.iframe(SBV.doc(_rb, ""), height=min(420, 70 + 34 * len(_rb)), alt="Rebalance")
         st.caption(T("action_usd: + buy, - sell, 0 = inside the band (do nothing).", "action_usd: + شراء، - بيع، 0 = جوه الهامش (ماتعملش حاجة)."))
 
     st.markdown("**" + T("6. Strategies tested by the platform lab", "6. الاستراتيجيات اللي معمل المنصة اختبرها") + "**")

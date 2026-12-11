@@ -446,10 +446,8 @@ def _tab_crypto(d, cr, fx):
     live = next((r["last"] for r in cr if r["base"] == pick), None)
     _show_plan(pick, f"{pick}-USDT", d, live, fx, b2b)
     with st.expander(T(f"Coin list ({len(rows)})", f"قايمة العملات ({len(rows)})")):
-        df = pd.DataFrame([{"#": i + 1, T("Coin", "العملة"): r["base"], "USD": r["last"], "24h %": None if r["chg24"] is None else round(r["chg24"], 2),
-                            T("Volume 24h (USD)", "الفوليوم 24 ساعة"): round(r["vol_usd"])} | ({"EGP": round(r["last"] * fx, 4)} if b2b and fx else {})
-                           for i, r in enumerate(rows)])
-        st.dataframe(df, hide_index=True, width="stretch", height=320)
+        from modules import spot_market_view
+        st.iframe(spot_market_view.coins(rows, fx, bool(b2b), T("Sorted by the OKX list order", "مرتبة حسب ترتيب قايمة OKX")), height=420, alt="Spot coin list")
     with st.expander(T("Scan the list (plan score for each coin)", "مسح القايمة (درجة الخطة لكل عملة)")):
         n = st.slider(T("How many coins (biggest volume first)", "كام عملة (الأكبر فوليوم الأول)"), 5, 60, 20, key="sp_scan_n")
         if st.button(T("Run the scan", "شغّل المسح"), key="sp_scan"):
@@ -476,21 +474,8 @@ def _tab_metals(d, met, fx, fx_src, egp):
     if not met:
         st.warning(T("Metal prices unavailable (Hyperliquid and Yahoo unreachable).", "أسعار المعادن مش متاحة (Hyperliquid وYahoo مش واصلين)."))
         return
-    rows = []
-    for a in METAL_LIST:
-        m = met.get(a)
-        if not m:
-            continue
-        chg = (m["px"] / m["prev"] - 1) * 100 if m.get("prev") else None
-        for r in C.per_unit_prices(a, m["px"], fx):
-            unit = "lb" if a == "COPPER" else "oz"
-            row = {T("Metal", "المعدن"): T(a.title(), C.METAL_NAMES_AR[a]), T("Purity", "العيار"): r["purity"], T("Unit", "الوحدة"): unit,
-                   T("USD / unit", "دولار / وحدة"): round(r[f"usd_{unit}"], 2), "USD/g": round(r["usd_g"], 3), "USD/kg": round(r["usd_kg"], 1),
-                   "24h %": None if chg is None else round(chg, 2)}
-            if fx:
-                row |= {T("EGP / unit", "جنيه / وحدة"): round(r[f"egp_{unit}"], 1), "EGP/g": round(r["egp_g"], 2), "EGP/kg": round(r["egp_kg"], 0)}
-            rows.append(row)
-    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+    from modules import spot_market_view
+    st.iframe(spot_market_view.metals(met, fx, C.per_unit_prices, C.METAL_NAMES_AR, T("Computed per purity; the shop adds workmanship", "محسوب لكل عيار؛ المحل بيزود مصنعية")), height=340, alt="Spot metals")
     st.caption(T("Source per metal", "المصدر لكل معدن") + ": " + " · ".join(f"{a}: {m['src']}" for a, m in met.items()) +
                T(". Computed prices: shop prices in Egypt add workmanship and a local premium.", ". أسعار محسوبة: سعر المحل في مصر بيزود مصنعية وفرق سوق محلي."))
     if fx and met.get("GOLD"):

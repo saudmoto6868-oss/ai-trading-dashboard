@@ -138,7 +138,7 @@ for i in range(9):
     at.session_state["sp_tab"] = i; at.run()
     assert not at.exception, (i, at.exception)
     txt += " ".join(m.value for m in at.markdown) + " ".join(str(x.value) for x in at.metric) + " ".join(w.value for w in at.warning)
-    frames += len(at.dataframe)
+    frames += len(at.dataframe) + len(at.get("iframe"))   # the dense desks are iframes now (coins, metals, signals, library, alerts)
 assert "Buy zone" in txt, txt[:500]
 assert frames >= 5, frames
 at.session_state["ws_lang"] = "ar"; at.run()

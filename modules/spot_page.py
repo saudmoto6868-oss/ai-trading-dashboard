@@ -388,7 +388,7 @@ def _tab_brain(d, px=None, met=None, cr=None, fx=None):
     if view == T("Full detail", "التفاصيل الكاملة"):
         st.iframe(spot_brain_view.render(cached_result), height=1400, alt="Spot brain analysis")
     else:
-        st.iframe(spot_brain_view.render_key(cached_result), height=620, alt="Spot brain key view")
+        st.iframe(spot_brain_view.render_key(cached_result), height=900, alt="Spot brain key view")
     with st.expander(T("How it decided (thinking log)", "فكّر إزاي (سجل التفكير)")):
         for h in cached_result["horizons"].values():
             st.markdown(f"**{h['label']}: {h['verdict_ar']} ({h['score']:+d})** - " + " · ".join(h["reasons"]))
@@ -891,11 +891,12 @@ def _tab_news(d):
     except Exception as e:
         items = []
         st.caption(f"News: {type(e).__name__}")
-    rel = [i for i in items if any(k in (str(i.get("title", "")) + " " + str(i.get("summary", ""))).lower() for k in KEYWORDS)]
-    for i in (rel or items)[:15]:
-        st.markdown(f"- [{i.get('title')}]({i.get('link') or i.get('url', '#')}) · {i.get('source', '')}")
-    if not items:
-        st.info(T("News feeds unreachable right now.", "مصادر الأخبار مش واصلة دلوقتي."))
+    from modules import spot_news_view
+    labels = {"total": T("Headlines", "عناوين"), "rel": T("Market-moving", "مؤثرة في السوق"), "sources": T("Sources", "مصادر"),
+              "rel_chip": T("moves market", "مؤثر"), "other_chip": T("general", "عام"),
+              "none": T("News feeds unreachable right now.", "مصادر الأخبار مش واصلة دلوقتي."),
+              }
+    st.iframe(spot_news_view.render(items, KEYWORDS, labels), height=min(760, 110 + 46 * max(1, min(len(items), 15))), alt="Spot news")
     st.divider()
     st.markdown("**" + T("Accounts to follow (Instagram / TikTok / YouTube / X)", "حسابات للمتابعة (انستجرام / تيك توك / يوتيوب / X)") + "**")
     with st.form("sp_srcf", clear_on_submit=True):

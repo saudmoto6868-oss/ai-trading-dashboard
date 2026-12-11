@@ -154,7 +154,10 @@ def send(text: str, token: str | None = None, chat: str | None = None) -> str | 
         except requests.RequestException:
             pass
     if "can't send messages to the bot" in d:   # TELEGRAM_CHAT_ID holds a bot's id: nothing can ever be delivered
-        return f"HTTP {r.status_code}: {d[:100]} -> TELEGRAM_CHAT_ID is a bot id; set it to YOUR chat id (the one market-radar-bot uses)"
+        same = str(c).strip() == str(t).split(":", 1)[0].strip()   # compared, never printed
+        which = "THIS bot's own id (the digits before ':' in TELEGRAM_BOT_TOKEN)" if same else "ANOTHER bot's id"
+        return (f"HTTP {r.status_code}: {d[:100]} -> TELEGRAM_CHAT_ID is a bot id ({which}); "
+                "set it to YOUR chat id (the one market-radar-bot uses)")
     return f"HTTP {r.status_code}: {d[:100]}"
 
 

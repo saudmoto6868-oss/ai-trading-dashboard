@@ -6,20 +6,24 @@
 (function(){
   const send = (type, extra) => window.parent.postMessage(Object.assign({isStreamlitMessage:true, type}, extra || {}), "*");
   const uid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-  let seq = 0, queue = [], acks = {}, lastSent = "";
+  let seq = 0, queue = [], acks = {}, lastSent = "", timer = 0;
+  // every value sent = one full rerun of the page (owner 2026-12-11 "slow, keeps updating"): pushes are batched for 2 s,
+  // and an empty queue (everything saved) is never sent - it used to cost a second rerun after every save
   function flush(){
+    if (!queue.length) return;
     const body = JSON.stringify({uid, events: queue});
     if (body === lastSent) return; lastSent = body;
     send("streamlit:setComponentValue", {value:{uid, events: queue}, dataType:"json"});
   }
+  const later = () => { if (!timer) timer = setTimeout(() => { timer = 0; flush(); }, 2000); };
   window.__xpixJournal = {
-    push(rec){ if (!rec || !rec.id) return false; queue.push({seq: ++seq, rec}); if (queue.length > 500) queue = queue.slice(-500); flush(); return true; }
+    push(rec){ if (!rec || !rec.id) return false; queue.push({seq: ++seq, rec}); if (queue.length > 500) queue = queue.slice(-500); later(); return true; }
   };
   window.addEventListener("message", ev => {
     const d = ev.data || {}; if (d.type !== "streamlit:render") return;
     const a = d.args || {}; const ack = a.acks || {};
     if (ack[uid] != null){ queue = queue.filter(e => e.seq > ack[uid]); }
-    flush();
+    later();
   });
   send("streamlit:componentReady", {apiVersion:1}); send("streamlit:setFrameHeight", {height:0});
 })();

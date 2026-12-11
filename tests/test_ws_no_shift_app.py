@@ -28,6 +28,8 @@ _orig = PW.build_ws_payload
 def slow(*a, **k):
     time.sleep(2); return _orig(*a, **k)
 PW.build_ws_payload = slow
+import modules.version_check as VC
+VC.banner = lambda: ""   # the "server runs old code" line depends on GitHub vs this checkout (outside state); it is not what this test measures
 import streamlit_autorefresh as AR
 _ar = AR.st_autorefresh
 AR.st_autorefresh = lambda interval=0, **k: _ar(interval=8000, **k)   # test only: refresh every 8 s

@@ -384,6 +384,8 @@ def render_workspace(symbols: list, news: list | None = None, lang: str = "en", 
         from modules.perf_log import timed
         with timed("render_workspace build (%s)" % ("lite" if lite else "html")):   # PERF_LOG=1 (M0 0.4)
             doc = (workspace_cfg if lite else build_workspace_html)(symbols, news, lang, alerts=alerts, seed=seed, scan=scan, links=links, filters=filters, ready=ready, smt=smt, scanning=scanning, asset_cls=asset_cls, meme=meme, world=world, tfstats=tfstats, cmc=cmc, macrof=macrof, stockf=stockf, world_errs=world_errs, yf=yf, fh_token=_fh_token(), cal=cal, ui_theme=ui_theme, ui_bg=ui_bg, ui_mat=ui_mat, solo=solo)
+        if lite:
+            doc = _lite_offload(doc)
         st.session_state["ws_html_sent"] = (fp, doc, time.time())
     if lite:   # same page data, but the 1.2 MB script comes from the browser's cache (M1 phase 2 / P4)
         _lite_component()(cfg=doc, stamp=str(st.session_state["ws_html_sent"][2]), js=_LITE.get("js", ""), height=height, key="ws_lite_" + (solo or "main"), default=None)
@@ -443,7 +445,7 @@ def _lite_component():
         s, e = tpl.rindex("<script>", 0, i), tpl.rindex("</script>")
         js = tpl[s + len("<script>"):e].replace("__CONFIG__", "window.__WS_CFG__", 1)
         name = "app.%s.js" % hashlib.sha256(js.encode("utf-8")).hexdigest()[:8]
-        d = Path(tempfile.gettempdir()) / "xpix_ws_lite"
+        d = _lite_dir()
         d.mkdir(exist_ok=True)
         # shortcut: old app.*.js files stay in the temp folder (a frame still on the old index may ask for one); fine until builds pile up
         for fn, text in ((name, js), ("index.html", tpl[:s] + _LITE_LOADER.replace("__JS__", name) + tpl[e + len("</script>"):])):
@@ -455,6 +457,39 @@ def _lite_component():
             _LITE["fn"] = declare_component("xpix_ws_lite", path=str(d))
         _LITE["mt"], _LITE["js"] = _TPL_CACHE["mt"], name
     return _LITE["fn"]
+
+
+def _lite_offload(doc: dict) -> dict:
+    """Lite page data without the 2.3 MB strategy-box table (owner 2026-12-11 "slow, keeps updating, hangs"): component args
+    ride on EVERY rerun (each click, each journal save), so the table becomes a file next to the app script (strat.<sha8>.json),
+    fetched by the browser once, only when a chart shows the boxes (stratData in 21_drawing_tools.js). Unchanged doc on any error."""
+    import hashlib
+    if not isinstance(doc, dict) or not doc.get("strat"):
+        return doc
+    strat = doc["strat"]
+    try:
+        _lite_component()
+        body = json.dumps(strat, separators=(",", ":"))
+        name = "strat.%s.json" % hashlib.sha256(body.encode("utf-8")).hexdigest()[:8]
+        d = _lite_dir()
+        if not (d / name).exists():
+            tmp = d / (name + ".tmp")
+            tmp.write_text(body, encoding="utf-8")
+            os.replace(tmp, d / name)
+            for old in d.glob("strat.*.json"):   # keep the newest few: a frame still on older page data may ask for its file
+                if old.name != name and time.time() - old.stat().st_mtime > 3600:
+                    old.unlink(missing_ok=True)
+        out = dict(doc)
+        out["strat"] = None
+        out["stratUrl"] = name
+        return out
+    except Exception:
+        return doc
+
+
+def _lite_dir() -> Path:
+    import tempfile
+    return Path(tempfile.gettempdir()) / "xpix_ws_lite"
 
 
 WS_HTML_REFRESH_SECS = 180   # send new page data at most this often (when the scan is idle)

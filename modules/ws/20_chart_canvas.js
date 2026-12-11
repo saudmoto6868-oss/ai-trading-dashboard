@@ -519,7 +519,7 @@ class CandleChart {
     c.textAlign = "left"; c.fillStyle = "#848e9c";
     const txt = "O "+show.o.toFixed(dec)+"  H "+show.h.toFixed(dec)+"  L "+show.l.toFixed(dec)+"  C "+show.c.toFixed(dec)+"  ";
     c.fillText(txt, 8, 10); c.fillStyle = dcol; c.fillText((chg>=0?"+":"")+chg.toFixed(2)+"%", 8+c.measureText(txt).width, 10);
-    try { const rg = Regime.now(this.data); if (rg && rg.regime && rg.regime !== "Mixed" && this.W > 330){ const pct = (chg>=0?"+":"")+chg.toFixed(2)+"%", x0 = 8 + c.measureText(txt).width + c.measureText(pct).width + 10; const f0 = c.font; c.fillStyle = Regime.col[rg.regime]; c.font = "bold 9px sans-serif"; c.fillText(rg.regime.toUpperCase(), x0, 10); c.font = f0; } } catch(e){}   // market regime chip (Trend / Chop / Hi-Vol / Crash / Squeeze / Thin) next to the change %: a description of now
+    try { const rg = this.scanMemo ? this.scanMemo("_rgHdr", () => Regime.now(this.data)) : Regime.now(this.data); if (rg && rg.regime && rg.regime !== "Mixed" && this.W > 330){ const pct = (chg>=0?"+":"")+chg.toFixed(2)+"%", x0 = 8 + c.measureText(txt).width + c.measureText(pct).width + 10; const f0 = c.font; c.fillStyle = Regime.col[rg.regime]; c.font = "bold 9px sans-serif"; c.fillText(rg.regime.toUpperCase(), x0, 10); c.font = f0; } } catch(e){}   // market regime chip (Trend / Chop / Hi-Vol / Crash / Squeeze / Thin) next to the change %: a description of now
     if (this.colOn){ this.paintCol(c, py, PB, PR, i0, i1); this.paintXhCol(c, PR, PB); } else this.placeGroupSel(false);
     this.paintSub(c, PB, i0, i1);
   }

@@ -268,7 +268,7 @@ function applyLang(rebuild){
    they paint), so they no longer force a reload; and a data refresh keeps the running charts (no new 300-candle load per chart, no blink)
    and the widgets that only hold another site's frame; every other widget is rebuilt in its own place (same order, same stacking). */
 Ws.applyCfg = n => {
-  const DATA = ["news","world","feedStatus","ready","smtx","scan","scanning","tfstats","cmc","macrof","stockf","cal","alerts","spot","seed","meme","links","filters","x77","gannoos","taker","ledger","strat","yf","smt"];
+  const DATA = ["news","world","feedStatus","ready","smtx","scan","scanning","tfstats","cmc","macrof","stockf","cal","alerts","spot","seed","meme","links","filters","x77","gannoos","taker","ledger","strat","stratUrl","yf","smt"];
   const diff = Object.keys(Object.assign({}, CFG, n)).filter(k => JSON.stringify(CFG[k]) !== JSON.stringify(n[k]));
   if (diff.some(k => !DATA.includes(k))) return false;
   if (!diff.length) return true;
@@ -276,7 +276,7 @@ Ws.applyCfg = n => {
   if (diff.includes("yf")){ Object.keys(YF).forEach(k => { delete YF[k]; }); Object.assign(YF, CFG.yf || {}); }   // YF was taken from CFG at boot
   cfgAlerts();
   // only data the charts read while they paint changed (taker CVD every 5 min, ledger, strategy boxes, seed, Gann OOS): repaint the charts, rebuild nothing (owner 2026-12-06 "cut the flicker")
-  const CHART_ONLY = ["taker","ledger","strat","seed","gannoos"], quiet = diff.every(k => CHART_ONLY.includes(k));
+  const CHART_ONLY = ["taker","ledger","strat","stratUrl","seed","gannoos"], quiet = diff.every(k => CHART_ONLY.includes(k));
   const KEEP = ["chart","tvc","video","web"], fi = Ws.panels.findIndex(p => p.root.classList.contains("focus"));
   Ws.hist.mute++;
   try {

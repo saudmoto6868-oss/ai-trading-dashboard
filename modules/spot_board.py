@@ -99,7 +99,7 @@ def render(r: dict) -> str:
                       f'<div class="dim">{esc(" · ".join(x["why"][:1]))}</div></div>' for x in i["news"]["items"][:2])
         tgs = "".join(f'<div class="btn o"><span>T{k + 1} · <span dir="ltr">{(t / i["price"] - 1) * 100:+.1f}%</span></span><span dir="ltr">{_f(t)}</span></div>' for k, t in enumerate(i["targets"]))
         ic.append(f'<div class="p"><div class="h"><span><b>{esc(i["name"])}</b> · {esc(i["title"])}</span><span class="am">{i["rr"]:.1f}R</span></div>'
-                  f'<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">{idea_chart(next((m["spark"] for m in markets if m["asset"] == i["asset"]), []), i)}</div>'
+                  f'<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0;max-width:560px">{idea_chart(next((m["spark"] for m in markets if m["asset"] == i["asset"]), []), i)}</div>'
                   f'<div>{ring(min(100, i["conf"] * 15), 78, "توافق")}</div></div>'
                   f'<div class="chips" style="margin:6px 0">{chips}</div>'
                   f'<div style="font-size:13px;line-height:1.7"><b class="am">ليه:</b> {esc(i["why"])}.<br><b class="am">السيناريو الأساسي:</b> شراء على 3 دفعات في المنطقة، '
@@ -107,7 +107,7 @@ def render(r: dict) -> str:
                   f'<div class="grid c3" style="margin-top:8px"><div>{_ladder(i)}</div><div>{tgs}</div>'
                   f'<div><table>{kp}</table></div></div>{nws}</div>')
     if ic:
-        out.append('<div class="h" style="margin-top:6px"><b>أفكار الشراء</b><span>مترتبة بالتوافق ثم العائد/المخاطرة</span></div><div class="grid c2">' + "".join(ic) + "</div>")
+        out.append('<div class="h" style="margin-top:6px"><b>أفكار الشراء</b><span>مترتبة بالتوافق ثم العائد/المخاطرة</span></div><div class="grid c2"' + (' style="grid-template-columns:1fr"' if len(ic) == 1 else "") + '>' + "".join(ic) + "</div>")
     else:
         out.append('<div class="p"><div class="mid">مفيش فكرة شراء النهارده</div><div class="dim">ولا وصفة شروطها اتحققت بعائد 1.5R على الأقل - الاستنى قرار.</div></div>')
     if avoid:
@@ -132,3 +132,12 @@ def render(r: dict) -> str:
     out.append('<div class="dim">الوصفات دي قواعد من المدارس ولسه ماتعملهاش باك تيست (اختبار الدرجة المجمعة 2026-11-06 ماطلعش ميزة). كمية صغيرة، والوقف قفلة أسبوعية. '
                'السبوت شراء بس، ومفيش أي أمر بيتنفذ.</div></div></body></html>')
     return "".join(out)
+
+
+def estimate_height(r: dict) -> int:
+    """Iframe height for the board, from its content, so a short day is not a 3700px page of empty space."""
+    buy = sum(1 for i in r.get("ideas", []) if i["kind"] != "avoid")
+    avoid = len(r.get("ideas", [])) - buy
+    rows_buy = (buy + 1) // 2 if buy > 1 else buy
+    h = 300 + (150 if r.get("markets") else 90) + rows_buy * 640 + (140 if avoid else 0) + 480
+    return int(min(3700, max(900, h)))

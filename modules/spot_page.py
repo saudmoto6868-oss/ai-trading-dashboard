@@ -417,7 +417,7 @@ def _tab_ideas():
             st.error(f"{type(e).__name__}: {e}")
             return
     from modules import spot_board
-    st.iframe(spot_board.render(r), height=3700, alt="Spot market board")
+    st.iframe(spot_board.render(r), height=spot_board.estimate_height(r), alt="Spot market board")
     if st.button(T("Send today's ideas to Telegram", "ابعت أفكار النهارده على تليجرام"), key="sp_id_tg"):
         from modules import spot_ideas, telegram_alerts
         err = telegram_alerts.send(spot_ideas.telegram_text(r))

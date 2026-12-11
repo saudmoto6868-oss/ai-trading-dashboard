@@ -568,12 +568,15 @@ class Panel {
     ch.sync = {book, tape, lim, nl, L, dir, t:now, cx:Ctx.cache[sym] || null}; ch.syncLog = log;
   }
   setOverlay(o){ if (o && o.plan && !planOk(o.plan, o.dir)){ console.warn("plan direction mismatch - not drawn", o.dir, o.plan); o = null; } if (o) PlanLock.put(this.state.sym+"|"+this.state.tf, o, PlanLock.lastClosed(this.state.tf, this.chart.data.slice(0, -1))); this.chart.overlay = o; this.chart.showSig = true; this.state.sig = true; this.chart.draw(); }
-  showPx(price, src){
+  showPx(price, src){   // the header price: written at most once per frame (a busy market sends many trades a second; owner 2026-12-11 "slow")
     if (!(price > 0)) return;
-    const prev = this.lastPx; this.lastPx = price; this.pxEl.textContent = fmtP(price);
-    this.pxEl.style.color = prev == null || price === prev ? "var(--txt)" : price > prev ? TH.up : TH.dn;
-    if (prev != null && price !== prev){ this.pxEl.classList.remove("nb","ns"); void this.pxEl.offsetWidth; this.pxEl.classList.add(price > prev ? "nb" : "ns"); }
-    this.updEl.textContent = (src === "ws" ? "● WS " : "● ") + hms(Date.now());
+    const prev = this.lastPx; this.lastPx = price; this._pxSrc = src; if (prev != null && price !== prev) this._pxDir = price > prev ? 1 : -1;
+    if (this._pxRaf) return;
+    this._pxRaf = requestAnimationFrame(() => { this._pxRaf = 0; const p = this.lastPx, el = this.pxEl, dir = this._pxDir; this._pxDir = 0;
+      el.textContent = fmtP(p); el.style.color = dir > 0 ? TH.up : dir < 0 ? TH.dn : "var(--txt)";
+      if (dir){ const cls = dir > 0 ? "nb" : "ns"; el.classList.remove("nb","ns");   // restart the flash with no forced layout (was offsetWidth on every trade)
+        requestAnimationFrame(() => el.classList.add(cls)); }
+      this.updEl.textContent = (this._pxSrc === "ws" ? "● WS " : "● ") + hms(Date.now()); });
   }
   liveTick(row){
     const ch = this.chart, D = ch.liveData(); if (!D.length) return;   // replay on: live candles go to the hidden full series, the view stays where the user stepped

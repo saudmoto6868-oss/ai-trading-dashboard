@@ -383,9 +383,13 @@ Object.assign(CandleChart.prototype, {
       [[0, "mid"], [2, "+2σ"], [-2, "-2σ"]].forEach(([z, tx]) => { const p0 = k*i0 + b0 + z*sd, p1 = k*i1 + b0 + z*sd; c.setLineDash(z ? [4,3] : []); line(this.x(i0), this.yp(p0), this.x(i1), this.yp(p1)); lab(tx + " " + F(p1), this.x(i1) + 3, this.yp(p1) - 4, col); }); c.setLineDash([]); }
     c.restore();
   },
+  scanMemo(slot, fn){   // a heavy scan on this.data (chart / candle patterns, regime): recomputed when a new candle opens or the data is replaced, else at most every 3 s
+    // while the forming candle changes (speed, owner 2026-12-11: every live trade used to re-run every scan on every repaint)
+    const d = this.data, n = d.length, k = n + "|" + (n ? d[0].t + "|" + d[n-1].t : ""), m = this[slot], now = Date.now();
+    if (m && m.d === d && m.k === k && (m.c === (n ? d[n-1].c : 0) || now - m.at < 3000)) return m.v;
+    const v = fn(); this[slot] = {d, k, c:n ? d[n-1].c : 0, at:now, v}; return v; },
   paintCandlePat(c, py){   // candlestick patterns (cdlScan = candles.py) on the visible bars: short code above / below the candle; textbook bias, not tested
-    const d = this.data, n = d.length; if (n < 12) return; const k = n + ":" + d[n-1].c + ":" + d[n-1].o; if (!this._cdl || this._cdl.k !== k) this._cdl = {k, v:cdlScan(d, 300)};
-    const list = this._cdl.v; if (!list.length) return;
+    const d = this.data, n = d.length; if (n < 12) return; const list = this.scanMemo("_cdl", () => cdlScan(d, 300)); if (!list.length) return;
     c.save(); c.beginPath(); c.rect(0, 0, this.PR, this.PB); c.clip(); c.font = "bold 9px ui-monospace,Menlo,Consolas,monospace"; c.textAlign = "center";
     list.forEach(([i, ids]) => { const x = this.x(i); if (x < 0 || x > this.PR) return; let up = 0, dn = 0;
       ids.forEach(id => { const m = CDL[id]; if (!m || (!m[2] && !this.cdlNeutral)) return; const sell = m[2] === "sell", col = m[2] === "buy" ? "#0ecb81" : sell ? "#f6465d" : "#9aa4ae";
@@ -395,12 +399,12 @@ Object.assign(CandleChart.prototype, {
       if (names.length) this.indNote(c, 10, Lg("Candles: ", "الشموع: ") + names.join(" · ") + " · " + Lg("textbook, not tested", "من الكتب، مش متختبر")); }
   },
   paintChartPat(c, py){   // chart patterns (cpFind = patterns.py): lines + name + textbook bias; not a tested edge
-    const d = this.data, n = d.length; if (n < 60) return; const k = n + ":" + d[n-1].c; if (!this._cp || this._cp.k !== k) this._cp = {k, v:cpFind(d)};
-    const ids = Object.keys(this._cp.v); if (!ids.length){ this.indNote(c, 9, Lg("Chart patterns: none on this timeframe now", "شارت باترنز: مفيش نموذج على الفريم ده دلوقتي")); return; }
+    const d = this.data, n = d.length; if (n < 60) return; const P = this.scanMemo("_cp", () => cpFind(d));
+    const ids = Object.keys(P); if (!ids.length){ this.indNote(c, 9, Lg("Chart patterns: none on this timeframe now", "شارت باترنز: مفيش نموذج على الفريم ده دلوقتي")); return; }
     c.save(); c.beginPath(); c.rect(0, 0, this.PR, this.PB); c.clip(); c.lineWidth = 1.6; c.font = "bold 10px sans-serif"; c.textAlign = "right";
     ids.forEach((id, q) => { const nm = CP_NAMES[id] || [id, id, null], col = nm[2] === "buy" ? "#0ecb81" : nm[2] === "sell" ? "#f6465d" : "#ffc107";
-      c.strokeStyle = col; c.globalAlpha = .85; this._cp.v[id].forEach(([i0, p0, i1, p1]) => { c.beginPath(); c.moveTo(this.x(i0), py(p0)); c.lineTo(this.x(i1), py(p1)); c.stroke(); });
-      const L = this._cp.v[id][this._cp.v[id].length - 1]; c.fillStyle = col; c.globalAlpha = 1;
+      c.strokeStyle = col; c.globalAlpha = .85; P[id].forEach(([i0, p0, i1, p1]) => { c.beginPath(); c.moveTo(this.x(i0), py(p0)); c.lineTo(this.x(i1), py(p1)); c.stroke(); });
+      const L = P[id][P[id].length - 1]; c.fillStyle = col; c.globalAlpha = 1;
       c.fillText(Lg(nm[0], nm[1]) + (nm[2] ? " · " + (nm[2] === "buy" ? Lg("buy bias", "ميل شراء") : Lg("sell bias", "ميل بيع")) : "") + " · " + Lg("textbook, not tested", "من الكتب، مش متختبر"),
         Math.min(this.PR - 4, this.x(L[2])), py(L[3]) - 6 - 12*q); });
     c.restore();

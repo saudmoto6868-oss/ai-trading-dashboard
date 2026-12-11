@@ -617,26 +617,22 @@ def _record_form(d: dict, fx, tx: dict | None = None):
         _notify(d, ("✏️ " if tx else "") + tx_text(rec))
 
 
-def _table(d: dict, txs: list[dict]):
-    custom = d["settings"].get("custom_fields", [])
-    allc = C.columns(custom)
-    labels = {k: T(en, ar) for k, en, ar in allc}
-    default = ["date", "side", "asset", "item_type", "qty", "unit", "purity", "price", "currency", "fx", "invoice_no", "party", "status"]
-    vis = d["settings"].get("visible_cols") or default
-    vis = st.multiselect(T("Columns shown (add any field)", "الأعمدة المعروضة (ضيف أي خانة)"), [k for k, _, _ in allc], default=[k for k in vis if k in labels],
-                         format_func=lambda k: labels[k], key="sp_vis")
-    if vis != d["settings"].get("visible_cols"):
-        d["settings"]["visible_cols"] = vis
-        st.session_state["spot_db"] = d
-    rows = []
-    for t in txs:
-        r = {labels[k]: v for (k, _, _), v in zip([c for c in allc if c[0] in vis], C.row_values(t, [c for c in allc if c[0] in vis]))}
+def _ledger_desk(d, pos, tot, k, shown):
+    """Holdings + records as one dense desk (spot_ledger_view). Same numbers as before; the forms and actions stay."""
+    from modules import spot_ledger_view
+    labels = {"cost": T("Cost", "التكلفة"), "value": T("Value", "القيمة"), "unreal": T("Open P&L", "ربح مفتوح"), "realized": T("Realized", "محقق"),
+              "avg": T("avg", "متوسط"), "open": T("open", "مفتوح"), "date": T("Date", "التاريخ"), "side": T("Side", "النوع"), "asset": T("Asset", "الأصل"),
+              "qty": T("Qty", "الكمية"), "price": T("Price", "السعر"), "costs": T("Costs", "التكاليف"), "invoice": T("Invoice", "فاتورة"),
+              "party": T("Party", "الطرف"), "status": T("Status", "الحالة"), "records": T("Records", "التسجيلات")}
+    recs = []
+    for t in shown:
         u, fu = C.tx_usd(t)
-        r[T("Costs", "التكاليف")] = round(C.costs(t), 2)
-        r["USD"] = None if math.isnan(u) else round(u + (fu if t["side"] == "buy" else -fu), 2)
-        r["📎"] = len(t.get("files", []))
-        rows.append(r)
-    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+        recs.append({"date": t.get("date"), "side": t.get("side"), "asset": t.get("asset"), "qty": t.get("qty"), "unit": t.get("unit", ""),
+                     "price": t.get("price"), "usd": None if math.isnan(u) else round(u + (fu if t["side"] == "buy" else -fu), 2),
+                     "costs": round(C.costs(t), 2), "invoice": t.get("invoice_no"), "party": t.get("party"), "status": t.get("status")})
+    note = T("qty: pure oz for metals (copper lb), coins for crypto. Cancelled records are not counted.",
+             "الكمية: أونصة صافية للمعادن (النحاس رطل) وعدد العملات للكريبتو. التسجيلات الملغية مش بتتحسب.")
+    st.iframe(spot_ledger_view.render(pos, tot, k, recs, labels, "EGP" if k == "egp" else "USD", note), height=520, alt="Spot ledger")
 
 
 def _tab_ledger(d, px, fx, egp):
@@ -651,22 +647,13 @@ def _tab_ledger(d, px, fx, egp):
     b.metric(T("Value now", "القيمة دلوقتي"), _n(tot[f"value_{k}"]))
     c3.metric(T("Unrealized P&L", "ربح/خسارة مفتوح"), _n(tot[f"unreal_{k}"]))
     d4.metric(T("Realized P&L", "ربح/خسارة محقق"), _n(tot[f"realized_{k}"]))
-    if pos:
-        cols = ["asset", "qty", f"avg_{k}", f"cost_{k}", f"value_{k}", f"unreal_{k}", "unreal_pct", f"realized_{k}"] + (["metal_part_egp", "fx_part_egp"] if k == "egp" else [])
-        hdr = {"asset": T("Asset", "الأصل"), "qty": T("Qty (pure)", "الكمية (صافي)"), f"avg_{k}": T("Avg cost", "متوسط التكلفة"), f"cost_{k}": T("Cost", "التكلفة"),
-               f"value_{k}": T("Value", "القيمة"), f"unreal_{k}": T("Open P&L", "ربح مفتوح"), "unreal_pct": "%", f"realized_{k}": T("Realized", "محقق"),
-               "metal_part_egp": T("from metal price", "من سعر المعدن"), "fx_part_egp": T("from the dollar", "من الدولار")}
-        st.dataframe(pd.DataFrame([{hdr[c]: (round(p[c], 6 if c == "qty" else 2) if isinstance(p.get(c), float) else p.get(c)) for c in cols} for p in pos]),
-                     hide_index=True, width="stretch")
-        st.caption(T("qty = pure oz for metals (copper: lb), coins for crypto. Cancelled records are not counted.",
-                     "الكمية = أونصة صافية للمعادن (النحاس رطل) وعدد العملات للكريبتو. التسجيلات الملغية مش بتتحسب."))
     if not txs:
         st.info(T("No records yet.", "مفيش تسجيلات لسه."))
         return
     q = st.text_input(T("Search any field (invoice, shop, date, serial ...)", "دوّر في أي خانة (فاتورة، محل، تاريخ، سيريال ...)"), key="sp_q_led")
     from modules.spot_query import search
     shown = search(txs, q) if q.strip() else sorted(txs, key=lambda t: str(t.get("date", "")), reverse=True)
-    _table(d, shown)
+    _ledger_desk(d, pos, tot, k, shown)
     if not shown:
         return
     sel = st.selectbox(T("Record", "التسجيل"), [t["id"] for t in shown],

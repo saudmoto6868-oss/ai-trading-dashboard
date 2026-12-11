@@ -32,6 +32,8 @@ calls.clear()
 assert T.send("<b>ok</b>", "T", "C") is None and len(calls) == 1, "valid HTML goes out once, unchanged"
 T.requests.post = lambda url, json=None, timeout=None: R(403, "Forbidden: the bot can't send messages to the bot")
 e = T.send("<b>x</b>", "T", "C")
-assert e.startswith("HTTP 403") and "TELEGRAM_CHAT_ID is a bot id" in e, e
+assert e.startswith("HTTP 403") and "TELEGRAM_CHAT_ID is a bot id" in e and "ANOTHER bot" in e, e
+e = T.send("<b>x</b>", "123456:ABCdef", "123456")
+assert "THIS bot's own id" in e and "123456" not in e.split("->")[1], e   # tells which mistake, never prints the id
 print("ok plain-text fallback")
 print("ALL OK")

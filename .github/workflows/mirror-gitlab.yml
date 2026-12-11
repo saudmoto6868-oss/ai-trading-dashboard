@@ -2,7 +2,8 @@
 # GitHub is the single source of truth. Every push to main (and to data-store) is copied to the same branch on GitLab.
 # Off until the owner adds two GitHub secrets (Settings -> Secrets and variables -> Actions):
 #   GITLAB_TOKEN = GitLab personal / project access token with write_repository
-#   GITLAB_REPO  = 6868-group/ai-trading-dashboard (the GitLab project, checked 2026-12-09)
+#   GITLAB_REPO  = optional, defaults to 6868-group/ai-trading-dashboard (the GitLab project, checked 2026-12-09)
+# GITLAB_TOKEN must be a repository SECRET (Secrets tab, never Variables: variables are not masked in logs). GITLAB_REPO may be a secret or a variable.
 # Safety: if GitLab's branch has commits GitHub does not have, they are first saved on GitLab as backup/gitlab-<branch>-<run id>,
 # then the branch is set to GitHub's. Nothing on GitLab is lost. GitLab must allow force push on a protected main
 # (GitLab -> Settings -> Repository -> Protected branches -> main -> "Allowed to force push").
@@ -25,8 +26,9 @@ jobs:
         id: cfg
         env:
           T: ${{ secrets.GITLAB_TOKEN }}
-          R: ${{ secrets.GITLAB_REPO }}
+          R: ${{ secrets.GITLAB_REPO || vars.GITLAB_REPO || '6868-group/ai-trading-dashboard' }}
         run: |
+          echo "GITLAB_TOKEN: $([ -n "$T" ] && echo found || echo MISSING) · GITLAB_REPO: $R"
           if [ -z "$T" ] || [ -z "$R" ]; then echo "::warning title=GitLab mirror OFF::GITLAB_TOKEN / GITLAB_REPO are not set, nothing was copied to GitLab (a green run here does NOT mean GitLab is in sync). See the top of mirror-gitlab.yml"; echo "on=0" >> "$GITHUB_OUTPUT"; else echo "on=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
         if: steps.cfg.outputs.on == '1'
@@ -36,7 +38,7 @@ jobs:
         if: steps.cfg.outputs.on == '1'
         env:
           T: ${{ secrets.GITLAB_TOKEN }}
-          R: ${{ secrets.GITLAB_REPO }}
+          R: ${{ secrets.GITLAB_REPO || vars.GITLAB_REPO || '6868-group/ai-trading-dashboard' }}
           B: ${{ github.ref_name }}
         run: |
           set -eu

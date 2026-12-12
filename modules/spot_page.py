@@ -1354,7 +1354,8 @@ def render() -> None:
              T("Ledger & invoices", "السجل والفواتير"), T("Alerts", "التنبيهات"), T("News & sources", "الأخبار والمصادر"),
              T("Storage, Excel & fields", "التخزين والإكسل والخانات"), T("Analyzer (optional)", "المحلل (اختياري)"),
              T("Budget plan", "خطة الميزانية"), T("Spot chart", "شارت السبوت"), T("Setup library", "مكتبة السيت أبات"),
-             T("Signals & alarms", "الإشارات والتنبيهات"), T("Spot Radar", "رادار السبوت")]
+             T("Signals & alarms", "الإشارات والتنبيهات"), T("Spot Radar", "رادار السبوت"),
+             T("Full view", "العرض الكامل")]
     pick = st.segmented_control(" ", list(range(len(names))), default=0, format_func=lambda i: names[i], key="sp_tab", label_visibility="collapsed")
     idx = 0 if pick is None else pick
     # load prices only for the tabs that use them; the brain tab is render-only until the user asks for an analysis
@@ -1397,4 +1398,7 @@ def render() -> None:
     elif idx == 13:   # owner 2026-12-04: Radar-style trades + indicators inside Spot (read-only, lazy)
         from modules import spot_radar
         spot_radar.render()
+    elif idx == 14:   # owner 2026-12-11: one-screen view (plan, setups, ideas, indicators, strategies) + one chart
+        from modules import spot_full
+        spot_full.render()
     st.caption(T("Suggestions only - nothing here places an order.", "اقتراحات بس - مفيش هنا أي أمر بيتنفذ."))
